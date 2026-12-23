@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { audio } from "../game/audio/audioManager";
 
 const DEFAULT_MASTER_VOLUME = 70;
 const DEFAULT_MUSIC_VOLUME = 70;
@@ -18,6 +19,7 @@ const DEFAULT_SFX_VOLUME = 70;
  *   onMasterChange  – (value: number) => void
  *   onMusicChange   – (value: number) => void
  *   onSfxChange     – (value: number) => void
+ *   onReset         – restores all three volumes to their defaults
  */
 function SettingsPanel({
   onBack,
@@ -27,8 +29,9 @@ function SettingsPanel({
   onMasterChange,
   onMusicChange,
   onSfxChange,
+  onReset,
 }) {
-  // Row 0: Master, Row 1: Music, Row 2: SFX, Row 3: Back
+  // Row 0: Master, Row 1: Music, Row 2: SFX, Row 3: Reset, Row 4: Back
   const [selectedIndex, setSelectedIndex] = useState(0);
   const rowRefs = useRef([]);
 
@@ -40,6 +43,16 @@ function SettingsPanel({
     focusRow(0);
   }, [focusRow]);
 
+  // Play a sample at the new level, so the change can be judged by ear
+  const heardVolumes = useRef(`${masterVolume}/${sfxVolume}`);
+  useEffect(() => {
+    const volumes = `${masterVolume}/${sfxVolume}`;
+    if (heardVolumes.current === volumes) return undefined;
+    heardVolumes.current = volumes;
+    const timer = setTimeout(() => audio.sfx("reveal"), 120);
+    return () => clearTimeout(timer);
+  }, [masterVolume, sfxVolume]);
+
   useEffect(() => {
     const handleKeyDown = (event) => {
       switch (event.key) {
@@ -50,25 +63,22 @@ function SettingsPanel({
 
         case "ArrowDown":
           event.preventDefault();
-          setSelectedIndex((prev) => {
-            const next = (prev + 1) % 4;
-            focusRow(next);
-            return next;
-          });
+          setSelectedIndex((selectedIndex + 1) % 5);
+          focusRow((selectedIndex + 1) % 5);
           break;
 
         case "ArrowUp":
           event.preventDefault();
-          setSelectedIndex((prev) => {
-            const next = (prev - 1 + 4) % 4;
-            focusRow(next);
-            return next;
-          });
+          setSelectedIndex((selectedIndex + 4) % 5);
+          focusRow((selectedIndex + 4) % 5);
           break;
 
         case "Enter":
         case " ":
           if (selectedIndex === 3) {
+            event.preventDefault();
+            onReset?.();
+          } else if (selectedIndex === 4) {
             event.preventDefault();
             onBack();
           }
@@ -103,7 +113,7 @@ function SettingsPanel({
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [focusRow, masterVolume, musicVolume, onBack, onMasterChange, onMusicChange, onSfxChange, selectedIndex, sfxVolume]);
+  }, [focusRow, masterVolume, musicVolume, onBack, onMasterChange, onMusicChange, onReset, onSfxChange, selectedIndex, sfxVolume]);
 
   const selectRow = (index) => {
     setSelectedIndex(index);
@@ -212,7 +222,7 @@ function SettingsPanel({
             </div>
           </div>
 
-          {/* ── Back ── */}
+          {/* ── Reset ── */}
           <div
             className={`settings-panel__row settings-panel__row--back${selectedIndex === 3 ? " settings-panel__row--selected" : ""}`}
             onMouseEnter={() => selectRow(3)}
@@ -222,6 +232,23 @@ function SettingsPanel({
               type="button"
               className="settings-panel__back-btn"
               onFocus={() => selectRow(3)}
+              onClick={onReset}
+            >
+              <span className="settings-panel__indicator" aria-hidden="true">►</span>
+              Reset to defaults
+            </button>
+          </div>
+
+          {/* ── Back ── */}
+          <div
+            className={`settings-panel__row${selectedIndex === 4 ? " settings-panel__row--selected" : ""}`}
+            onMouseEnter={() => selectRow(4)}
+          >
+            <button
+              ref={(el) => { rowRefs.current[4] = el; }}
+              type="button"
+              className="settings-panel__back-btn"
+              onFocus={() => selectRow(4)}
               onClick={onBack}
             >
               <span className="settings-panel__indicator" aria-hidden="true">►</span>

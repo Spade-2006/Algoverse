@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { getChallengeById } from "../challenges";
+import { audio } from "../game/audio/audioManager";
 import { gameEvents } from "../game/events/gameEvents";
 import { runJsFallback } from "../services/jsFallbackRunner";
 import { SaveManager } from "../services/saveManager";
@@ -144,7 +145,9 @@ export default function CodeTrialOverlay({ challengeId = "binary-search", onClos
       }
 
       setExecutionResult(result);
+      audio.sfx(result.allPassed ? "success" : "wrong");
       if (result.allPassed) {
+        SaveManager.saveSolution(challenge.id, selectedLanguage, sourceCode);
         gameEvents.emit("code-trial-passed", { challengeId: challenge.id });
       }
     } catch (err) {

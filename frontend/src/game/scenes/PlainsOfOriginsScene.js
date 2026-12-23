@@ -9,7 +9,15 @@ import tilesetRocks      from "../../../../assets/maps/plains-of-origins/tileset
 import tilesetDesert     from "../../../../assets/maps/plains-of-origins/tilesets/Desert/8. Desert.png";
 import obeliskImg        from "../../../../assets/maps/plains-of-origins/quest-1/Soul-Bind Obelisk,.png";
 import runeStoneImg      from "../../../../assets/maps/plains-of-origins/quest-1/Rune Stone.png";
+import tilesetDecor      from "../../../../assets/maps/plains-of-origins/tilesets/Decor/10. Extras and decor.png";
+import grandmasterImage  from "../../../../assets/characters/grandmaster/grandmaster-idle.png";
 import { gameEvents }    from "../events/gameEvents";
+import { audio }         from "../audio/audioManager";
+import {
+  PILLAR_COUNT, createResonancePuzzle, currentSum, canMove, movePointer, explainFailure,
+} from "../puzzles/resonancePuzzle";
+import { MistCorridorQuest } from "../quests/mistCorridorQuest";
+import { ArtilleryQuest } from "../quests/artilleryQuest";
 
 // ─── Directional row mapping ──────────────────────────────────────────────────
 const DIRECTIONS = {
@@ -71,44 +79,37 @@ const DISCOVERY_DIALOGUE = [
   { speaker: "Grandmaster", text: "...Then I suggest you learn quickly." },
 ];
 
+const TRIAL_RULES_DIALOGUE = [
+  { speaker: "Grandmaster", text: "Seven runes, their frequencies rising from left to right. You may hear only two at a time." },
+  { speaker: "Grandmaster", text: "You begin holding the lowest and the highest. Let go of one, and you take the next rune inward." },
+  { speaker: "Grandmaster", text: "What you release is gone. Two pillars. One resonance for each." },
+];
+
+const FIRST_PILLAR_DIALOGUE = [
+  { speaker: "Hero", text: "One pillar down!" },
+  { speaker: "Grandmaster", text: "The second will not tell you the sum. That part, you must carry yourself." },
+];
+
 const PHYSICAL_SUCCESS_DIALOGUE = [
-  { speaker: "Grandmaster", text: "Brilliant! Your physical intuition aligned the rune frequencies." },
-  { speaker: "Grandmaster", text: "Yet physical alignment is only half the bond. To unseal the ancient barrier, you must encode the Two Pointer algorithm into the ruin's terminal." },
-  { speaker: "Hero", text: "I understand. I'll translate the physical technique into code." },
+  { speaker: "Grandmaster", text: "They have gone quiet." },
+  { speaker: "Hero", text: "I never even tried most of the pairs." },
+  { speaker: "Grandmaster", text: "No. You did not." },
+  { speaker: "Hero", text: "Every time, one of the two couldn't be part of the answer. So I let it go." },
+  { speaker: "Grandmaster", text: "Others once called it Two Pointers." },
+  { speaker: "Grandmaster", text: "Your hands know it now. Teach it to the stone." },
 ];
 
 const CODE_SUCCESS_DIALOGUE = [
-  { speaker: "Grandmaster", text: "The ancient ruins pulse with power! The Two Pointer algorithm is inscribed into stone." },
-  { speaker: "Grandmaster", text: "The resonance barrier guarding Area 1 has dissolved. The path forward into the Plains of Origins is open!" },
-  { speaker: "Hero", text: "The barrier is gone. I can cross the bridge into the next expanse." },
+  { speaker: "Hero", text: "The barrier's gone." },
+  { speaker: "Grandmaster", text: "It was never there to keep you in." },
+  { speaker: "Hero", text: "Then what was it for?" },
+  { speaker: "Grandmaster", text: "To keep something else out." },
+  { speaker: "Hero", text: "...You could have led with that." },
+  { speaker: "Grandmaster", text: "The bridge is open. Do not stand in the red." },
 ];
 
-// Helper: Generate Quest 1 Two-Pointer puzzle data state
-function generateQuest1Data() {
-  const set = new Set();
-  while (set.size < 7) {
-    const val = Math.floor(Math.random() * 201) - 100;
-    set.add(val);
-  }
-  const frequencies = Array.from(set).sort((a, b) => a - b);
-  // Any pair is reachable within the move limit. The outermost pair is excluded
-  // because the pointers already start there.
-  let left, right;
-  do {
-    left  = Math.floor(Math.random() * 6);
-    right = left + 1 + Math.floor(Math.random() * (6 - left));
-  } while (left === 0 && right === 6);
-  const target = frequencies[left] + frequencies[right];
-
-  return {
-    discovered: false,
-    frequencies,
-    target,
-    solved: false,
-    leftIndex: 0,
-    rightIndex: 6,
-    movesRemaining: 6,
-  };
+function createQuest1State(pillar = 0) {
+  return { discovered: false, solved: false, ...createResonancePuzzle(pillar) };
 }
 
 // ─── Safe Bounding Box Helper ─────────────────────────────────────────────────
@@ -261,6 +262,9 @@ export default class PlainsOfOriginsScene extends Phaser.Scene {
     this.load.image("ts-rocks",  tilesetRocks);
     this.load.image("ts-desert", tilesetDesert);
 
+    this.load.image("ts-decor",  tilesetDecor);
+
+    this.load.image("grandmaster-idle", grandmasterImage);
     this.load.image("obelisk",    obeliskImg);
     this.load.image("rune-stone", runeStoneImg);
   }
@@ -282,7 +286,7 @@ export default class PlainsOfOriginsScene extends Phaser.Scene {
       if (this.initSaveData?.progression?.quest1Data) {
         this.quest1State = { ...this.initSaveData.progression.quest1Data };
       } else {
-        this.quest1State = generateQuest1Data();
+        this.quest1State = createQuest1State();
       }
 
       const savedProgress = this.initSaveData?.progression;
@@ -291,6 +295,7 @@ export default class PlainsOfOriginsScene extends Phaser.Scene {
         // Quest complete — restore solved state fully
         this.quest1State.solved     = true;
         this.quest1State.discovered = true;
+        this.hasInspectedBarrier    = true;
         this.quest1PuzzleActive     = false;
         this.physicalPuzzleSolved   = true;
       } else if (savedProgress?.quest1PhysicalSolved) {
@@ -299,17 +304,14 @@ export default class PlainsOfOriginsScene extends Phaser.Scene {
         this.quest1PuzzleActive     = false;
         this.physicalPuzzleSolved   = true;
       } else {
-        // Quest NOT solved — always reset to beginning so story sequence plays
-        this.quest1State.solved     = false;
-        this.quest1State.discovered = false;
-        this.quest1PuzzleActive     = false;
-        this.physicalPuzzleSolved   = false;
+        // Mid-quest: keep the story and any broken pillar, with fresh runes
+        this.quest1State = {
+          ...createQuest1State(this.quest1State.pillar || 0),
+          discovered: !!savedProgress?.quest1Discovered,
+        };
+        this.quest1PuzzleActive   = false;
+        this.physicalPuzzleSolved = false;
       }
-
-      // Ensure defaults for pointer state
-      if (this.quest1State.leftIndex === undefined) this.quest1State.leftIndex = 0;
-      if (this.quest1State.rightIndex === undefined) this.quest1State.rightIndex = 6;
-      if (this.quest1State.movesRemaining === undefined) this.quest1State.movesRemaining = 6;
 
       // ── Normalised bottom-centred frame textures ────────────────────────────
       this.normTextures = {};
@@ -355,6 +357,7 @@ export default class PlainsOfOriginsScene extends Phaser.Scene {
       const pathsLayer         = map.createLayer("Paths", allTilesets, 0, 0);
       const rocksAndTreesLayer = map.createLayer("Rocks and trees", allTilesets, 0, 0);
       const templeLayer        = map.createLayer("Temple", allTilesets, 0, 0);
+      this.waterLayer = grassWaterLayer;
 
       // ── Precise Path-Priority Collisions ────────────────────────────────────
       const mapW = map.width;
@@ -512,14 +515,16 @@ export default class PlainsOfOriginsScene extends Phaser.Scene {
         this.runeSprites.push(stone);
 
         // Dynamic Frequency Value Floating Text
-        const label = this.add.text(runeX, runeY - 18, "?", {
+        const label = this.add.text(runeX, runeY - 14, "?", {
           fontFamily: '"Press Start 2P", monospace',
-          fontSize: "9px",
+          fontSize: "11px",
           color: "#7090a0",
           backgroundColor: "#0d0f17cc",
-          padding: { x: 4, y: 2 },
+          padding: { x: 3, y: 3 },
+          align: "center",
+          lineSpacing: 3,
         });
-        label.setOrigin(0.5, 0.5);
+        label.setOrigin(0.5, 1);
         label.setDepth(runeY + 500);
         label.setVisible(false); // Hidden until puzzle is activated
         this.runeLabels.push(label);
@@ -528,6 +533,8 @@ export default class PlainsOfOriginsScene extends Phaser.Scene {
       // ── Full-Width Area 1 Exit Magical Barrier Coverage ─────────────────────
       const barX = 400;
       const barY = 855;
+
+      audio.playMusic("plains");
 
       this.barrierVisual = this.add.rectangle(barX, barY, 340, 48, 0x00e5ff, 0.45);
       this.barrierVisual.setDepth(barY);
@@ -567,6 +574,13 @@ export default class PlainsOfOriginsScene extends Phaser.Scene {
       this.spaceKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
       this.enterKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.ENTER);
       this.eKey     = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.E);
+      this.qKey     = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.Q);
+      this.fKey     = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.F);
+
+      this.mistQuest = new MistCorridorQuest(this, map, savedProgress);
+      this.artilleryQuest = new ArtilleryQuest(this, map, savedProgress);
+      this.quests = [this.mistQuest, this.artilleryQuest];
+      if (this.mistQuest.isSolved) this.artilleryQuest.open(true);
 
       this.lastFacing  = "down";
       this.currentAnim = null;
@@ -583,16 +597,19 @@ export default class PlainsOfOriginsScene extends Phaser.Scene {
       // ── Trigger Original Plains Introductory Title Card Event ───────────────
       if (!this.hasSeenPlainsIntro) {
         this.hasSeenPlainsIntro = true;
-        this.showPlainsTitleCard();
+        this.showTitleCard("PLAINS OF ORIGINS", "an ancient expanse beyond the Gate");
       }
 
       // Sync labels & HUD card state
       this.updateRuneLabels();
+      this.refreshObelisks();
 
       // Listen for code-trial-passed event from React overlay
       const handleCodeTrialPassed = ({ challengeId } = {}) => {
         if (challengeId === "two-pointers" && !this.quest1State?.solved) {
           this.handleCodeTrialSuccess();
+        } else {
+          this.quests.find((quest) => quest.challengeId === challengeId)?.handleCodePassed();
         }
       };
       gameEvents.on("code-trial-passed", handleCodeTrialPassed);
@@ -609,6 +626,7 @@ export default class PlainsOfOriginsScene extends Phaser.Scene {
         gameEvents.off("code-trial-passed", handleCodeTrialPassed);
         gameEvents.off("close-code-trial", handleReactCloseCodeTrial);
         this.scale.off("resize", this.layoutUI, this);
+        this.quests.forEach((quest) => quest.destroy());
       };
       this.events.once("shutdown", cleanup);
       this.events.once("destroy", cleanup);
@@ -620,11 +638,11 @@ export default class PlainsOfOriginsScene extends Phaser.Scene {
     }
   }
 
-  // ─── Original Plains Location Title Card Intro Event ───────────────────────
-  showPlainsTitleCard() {
+  // ─── Location Title Card ───────────────────────────────────────────────────
+  showTitleCard(title, subtitle) {
     const { width, height } = this.scale;
 
-    const titleText = this.add.text(width / 2, height / 2 - 20, "PLAINS OF ORIGINS", {
+    const titleText = this.add.text(width / 2, height / 2 - 20, title, {
       fontFamily: '"Press Start 2P", monospace',
       fontSize: "18px",
       color: "#d2b978",
@@ -637,10 +655,12 @@ export default class PlainsOfOriginsScene extends Phaser.Scene {
     titleText.setDepth(4000);
     titleText.setAlpha(0);
 
-    const subtitleText = this.add.text(width / 2, height / 2 + 16, "an ancient expanse beyond the Gate", {
+    const subtitleText = this.add.text(width / 2, height / 2 + 16, subtitle, {
       fontFamily: '"Press Start 2P", monospace',
-      fontSize: "8px",
-      color: "#a09060",
+      fontSize: "10px",
+      color: "#e6d9ae",
+      stroke: "#2a210e",
+      strokeThickness: 4,
     });
     subtitleText.setOrigin(0.5, 0.5);
     subtitleText.setScrollFactor(0);
@@ -724,7 +744,7 @@ export default class PlainsOfOriginsScene extends Phaser.Scene {
       color: "#00e5ff",
       align: "center",
       backgroundColor: "#0d0f17ee",
-      padding: { x: 12, y: 6 },
+      padding: { x: 12, y: 8 }, lineSpacing: 6,
       shadow: { offsetX: 0, offsetY: 0, color: "#00e5ff60", blur: 10, fill: true },
     });
     this.objectiveCardUI.setOrigin(0.5, 0.5);
@@ -734,11 +754,11 @@ export default class PlainsOfOriginsScene extends Phaser.Scene {
     // ── 2. Stone Platform HUD Panel: Move & Activate Controls ────────────────
     this.controlsCardUI = this.add.text(437, 305, "", {
       fontFamily: '"Press Start 2P", monospace',
-      fontSize: "8px",
+      fontSize: "9px",
       color: "#00e5ff",
       align: "center",
       backgroundColor: "#0d0f17ee",
-      padding: { x: 10, y: 5 },
+      padding: { x: 10, y: 7 }, lineSpacing: 6,
       shadow: { offsetX: 0, offsetY: 0, color: "#00e5ff40", blur: 8, fill: true },
     });
     this.controlsCardUI.setOrigin(0.5, 0.5);
@@ -773,6 +793,7 @@ export default class PlainsOfOriginsScene extends Phaser.Scene {
     this.dialogueIndicatorUI.setPosition(boxX + boxW - 16, boxY + boxH - 16);
 
     this.promptTextUI.setPosition(centerX, bottom - 60);
+    this.quests.forEach((quest) => quest.layout());
   }
 
   updateObjectiveCard() {
@@ -795,17 +816,19 @@ export default class PlainsOfOriginsScene extends Phaser.Scene {
       return;
     }
 
-    const { target, movesRemaining } = this.quest1State;
+    const { target, pillar } = this.quest1State;
+    // The first pillar shows the sum; the second leaves it to the player
+    const sumLine = pillar === 0 ? `CURRENT SUM: ${currentSum(this.quest1State)}` : "CURRENT SUM: ???";
 
     // Display Required Frequency on the upper portion of the stone structure
-    this.objectiveCardUI.setPosition(centerX, centerY - 18);
-    this.objectiveCardUI.setText(`REQUIRED FREQUENCY: ${target}    MOVES: ${movesRemaining}`);
+    this.objectiveCardUI.setPosition(centerX, centerY - 34);
+    this.objectiveCardUI.setText(`PILLAR ${pillar + 1} OF ${PILLAR_COUNT}\nTARGET SUM: ${target}\n${sumLine}`);
     this.objectiveCardUI.setVisible(true);
 
     // Display Controls on the lower portion of the stone structure
     if (this.controlsCardUI) {
-      this.controlsCardUI.setPosition(centerX, centerY + 18);
-      this.controlsCardUI.setText("[A] Move L inward  [D] Move R inward  [ENTER] Activate");
+      this.controlsCardUI.setPosition(centerX, centerY + 32);
+      this.controlsCardUI.setText("[A] Release L  [D] Release R\n[ENTER] Strike  [Q] Leave");
       this.controlsCardUI.setVisible(true);
     }
   }
@@ -815,6 +838,7 @@ export default class PlainsOfOriginsScene extends Phaser.Scene {
 
     if (!this.quest1PuzzleActive || !this.quest1State) {
       this.runeLabels.forEach((label) => label.setVisible(false));
+      this.runeSprites.forEach((stone) => stone.setAlpha(1));
       if (this.objectiveCardUI) this.objectiveCardUI.setVisible(false);
       if (this.controlsCardUI) this.controlsCardUI.setVisible(false);
       return;
@@ -824,18 +848,25 @@ export default class PlainsOfOriginsScene extends Phaser.Scene {
 
     this.runeLabels.forEach((label, idx) => {
       label.setVisible(true);
+      const isReleased = idx < leftIndex || idx > rightIndex;
+      this.runeSprites[idx]?.setAlpha(isReleased ? 0.3 : 1);
+
       if (solved) {
         label.setText(`${frequencies[idx]}`);
         label.setColor("#00ffcc");
         label.setBackgroundColor("#0d0f17ee");
       } else if (idx === leftIndex) {
-        label.setText(`[L] ${frequencies[idx]}`);
+        label.setText(`L\n${frequencies[idx]}`);
         label.setColor("#00e5ff");
         label.setBackgroundColor("#003847ee");
       } else if (idx === rightIndex) {
-        label.setText(`[R] ${frequencies[idx]}`);
+        label.setText(`R\n${frequencies[idx]}`);
         label.setColor("#f0e0a0");
         label.setBackgroundColor("#4a3800ee");
+      } else if (isReleased) {
+        label.setText(`${frequencies[idx]}`);
+        label.setColor("#56616b");
+        label.setBackgroundColor("#0d0f1799");
       } else {
         label.setText("?");
         label.setColor("#7090a0");
@@ -899,65 +930,80 @@ export default class PlainsOfOriginsScene extends Phaser.Scene {
     if (!this.quest1State?.discovered) return;
 
     this.quest1PuzzleActive = true;
+    audio.sfx("reveal");
     this.cameras.main.flash(300, 0, 229, 255);
+    this.focusCameraOnRunes();
     this.updateRuneLabels();
-    this.triggerAutosave();
+
+    if (this.quest1State.pillar === 0 && !this.hasHeardTrialRules) {
+      this.hasHeardTrialRules = true;
+      this.startDialogue(TRIAL_RULES_DIALOGUE);
+    }
+  }
+
+  /** Lets the player walk away; the same runes are waiting when they return. */
+  leaveTrial() {
+    this.quest1PuzzleActive = false;
+    this.updateRuneLabels();
+    this.cameras.main.startFollow(this.player, true, 0.12, 0.12);
+  }
+
+  focusCameraOnRunes() {
+    const x = this.quest1CenterObj?.x ?? 437;
+    this.cameras.main.stopFollow();
+    this.cameras.main.pan(x, 180, 500, "Sine.easeInOut");
+  }
+
+  /** A broken pillar goes dark. */
+  refreshObelisks() {
+    const { solved, pillar } = this.quest1State;
+    const broken = solved || this.physicalPuzzleSolved ? PILLAR_COUNT : pillar;
+    this.obelisks.forEach((obelisk, i) => {
+      if (i < broken) obelisk.setTint(0x55606a).setAlpha(0.75);
+      else obelisk.clearTint().setAlpha(1);
+    });
   }
 
   // ─── Two-Pointer Navigation & Immediate Activation Handlers ──────────────
-  moveLeftPointer() {
-    if (this.isDialogueActive || this.isEncounterActive || this.quest1State?.solved) return;
-    if (!this.quest1PuzzleActive) return;
+  releaseRune(side) {
+    if (this.isDialogueActive || this.isEncounterActive || !this.quest1PuzzleActive) return;
 
-    if (this.quest1State.leftIndex < this.quest1State.rightIndex - 1) {
-      if (this.quest1State.movesRemaining > 0) {
-        this.quest1State.leftIndex++;
-        this.quest1State.movesRemaining--;
-        this.updateRuneLabels();
-      } else {
-        this.triggerPuzzleFailure("OUT OF MOVES — Pointer energy exhausted.");
-      }
+    if (!canMove(this.quest1State)) {
+      this.triggerPuzzleFailure("Only two runes remain, and they do not answer.");
+      return;
     }
+    this.quest1State = movePointer(this.quest1State, side);
+    audio.sfx("move");
+    this.updateRuneLabels();
   }
 
-  moveRightPointer() {
-    if (this.isDialogueActive || this.isEncounterActive || this.quest1State?.solved) return;
-    if (!this.quest1PuzzleActive) return;
-
-    if (this.quest1State.rightIndex > this.quest1State.leftIndex + 1) {
-      if (this.quest1State.movesRemaining > 0) {
-        this.quest1State.rightIndex--;
-        this.quest1State.movesRemaining--;
-        this.updateRuneLabels();
-      } else {
-        this.triggerPuzzleFailure("OUT OF MOVES — Pointer energy exhausted.");
-      }
-    }
-  }
-
-  // Direct One-Touch Activation on [ENTER] (No Modal Overlay Interception)
+  // Strike the two held runes together
   confirmActivationAttempt() {
-    if (this.isDialogueActive || this.isEncounterActive || this.quest1State?.solved) return;
-    if (!this.quest1PuzzleActive) return;
+    if (this.isDialogueActive || this.isEncounterActive || !this.quest1PuzzleActive) return;
 
-    const { frequencies, leftIndex, rightIndex, target } = this.quest1State;
-    const lVal = frequencies[leftIndex];
-    const rVal = frequencies[rightIndex];
-    const currentSum = lVal + rVal;
-
-    if (currentSum === target) {
-      this.handlePuzzleSuccess();
+    if (currentSum(this.quest1State) !== this.quest1State.target) {
+      this.triggerPuzzleFailure("The pillar holds.");
+    } else if (this.quest1State.pillar < PILLAR_COUNT - 1) {
+      this.handlePillarBroken();
     } else {
-      const hint = currentSum < target
-        ? "RESONANCE TOO WEAK — Abandon the lesser frequency and move inward."
-        : "RESONANCE TOO STRONG — Abandon the greater frequency and move inward.";
-      this.triggerPuzzleFailure(hint);
+      this.handlePuzzleSuccess();
     }
+  }
+
+  handlePillarBroken() {
+    audio.sfx("success");
+    this.cameras.main.flash(400, 0, 229, 255);
+    this.quest1State = { ...createQuest1State(this.quest1State.pillar + 1), discovered: true };
+    this.refreshObelisks();
+    this.triggerAutosave();
+    this.startDialogue(FIRST_PILLAR_DIALOGUE, () => this.updateRuneLabels());
   }
 
   handlePuzzleSuccess() {
     this.physicalPuzzleSolved = true;
     this.quest1PuzzleActive   = false;
+    audio.sfx("success");
+    this.cameras.main.startFollow(this.player, true, 0.12, 0.12);
     this.updateRuneLabels();
     this.triggerAutosave();
 
@@ -979,7 +1025,8 @@ export default class PlainsOfOriginsScene extends Phaser.Scene {
         alpha: { from: 0.4, to: 1.0 },
         duration: 300,
         yoyo: true,
-        repeat: 4,
+        repeat: 2,
+        onComplete: () => this.refreshObelisks(),
       });
     });
 
@@ -987,9 +1034,13 @@ export default class PlainsOfOriginsScene extends Phaser.Scene {
     this.startDialogue(PHYSICAL_SUCCESS_DIALOGUE, () => this.openCodeTerminal());
   }
 
-  openCodeTerminal() {
+  openCodeTerminal(challengeId = "two-pointers") {
     this.isCodeTrialOpen = true;
-    gameEvents.emit("open-code-trial", { challengeId: "two-pointers" });
+    gameEvents.emit("open-code-trial", { challengeId });
+  }
+
+  closeCodeTerminal() {
+    gameEvents.emit("close-code-trial");
   }
 
   handleCodeTrialSuccess() {
@@ -1007,6 +1058,8 @@ export default class PlainsOfOriginsScene extends Phaser.Scene {
         twoPointersUnlocked: true,
         gateUnlocked: true,
       });
+
+      audio.sfx("gate");
 
       // Visual fade effect on Area 1 Exit Barrier
       if (this.barrierVisual) {
@@ -1035,22 +1088,18 @@ export default class PlainsOfOriginsScene extends Phaser.Scene {
     });
   }
 
-  triggerPuzzleFailure(reasonMessage) {
+  triggerPuzzleFailure(outcome) {
+    audio.sfx("wrong");
     this.cameras.main.flash(400, 255, 60, 60);
 
-    const hintDialogue = [
-      { speaker: "Grandmaster", text: reasonMessage },
-      { speaker: "Grandmaster", text: "The stones are resetting. Listen closely to the resonance." },
-    ];
-
-    this.startDialogue(hintDialogue, () => {
-      // Regenerate fresh puzzle trial
-      const newPuzzle = generateQuest1Data();
-      newPuzzle.discovered = true;
-      this.quest1State = newPuzzle;
-      this.quest1PuzzleActive = true;
+    this.startDialogue([
+      { speaker: "Grandmaster", text: outcome },
+      { speaker: "Grandmaster", text: explainFailure(this.quest1State) },
+      { speaker: "Grandmaster", text: "The runes take new voices. Listen again." },
+    ], () => {
+      // Only the current pillar restarts
+      this.quest1State = { ...createQuest1State(this.quest1State.pillar), discovered: true };
       this.updateRuneLabels();
-      this.triggerAutosave();
     });
   }
 
@@ -1063,6 +1112,7 @@ export default class PlainsOfOriginsScene extends Phaser.Scene {
     this.currentDialogueIdx   = 0;
     this.onDialogueEnd        = onComplete;
 
+    this.promptTextUI.setVisible(false);
     this.dialogueBoxGraphics.setVisible(true);
     this.dialogueSpeakerUI.setVisible(true);
     this.dialogueTextUI.setVisible(true);
@@ -1074,6 +1124,7 @@ export default class PlainsOfOriginsScene extends Phaser.Scene {
   displayDialogueEntry() {
     const entry = this.currentDialogue[this.currentDialogueIdx];
     if (!entry) return;
+    audio.sfx("talk");
 
     if (this.typewriterTimer) {
       this.typewriterTimer.remove();
@@ -1138,7 +1189,8 @@ export default class PlainsOfOriginsScene extends Phaser.Scene {
     }
 
     this.tweens.killTweensOf(this.cameras.main);
-    if (this.player) {
+    // During a puzzle the camera stays on it
+    if (this.player && !this.quest1PuzzleActive && !this.quests.some((quest) => quest.isActive)) {
       this.cameras.main.startFollow(this.player, true, 0.12, 0.12);
     }
 
@@ -1207,12 +1259,25 @@ export default class PlainsOfOriginsScene extends Phaser.Scene {
         quest1Solved:                 !!this.quest1State?.solved,
         twoPointersUnlocked:          !!this.quest1State?.solved,
         quest1Data:                   this.quest1State || null,
+        ...this.mistQuest.getProgress(),
+        ...this.artilleryQuest.getProgress(),
       },
       world: {
         scene: "PlainsOfOriginsScene",
         player: { x: pX, y: pY },
       },
     });
+  }
+
+  /** Returns true while a quest's puzzle holds the hero still. */
+  updateQuests(feetX, feetY) {
+    const { mistQuest, artilleryQuest } = this;
+    audio.playMusic(this.quests.map((quest) => quest.musicAt(feetX, feetY)).find(Boolean) ?? "plains");
+
+    if (mistQuest.update(feetX, feetY)) return true;
+    if (!mistQuest.isSolved) return false;
+    if (!artilleryQuest.isOpen) artilleryQuest.open();
+    return artilleryQuest.update(feetX, feetY);
   }
 
   stopPlayer() {
@@ -1319,7 +1384,7 @@ export default class PlainsOfOriginsScene extends Phaser.Scene {
         // ── STEP 3: Ruin story done → [E] Begin Soul-Bind Trial ──────────────────
         if (inRuinRange) {
           if (this.promptTextUI) {
-            this.promptTextUI.setText("[E] Begin Soul-Bind Trial");
+            this.promptTextUI.setText(this.quest1State.pillar > 0 ? "[E] Face the second pillar" : "[E] Begin Soul-Bind Trial");
             this.promptTextUI.setVisible(true);
           }
           if (Phaser.Input.Keyboard.JustDown(this.eKey)) {
@@ -1339,11 +1404,13 @@ export default class PlainsOfOriginsScene extends Phaser.Scene {
       this.updateRuneLabels();
 
       if (Phaser.Input.Keyboard.JustDown(wasd.left) || Phaser.Input.Keyboard.JustDown(cursors.left)) {
-        this.moveLeftPointer();
+        this.releaseRune("left");
       } else if (Phaser.Input.Keyboard.JustDown(wasd.right) || Phaser.Input.Keyboard.JustDown(cursors.right)) {
-        this.moveRightPointer();
+        this.releaseRune("right");
       } else if (Phaser.Input.Keyboard.JustDown(this.enterKey) || Phaser.Input.Keyboard.JustDown(this.eKey)) {
         this.confirmActivationAttempt();
+      } else if (Phaser.Input.Keyboard.JustDown(this.qKey)) {
+        this.leaveTrial();
       }
 
       // A/D and the arrows drive the pointers here, so the hero stands still
@@ -1351,6 +1418,11 @@ export default class PlainsOfOriginsScene extends Phaser.Scene {
       return;
     } else {
       if (this.promptTextUI) this.promptTextUI.setVisible(false);
+    }
+
+    if (this.quest1State.solved && this.updateQuests(pFeetX, pFeetY)) {
+      this.stopPlayer();
+      return;
     }
 
     // Dynamic depth sorting based on feet position

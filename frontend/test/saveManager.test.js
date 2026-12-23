@@ -36,3 +36,28 @@ test("starting over clears progress and code drafts", () => {
   assert.equal(SaveManager.hasSave(), false);
   assert.deepEqual(SaveManager.loadDrafts("binary-search"), {});
 });
+
+test("passing code is kept for the Codex until a new journey", () => {
+  SaveManager.saveSolution("two-pointers", "python", "def f(): pass");
+  assert.equal(SaveManager.loadSolutions()["two-pointers"].code, "def f(): pass");
+  SaveManager.deleteSave();
+  assert.deepEqual(SaveManager.loadSolutions(), {});
+});
+
+test("mist corridor progress survives a save from an earlier region", () => {
+  SaveManager.saveGame({ quest2PhysicalSolved: true, quest2Data: { crossing: 1, gap: 4 } });
+  SaveManager.saveGame({ gateUnlocked: true });
+  const { progression } = SaveManager.loadGame();
+  assert.equal(progression.quest2PhysicalSolved, true);
+  assert.deepEqual(progression.quest2Data, { crossing: 1, gap: 4 });
+  SaveManager.deleteSave();
+});
+
+test("artillery progress survives a save from an earlier region", () => {
+  SaveManager.saveGame({ quest3PhysicalSolved: true, quest3Data: { pass: 1 } });
+  SaveManager.saveGame({ gateUnlocked: true });
+  const { progression } = SaveManager.loadGame();
+  assert.equal(progression.quest3PhysicalSolved, true);
+  assert.deepEqual(progression.quest3Data, { pass: 1 });
+  SaveManager.deleteSave();
+});

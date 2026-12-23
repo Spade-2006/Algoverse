@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import Phaser from "phaser";
 import { createGameConfig } from "../game/config/gameConfig";
+import { audio } from "../game/audio/audioManager";
 import { gameEvents } from "../game/events/gameEvents";
 import { SaveManager } from "../services/saveManager";
 import CodeTrialOverlay from "./CodeTrialOverlay";
@@ -29,6 +30,7 @@ function GameScreen({
   onMasterChange,
   onMusicChange,
   onSfxChange,
+  onResetVolumes,
 }) {
   const gameContainerRef = useRef(null);
   const gameInstanceRef = useRef(null);
@@ -48,7 +50,10 @@ function GameScreen({
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [saveToastMessage, setSaveToastMessage] = useState(null);
 
+  const [codexNotice, setCodexNotice] = useState(false);
+
   const toastTimerRef = useRef(null);
+  const codexNoticeTimerRef = useRef(null);
   const pausedScenesRef = useRef([]);
   const lastSaveResultRef = useRef(null);
 
@@ -89,6 +94,14 @@ function GameScreen({
       }
     };
 
+    // Passing a trial always adds a page to the Codex
+    const handleTrialPassed = () => {
+      setCodexNotice(true);
+      clearTimeout(codexNoticeTimerRef.current);
+      codexNoticeTimerRef.current = setTimeout(() => setCodexNotice(false), 9000);
+    };
+
+    gameEvents.on("code-trial-passed", handleTrialPassed);
     gameEvents.on("open-code-trial", handleOpenCodeTrial);
     gameEvents.on("close-code-trial", handleCloseCodeTrialEvent);
     gameEvents.on("progression-update", handleProgressionUpdate);
@@ -100,11 +113,14 @@ function GameScreen({
     window.addEventListener("algoverse:plains-arrived", handlePlainsArrived);
 
     return () => {
+      gameEvents.off("code-trial-passed", handleTrialPassed);
+      clearTimeout(codexNoticeTimerRef.current);
       gameEvents.off("open-code-trial", handleOpenCodeTrial);
       gameEvents.off("close-code-trial", handleCloseCodeTrialEvent);
       gameEvents.off("progression-update", handleProgressionUpdate);
       gameEvents.off("autosave", handleAutosave);
       window.removeEventListener("algoverse:plains-arrived", handlePlainsArrived);
+      audio.playMusic("title");
       game.destroy(true);
       gameInstanceRef.current = null;
     };
@@ -212,6 +228,12 @@ function GameScreen({
         <CodeTrialOverlay challengeId={activeChallengeId} onClose={handleCloseCodeTrial} />
       )}
 
+      {codexNotice && !isOverlayOpen && (
+        <p className="codex-notice" role="status">
+          📖 A new page in the Ancient Codex. Press Esc to read it.
+        </p>
+      )}
+
       {/* In-Game Pause Menu */}
       {isPauseMenuOpen && !isCodexOpen && !isSettingsOpen && (
         <PauseMenu
@@ -241,6 +263,7 @@ function GameScreen({
           onMasterChange={onMasterChange}
           onMusicChange={onMusicChange}
           onSfxChange={onSfxChange}
+          onReset={onResetVolumes}
           onBack={() => setIsSettingsOpen(false)}
         />
       )}

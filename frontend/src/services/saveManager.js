@@ -7,6 +7,7 @@
 const SAVE_KEY = "algoverse_save_v1";
 const SETTINGS_KEY = "algoverse_settings_v1";
 const DRAFTS_KEY = "algoverse_code_drafts_v1";
+const SOLUTIONS_KEY = "algoverse_solutions_v1";
 
 // Every progression flag that is persisted. A flag missing here is lost on reload.
 const PROGRESSION_FLAGS = [
@@ -24,6 +25,14 @@ const PROGRESSION_FLAGS = [
   "quest1PhysicalSolved",
   "quest1Solved",
   "twoPointersUnlocked",
+  "quest2Discovered",
+  "quest2PhysicalSolved",
+  "quest2Solved",
+  "slidingWindowUnlocked",
+  "quest3Discovered",
+  "quest3PhysicalSolved",
+  "quest3Solved",
+  "prefixSumUnlocked",
 ];
 
 export const DEFAULT_SETTINGS = {
@@ -53,6 +62,8 @@ export const SaveManager = {
         progression: {
           ...Object.fromEntries(PROGRESSION_FLAGS.map((flag) => [flag, !!merged[flag]])),
           quest1Data: merged.quest1Data || null,
+          quest2Data: merged.quest2Data || null,
+          quest3Data: merged.quest3Data || null,
         },
 
         world: {
@@ -124,6 +135,7 @@ export const SaveManager = {
     try {
       localStorage.removeItem(SAVE_KEY);
       localStorage.removeItem(DRAFTS_KEY);
+      localStorage.removeItem(SOLUTIONS_KEY);
       return true;
     } catch (err) {
       console.error("[SaveManager] Error deleting save data:", err);
@@ -172,6 +184,30 @@ export const SaveManager = {
       localStorage.setItem(DRAFTS_KEY, JSON.stringify({ ...all, [challengeId]: drafts }));
     } catch (err) {
       console.error("[SaveManager] Error saving code drafts:", err);
+    }
+  },
+
+  /**
+   * Load the player's own passing solutions, for the Ancient Codex.
+   *
+   * @returns {Object} Map of challenge id to { language, code }
+   */
+  loadSolutions() {
+    try {
+      return JSON.parse(localStorage.getItem(SOLUTIONS_KEY)) || {};
+    } catch {
+      return {};
+    }
+  },
+
+  /** Record the code that passed a trial. The latest pass wins. */
+  saveSolution(challengeId, language, code) {
+    try {
+      const all = this.loadSolutions();
+      all[challengeId] = { language, code };
+      localStorage.setItem(SOLUTIONS_KEY, JSON.stringify(all));
+    } catch (err) {
+      console.error("[SaveManager] Error saving solution:", err);
     }
   },
 

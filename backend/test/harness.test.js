@@ -1,17 +1,21 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { spawnSync } from "node:child_process";
 import { buildHarness } from "../harnesses.js";
 import { isCorrectAnswer } from "../../frontend/src/challenges/verify.js";
+import { SLIDING_WINDOW_SOLUTIONS } from "../../frontend/src/challenges/sliding-window/solutions.js";
+import { PREFIX_SUM_SOLUTIONS } from "../../frontend/src/challenges/prefix-sum/solutions.js";
 
 const readJson = (path) => JSON.parse(fs.readFileSync(new URL(path, import.meta.url), "utf8"));
-const IDS = ["binary-search", "two-pointers"];
+const IDS = ["binary-search", "two-pointers", "sliding-window", "prefix-sum"];
 
 test("every stored expected answer satisfies the verifier", () => {
   for (const id of IDS) {
     const { visible } = readJson(`../../frontend/src/challenges/${id}/tests/tests.json`);
     const { hidden } = readJson(`../challenges/${id}.hidden.json`);
     for (const t of [...visible, ...hidden]) {
+      if (t.input.length) continue; // speed test: checked by running it below
       assert.ok(isCorrectAnswer(id, t.input, t.expected), `${id} ${t.id}`);
     }
   }
@@ -40,4 +44,42 @@ test("a Java Solution class is placed beside Main, with imports first", () => {
   assert.ok(out.indexOf("class Solution") < out.indexOf("public class Main"));
   assert.ok(!out.includes("public class Solution"));
   assert.ok(out.includes("new Solution().search(arr, target)"));
+});
+
+/** Runs both programs for real, under the time limit the judge uses. */
+function assertOnlyFastPasses(id, fast, slow) {
+  const { visible } = readJson(`../../frontend/src/challenges/${id}/tests/tests.json`);
+  const { hidden } = readJson(`../challenges/${id}.hidden.json`);
+  const tests = [...visible, ...hidden];
+  const run = (code) =>
+    spawnSync(process.execPath, ["-"], { input: buildHarness("javascript", code, tests, id, "tag"), encoding: "utf8", timeout: 5000 });
+
+  const { stdout } = run(fast);
+  tests.forEach((t, i) => {
+    const received = JSON.parse(stdout.match(new RegExp(`tag:${i}\\] (.+)`))[1]);
+    assert.ok(isCorrectAnswer(id, t.input, received), t.id);
+  });
+  assert.equal(run(slow).error?.code, "ETIMEDOUT");
+}
+
+test("sliding window: the reference passes every test, and re-adding is too slow", () => {
+  assertOnlyFastPasses("sliding-window", SLIDING_WINDOW_SOLUTIONS.javascript, `function findCalmestStretch(m, k) {
+    let best = Infinity;
+    for (let s = 0; s + k <= m.length; s++) {
+      let t = 0;
+      for (let i = s; i < s + k; i++) t += m[i];
+      if (t < best) best = t;
+    }
+    return best;
+  }`);
+});
+
+test("prefix sum: the reference passes every test, and walking again is too slow", () => {
+  assertOnlyFastPasses("prefix-sum", PREFIX_SUM_SOLUTIONS.javascript, `function strikeDamage(field, strikes) {
+    return strikes.map(([from, to]) => {
+      let t = 0;
+      for (let i = from; i <= to; i++) t += field[i];
+      return t;
+    });
+  }`);
 });

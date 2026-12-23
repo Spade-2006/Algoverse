@@ -2,13 +2,14 @@
  * INTERNAL REFERENCE SOLUTIONS — Two Pointers (Resonance Pair)
  * Quest 1: Plains of Origins
  *
- * These solutions are NEVER sent to the code editor.
+ * These solutions are NEVER sent to the code editor. The Ancient Codex shows
+ * them only after the player has passed the trial.
  * They exist for:
  *   - Developer verification
  *   - Test correctness checks
  *   - Backend smoke testing
  *
- * DO NOT import from this file in the frontend or challenge registry.
+ * DO NOT import from this file in the challenge registry.
  */
 
 export const TWO_POINTERS_SOLUTIONS = {

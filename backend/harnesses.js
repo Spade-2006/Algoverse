@@ -36,6 +36,11 @@ export function buildHarness(language, playerCode, allTests, challengeId, tag) {
   // Only inputs go into the program: expected answers stay on the server.
   const inputs = allTests.map((t) => t.input);
   const isTwoPointers = challengeId === "two-pointers";
+  if (challengeId === "sliding-window") {
+    const renamed = inputs.map(({ mist, length, k }) => ({ arr: mist, length, target: k }));
+    return ARRAY_AND_NUMBER_HARNESSES[language](playerCode, renamed, tag, "findCalmestStretch");
+  }
+  if (challengeId === "prefix-sum") return PREFIX_SUM_HARNESSES[language](playerCode, inputs, tag);
   switch (language) {
     case "cpp":
       return isTwoPointers ? buildCppTwoPointersHarness(playerCode, inputs, tag) : buildCppHarness(playerCode, inputs, tag);
@@ -51,16 +56,27 @@ export function buildHarness(language, playerCode, allTests, challengeId, tag) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// BINARY SEARCH HARNESSES (search)
+// (int[] arr, int target) -> int HARNESSES
+// Used by Binary Search (search) and Sliding Window (findCalmestStretch).
+// A test with `length` instead of `arr` builds its array inside the program,
+// using the same formula as generateValues in frontend/src/challenges/verify.js.
 // ─────────────────────────────────────────────────────────────────────────────
 
-function buildCppHarness(playerCode, tests, tag) {
-  const callee = hasSolutionClass(playerCode) ? "Solution().search" : "search";
+const ARRAY_AND_NUMBER_HARNESSES = {
+  cpp: buildCppHarness,
+  java: buildJavaHarness,
+  python: buildPythonHarness,
+  javascript: buildJsHarness,
+};
+
+function buildCppHarness(playerCode, tests, tag, fn = "search") {
+  const callee = hasSolutionClass(playerCode) ? `Solution().${fn}` : fn;
   let testCode = "";
   tests.forEach((t, i) => {
-    const arrVals = t.arr.join(", ");
     testCode += `    {\n`;
-    testCode += `        std::vector<int> arr = { ${arrVals} };\n`;
+    testCode += t.arr
+      ? `        std::vector<int> arr = { ${t.arr.join(", ")} };\n`
+      : `        std::vector<int> arr(${t.length});\n        for (int i = 0; i < ${t.length}; ++i) arr[i] = ((i % 1009) * (i % 1013)) % 97;\n`;
     testCode += `        int target = ${t.target};\n`;
     testCode += `        try {\n`;
     testCode += `            int res = ${callee}(arr, target);\n`;
@@ -88,15 +104,16 @@ ${testCode}
 `;
 }
 
-function buildJavaHarness(playerCode, tests, tag) {
+function buildJavaHarness(playerCode, tests, tag, fn = "search") {
   const { imports, topLevel, member, receiver } = splitJavaCode(playerCode);
   let testCode = "";
   tests.forEach((t, i) => {
-    const arrVals = t.arr.join(", ");
     testCode += `        try {\n`;
-    testCode += `            int[] arr = new int[]{ ${arrVals} };\n`;
+    testCode += t.arr
+      ? `            int[] arr = new int[]{ ${t.arr.join(", ")} };\n`
+      : `            int[] arr = new int[${t.length}];\n            for (int i = 0; i < ${t.length}; i++) arr[i] = ((i % 1009) * (i % 1013)) % 97;\n`;
     testCode += `            int target = ${t.target};\n`;
-    testCode += `            int res = ${receiver}.search(arr, target);\n`;
+    testCode += `            int res = ${receiver}.${fn}(arr, target);\n`;
     testCode += `            System.out.println("[ALGOVERSE_TEST_RESULT:${tag}:${i}] " + res);\n`;
     testCode += `        } catch (Exception e) {\n`;
     testCode += `            System.out.println("[ALGOVERSE_TEST_RESULT:${tag}:${i}] EXCEPTION");\n`;
@@ -120,7 +137,7 @@ ${testCode}
 `;
 }
 
-function buildPythonHarness(playerCode, tests, tag) {
+function buildPythonHarness(playerCode, tests, tag, fn = "search") {
   const jsonTests = JSON.stringify(tests);
   return `# --- PLAYER CODE START ---
 ${playerCode}
@@ -132,12 +149,12 @@ def _run_harness():
     tests = json.loads('''${jsonTests}''')
     for i, test in enumerate(tests):
         try:
-            arr = test["arr"]
+            arr = test["arr"] if "arr" in test else [((i % 1009) * (i % 1013)) % 97 for i in range(test["length"])]
             target = test["target"]
-            if "search" in globals():
-                res = search(arr, target)
+            if "${fn}" in globals():
+                res = ${fn}(arr, target)
             elif "Solution" in globals():
-                res = Solution().search(arr, target)
+                res = Solution().${fn}(arr, target)
             else:
                 res = -1
             print(f"[ALGOVERSE_TEST_RESULT:${tag}:{i}] {res}")
@@ -149,7 +166,7 @@ if __name__ == "__main__":
 `;
 }
 
-function buildJsHarness(playerCode, tests, tag) {
+function buildJsHarness(playerCode, tests, tag, fn = "search") {
   const jsonTests = JSON.stringify(tests);
   return `// --- PLAYER CODE START ---
 ${playerCode}
@@ -159,12 +176,13 @@ function _runHarness() {
   const tests = ${jsonTests};
   tests.forEach((test, i) => {
     try {
+      const arr = test.arr || Array.from({ length: test.length }, (_, i) => ((i % 1009) * (i % 1013)) % 97);
       let res;
-      if (typeof search === "function") {
-        res = search(test.arr, test.target);
+      if (typeof ${fn} === "function") {
+        res = ${fn}(arr, test.target);
       } else if (typeof Solution === "function") {
         const sol = new Solution();
-        res = sol.search(test.arr, test.target);
+        res = sol.${fn}(arr, test.target);
       } else {
         res = -1;
       }
@@ -320,6 +338,213 @@ function _runHarness() {
       } else {
         res = [];
       }
+      console.log(\`[ALGOVERSE_TEST_RESULT:${tag}:\${i}] \${JSON.stringify(res)}\`);
+    } catch (err) {
+      console.log(\`[ALGOVERSE_TEST_RESULT:${tag}:\${i}] EXCEPTION: \${err.message}\`);
+    }
+  });
+}
+
+_runHarness();
+`;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// PREFIX SUM HARNESSES (strikeDamage)
+// A test with `length` and `strikeCount` builds its input inside the program,
+// using the formulas of generateValues and generateStrikes in
+// frontend/src/challenges/verify.js, and prints [count, checksum] rather than
+// every answer.
+// ─────────────────────────────────────────────────────────────────────────────
+
+const PREFIX_SUM_HARNESSES = {
+  cpp: buildCppPrefixSumHarness,
+  java: buildJavaPrefixSumHarness,
+  python: buildPythonPrefixSumHarness,
+  javascript: buildJsPrefixSumHarness,
+};
+
+const toBraces = (strikes) => strikes.map(([from, to]) => `{${from}, ${to}}`).join(", ");
+
+function buildCppPrefixSumHarness(playerCode, tests, tag) {
+  const callee = hasSolutionClass(playerCode) ? "Solution().strikeDamage" : "strikeDamage";
+  const testCode = tests.map((t, i) => {
+    const field = t.field ? `std::vector<int>{ ${t.field.join(", ")} }` : `_makeField(${t.length})`;
+    const strikes = t.field ? `std::vector<std::vector<int>>{ ${toBraces(t.strikes)} }` : `_makeStrikes(${t.length}, ${t.strikeCount})`;
+    return `    {
+        std::vector<int> field = ${field};
+        std::vector<std::vector<int>> strikes = ${strikes};
+        try {
+            std::vector<int> res = ${callee}(field, strikes);
+            std::cout << "[ALGOVERSE_TEST_RESULT:${tag}:${i}] " << ${t.field ? "_toJson" : "_summarise"}(res) << "\\n";
+        } catch (...) {
+            std::cout << "[ALGOVERSE_TEST_RESULT:${tag}:${i}] EXCEPTION\\n";
+        }
+    }`;
+  }).join("\n");
+
+  return `#include <iostream>
+#include <vector>
+#include <string>
+#include <algorithm>
+#include <numeric>
+
+using namespace std;
+
+// --- PLAYER CODE START ---
+${playerCode}
+// --- PLAYER CODE END ---
+
+std::vector<int> _makeField(int n) {
+    std::vector<int> field(n);
+    for (int i = 0; i < n; ++i) field[i] = ((i % 1009) * (i % 1013)) % 97;
+    return field;
+}
+
+std::vector<std::vector<int>> _makeStrikes(int n, int count) {
+    std::vector<std::vector<int>> strikes(count);
+    for (int i = 0; i < count; ++i) {
+        int a = (int)((i * 5003LL) % n), b = (int)((i * 3001LL) % n);
+        strikes[i] = { std::min(a, b), std::max(a, b) };
+    }
+    return strikes;
+}
+
+std::string _toJson(const std::vector<int>& v) {
+    std::string s = "[";
+    for (size_t i = 0; i < v.size(); ++i) s += (i ? ", " : "") + std::to_string(v[i]);
+    return s + "]";
+}
+
+std::string _summarise(const std::vector<int>& v) {
+    long long sum = 0;
+    for (int value : v) sum = (sum * 31 + value) % 1000003;
+    return "[" + std::to_string(v.size()) + ", " + std::to_string(sum) + "]";
+}
+
+int main() {
+${testCode}
+    return 0;
+}
+`;
+}
+
+function buildJavaPrefixSumHarness(playerCode, tests, tag) {
+  const { imports, topLevel, member, receiver } = splitJavaCode(playerCode);
+  const testCode = tests.map((t, i) => {
+    const field = t.field ? `new int[]{ ${t.field.join(", ")} }` : `_makeField(${t.length})`;
+    const strikes = t.field ? `new int[][]{ ${toBraces(t.strikes)} }` : `_makeStrikes(${t.length}, ${t.strikeCount})`;
+    return `        try {
+            int[] res = ${receiver}.strikeDamage(${field}, ${strikes});
+            System.out.println("[ALGOVERSE_TEST_RESULT:${tag}:${i}] " + ${t.field ? "Arrays.toString" : "_summarise"}(res));
+        } catch (Exception e) {
+            System.out.println("[ALGOVERSE_TEST_RESULT:${tag}:${i}] EXCEPTION");
+        }`;
+  }).join("\n");
+
+  return `import java.util.*;
+${imports}
+
+${topLevel}
+
+public class Main {
+    // --- PLAYER CODE START ---
+    ${member}
+    // --- PLAYER CODE END ---
+
+    static int[] _makeField(int n) {
+        int[] field = new int[n];
+        for (int i = 0; i < n; i++) field[i] = ((i % 1009) * (i % 1013)) % 97;
+        return field;
+    }
+
+    static int[][] _makeStrikes(int n, int count) {
+        int[][] strikes = new int[count][];
+        for (int i = 0; i < count; i++) {
+            int a = (int) ((i * 5003L) % n), b = (int) ((i * 3001L) % n);
+            strikes[i] = new int[]{ Math.min(a, b), Math.max(a, b) };
+        }
+        return strikes;
+    }
+
+    static String _summarise(int[] v) {
+        long sum = 0;
+        for (int value : v) sum = (sum * 31 + value) % 1000003;
+        return "[" + v.length + ", " + sum + "]";
+    }
+
+    public static void main(String[] args) {
+${testCode}
+    }
+}
+`;
+}
+
+function buildPythonPrefixSumHarness(playerCode, tests, tag) {
+  return `# --- PLAYER CODE START ---
+${playerCode}
+# --- PLAYER CODE END ---
+
+import json
+
+def _make_field(n):
+    return [((i % 1009) * (i % 1013)) % 97 for i in range(n)]
+
+def _make_strikes(n, count):
+    return [sorted(((i * 5003) % n, (i * 3001) % n)) for i in range(count)]
+
+def _summarise(values):
+    total = 0
+    for value in values:
+        total = (total * 31 + value) % 1000003
+    return [len(values), total]
+
+def _run_harness():
+    tests = json.loads('''${JSON.stringify(tests)}''')
+    for i, test in enumerate(tests):
+        try:
+            is_speed_test = "length" in test
+            field = _make_field(test["length"]) if is_speed_test else test["field"]
+            strikes = _make_strikes(test["length"], test["strikeCount"]) if is_speed_test else test["strikes"]
+            if "strikeDamage" in globals():
+                res = strikeDamage(field, strikes)
+            else:
+                res = Solution().strikeDamage(field, strikes)
+            print(f"[ALGOVERSE_TEST_RESULT:${tag}:{i}] {json.dumps(_summarise(res) if is_speed_test else res)}")
+        except Exception as e:
+            print(f"[ALGOVERSE_TEST_RESULT:${tag}:{i}] EXCEPTION: {e}")
+
+if __name__ == "__main__":
+    _run_harness()
+`;
+}
+
+function buildJsPrefixSumHarness(playerCode, tests, tag) {
+  return `// --- PLAYER CODE START ---
+${playerCode}
+// --- PLAYER CODE END ---
+
+function _makeInput(test) {
+  if (test.field) return [test.field, test.strikes];
+  const n = test.length;
+  const field = Array.from({ length: n }, (_, i) => ((i % 1009) * (i % 1013)) % 97);
+  const strikes = Array.from({ length: test.strikeCount }, (_, i) => {
+    const a = (i * 5003) % n;
+    const b = (i * 3001) % n;
+    return [Math.min(a, b), Math.max(a, b)];
+  });
+  return [field, strikes];
+}
+
+function _runHarness() {
+  const tests = ${JSON.stringify(tests)};
+  tests.forEach((test, i) => {
+    try {
+      const input = _makeInput(test);
+      let res = typeof strikeDamage === "function"
+        ? strikeDamage(...input)
+        : new Solution().strikeDamage(...input);
+      if (!test.field) res = [res.length, res.reduce((sum, value) => (sum * 31 + value) % 1000003, 0)];
       console.log(\`[ALGOVERSE_TEST_RESULT:${tag}:\${i}] \${JSON.stringify(res)}\`);
     } catch (err) {
       console.log(\`[ALGOVERSE_TEST_RESULT:${tag}:\${i}] EXCEPTION: \${err.message}\`);

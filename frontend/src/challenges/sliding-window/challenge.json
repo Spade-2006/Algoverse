@@ -1,0 +1,17 @@
+{
+  "id": "sliding-window",
+  "title": "Sliding Window — The Calmest Stretch",
+  "domain": "PLAINS OF ORIGINS",
+  "functionName": "findCalmestStretch",
+  "timeComplexity": "O(n)",
+  "spaceComplexity": "O(1)",
+  "description": "Given an array of mist strengths and a number k, return the smallest total of any k neighbouring values. Some corridors are a million slabs long: adding up every stretch from scratch will run out of time.",
+  "inputSignature": [
+    { "name": "mist", "type": "array<integer>" },
+    { "name": "k", "type": "integer" }
+  ],
+  "outputSignature": {
+    "type": "integer"
+  },
+  "notes": "k is at least 1 and never larger than the array. Values can be negative."
+}

@@ -6,6 +6,8 @@ import dungeonMapJson         from "../../../../assets/maps/dungeon/maps/dungeon
 import tilesetMain            from "../../../../assets/maps/dungeon/tilesets/Tiny Top Down 32x32.png";
 import tilesetDecor           from "../../../../assets/maps/dungeon/tilesets/dungoen_tileset_png.png";
 import { gameEvents }         from "../events/gameEvents";
+import { audio }              from "../audio/audioManager";
+import { createBinaryTrial, readStone, getFailureHint, MAX_LOOKS, STONE_COUNT } from "../puzzles/binaryTrial";
 
 // ─── Verified directional row mapping (1024×1536, 3 cols × 4 rows, 341×384) ──
 const DIRECTIONS = {
@@ -96,8 +98,9 @@ const GRANDMASTER_BRIEFING_DIALOGUE = [
   { speaker: "Grandmaster", text: "Hidden within one of them is the trigger that breaks its seal." },
   { speaker: "Player",      text: "So I check all fifteen." },
   { speaker: "Grandmaster", text: "No." },
-  { speaker: "Grandmaster", text: "The gate will permit only four activations." },
-  { speaker: "Player",      text: "Four... out of fifteen?" },
+  { speaker: "Grandmaster", text: "Each stone hides its mark until you touch it." },
+  { speaker: "Grandmaster", text: "And the gate will permit only four touches." },
+  { speaker: "Player",      text: "I only get to see four marks... out of fifteen?" },
   { speaker: "Grandmaster", text: "Precisely." },
   { speaker: "Player",      text: "And I'm supposed to guess?" },
   { speaker: "Grandmaster", text: "If you rely on guessing, you will fail." },
@@ -252,6 +255,7 @@ export default class DungeonScene extends Phaser.Scene {
     this.binaryTrialReady              = false;
     this.trialActive                   = false;
     this.trialSuccess                  = false;
+    this.isTrialResetting              = false;
     this.binaryPhysicalTrialCompleted = false;
     this.binaryCodeTrialReady          = false;
     this.isCodeTrialOpen               = false;
@@ -266,9 +270,9 @@ export default class DungeonScene extends Phaser.Scene {
     // Gate trigger zone (from DungeonExit object on map)
     this.gateTriggerActive             = false;
 
-    this.targetValue          = null;
-    this.activationsRemaining = 4;
-    this.trialSlots           = [];
+    this.trial          = null; // rules and state: see puzzles/binaryTrial.js
+    this.failedAttempts = 0;
+    this.trialSlots     = [];
 
     // Trial HUD UI elements
     this.trialHUDPanel           = null;
@@ -343,6 +347,7 @@ export default class DungeonScene extends Phaser.Scene {
     this.binaryTrialReady              = false;
     this.trialActive                   = false;
     this.trialSuccess                  = false;
+    this.isTrialResetting              = false;
     this.binaryPhysicalTrialCompleted = false;
     this.binaryCodeTrialReady          = false;
     this.isCodeTrialOpen               = false;
@@ -353,9 +358,9 @@ export default class DungeonScene extends Phaser.Scene {
     this.isTransitioningToPlains       = false;
     this.gateTriggerActive             = false;
 
-    this.targetValue          = null;
-    this.activationsRemaining = 4;
-    this.trialSlots           = [];
+    this.trial          = null; // rules and state: see puzzles/binaryTrial.js
+    this.failedAttempts = 0;
+    this.trialSlots     = [];
 
     // Reset dialogue state
     this.isDialogueActive                    = false;
@@ -464,10 +469,7 @@ export default class DungeonScene extends Phaser.Scene {
           id: `stone-${i - 1}`,
           x: slotObj.x,
           y: slotObj.y,
-          value: null,
-          isActivated: false,
-          tempLabelTimer: null,
-          worldLabelText: null,
+          labelText: null,
           sprite: null,
         });
       }
@@ -553,18 +555,15 @@ export default class DungeonScene extends Phaser.Scene {
       }
     });
 
-    // Event-driven listener for ENTER key (dialogue advance OR stone activation)
+    // Event-driven listener for ENTER key (dialogue advance OR reading a stone)
     this.input.keyboard.on("keydown-ENTER", (event) => {
       if (this.isDialogueActive) {
         if (event && typeof event.stopPropagation === "function") {
           event.stopPropagation();
         }
         this.advanceDialogue();
-      } else if (!this.isCodeTrialOpen && this.activeInteractable && this.activeInteractable.slotData) {
-        const slot = this.activeInteractable.slotData;
-        if (!slot.isActivated && !this.trialSuccess) {
-          this.onActivateStone(slot);
-        }
+      } else if (!this.isCodeTrialOpen && this.activeInteractable?.slotData) {
+        this.activeInteractable.onInteract();
       }
     });
 
@@ -639,6 +638,8 @@ export default class DungeonScene extends Phaser.Scene {
     };
     this.events.once("shutdown", cleanup);
     this.events.once("destroy", cleanup);
+
+    audio.playMusic("dungeon");
 
     // ── Create UI Elements ───────────────────────────────────────────────────
     this.createInteractionUI();
@@ -737,8 +738,8 @@ export default class DungeonScene extends Phaser.Scene {
           this.showMessage("The stone answers.");
         } else if (this.trialActive) {
           this.startDialogue([
-            { speaker: "Grandmaster", text: "Four activations." },
-            { speaker: "Grandmaster", text: "Make them count." },
+            { speaker: "Grandmaster", text: `You seek the mark ${this.trial.target}. Looks left: ${this.trial.looksRemaining}.` },
+            { speaker: "Grandmaster", text: "Every mark you see speaks for more than its own stone." },
           ]);
         } else if (this.binaryTrialReady) {
           this.startDialogue([
@@ -777,18 +778,15 @@ export default class DungeonScene extends Phaser.Scene {
         radius: 36,
         slotData: slot,
         get promptText() {
-          if (self.trialSuccess || slot.isActivated) {
-            return "[ACTIVATED]";
-          }
-          return "[E] Inspect     [ENTER] Activate";
+          const name = `Stone ${slot.index + 1} of ${STONE_COUNT}`;
+          if (!self.trialActive) return name;
+          const mark = self.trial.marks[slot.index];
+          return mark === null ? `[E] Read ${name}` : `${name}: ${mark}`;
         },
-        onInteract: () => {
-          if (!self.trialSuccess && !slot.isActivated) {
-            self.inspectStone(slot);
-          }
-        },
+        onInteract: () => self.onReadStone(slot),
       });
     });
+    this.refreshStones();
   }
 
   // ── Trial 01 Implementation ──────────────────────────────────────────────
@@ -796,143 +794,85 @@ export default class DungeonScene extends Phaser.Scene {
   startTrial() {
     if (this.trialActive || this.trialSuccess) return;
 
-    // Generate 15 UNIQUE random integers between 1 and 100
-    const uniqueVals = new Set();
-    while (uniqueVals.size < 15) {
-      uniqueVals.add(Phaser.Math.Between(1, 100));
-    }
-    const sortedVals = Array.from(uniqueVals).sort((a, b) => a - b);
-
-    // Assign values LEFT -> RIGHT to BinarySlot01..15
-    this.trialSlots.forEach((slot, idx) => {
-      slot.value = sortedVals[idx];
-      slot.isActivated = false;
-      if (slot.tempLabelTimer) {
-        slot.tempLabelTimer.remove();
-        slot.tempLabelTimer = null;
-      }
-      if (slot.worldLabelText) {
-        slot.worldLabelText.destroy();
-        slot.worldLabelText = null;
-      }
-    });
-
-    // Randomly select ONE slot as hidden trigger stone
-    const targetIndex = Phaser.Math.Between(0, 14);
-    this.targetValue = this.trialSlots[targetIndex].value;
-
-    this.activationsRemaining = 4;
+    this.trial = createBinaryTrial();
     this.trialActive = true;
+    this.refreshStones();
 
     this.startDialogue([
       { speaker: "Grandmaster", text: "The mark you seek is..." },
-      { speaker: "Grandmaster", text: `TARGET MARK: ${this.targetValue}` },
-      { speaker: "Grandmaster", text: "Four activations." },
+      { speaker: "Grandmaster", text: `TARGET MARK: ${this.trial.target}` },
+      { speaker: "Grandmaster", text: `You may look at ${MAX_LOOKS} stones. No more.` },
       { speaker: "Grandmaster", text: "Make them count." },
     ]);
   }
 
-  inspectStone(slot) {
-    if (!this.trialActive || slot.value === null) return;
+  /** Reading a stone is the only action: it shows the mark and spends a look. */
+  onReadStone(slot) {
+    if (!this.trialActive || this.trial.marks[slot.index] !== null) return;
 
-    if (slot.tempLabelTimer) {
-      slot.tempLabelTimer.remove();
-      slot.tempLabelTimer = null;
-    }
-    if (slot.worldLabelText) {
-      slot.worldLabelText.destroy();
-      slot.worldLabelText = null;
-    }
+    this.trial = readStone(this.trial, slot.index);
+    this.refreshStones();
 
-    const labelText = this.add.text(slot.x, slot.y - 20, `${slot.value}`, {
-      fontFamily: '"Press Start 2P", monospace',
-      fontSize: "9px",
-      color: "#00ffcc",
-      backgroundColor: "rgba(10, 14, 20, 0.9)",
-      padding: { x: 4, y: 2 },
-    });
-    labelText.setOrigin(0.5, 1);
-    labelText.setDepth(slot.y + 100);
-    slot.worldLabelText = labelText;
-
-    slot.tempLabelTimer = this.time.delayedCall(1800, () => {
-      if (slot.worldLabelText) {
-        slot.worldLabelText.destroy();
-        slot.worldLabelText = null;
-      }
-      slot.tempLabelTimer = null;
-    });
-  }
-
-  onActivateStone(slot) {
-    if (!this.trialActive || slot.isActivated || this.activationsRemaining <= 0 || this.trialSuccess) return;
-
-    slot.isActivated = true;
-    this.activationsRemaining--;
-
-    if (slot.value === this.targetValue) {
-      // SUCCESS!
+    if (this.trial.status === "won") {
       this.trialSuccess = true;
       this.trialActive  = false;
       this.binaryPhysicalTrialCompleted = true;
+      audio.sfx("success");
       this.showMessage("The stone answers.");
-
       this.triggerAutosave();
 
-      if (this.promptTextUI) {
-        this.promptTextUI.setVisible(false);
-      }
-
-      // Short pause, then start post-trial dialogue
       this.time.delayedCall(1500, () => {
         this.startDialogue(POST_TRIAL_DIALOGUE, { isPostTrial: true });
       });
+    } else if (this.trial.status === "lost") {
+      this.trialActive   = false;
+      this.isTrialResetting = true;
+      this.failedAttempts++;
+      audio.sfx("wrong");
+      this.showMessage("The gate falls silent.");
+
+      // Leave the four marks on screen for a moment so they can be studied
+      this.time.delayedCall(1800, () => {
+        this.startDialogue([
+          { speaker: "Grandmaster", text: getFailureHint(this.failedAttempts) },
+          { speaker: "Grandmaster", text: "The stones forget. Again." },
+        ], { isTrialFailure: true });
+      });
     } else {
-      // WRONG ACTIVATION
-      if (this.activationsRemaining > 0) {
-        this.showMessage("Not that one.");
-      } else {
-        // FAILURE -> RESTART
-        this.trialActive = false;
-        this.restartTrial();
-      }
+      audio.sfx("reveal");
     }
   }
 
-  restartTrial() {
-    this.showMessage("Again.");
+  /** Draws every stone from the trial state. */
+  refreshStones() {
+    this.trialSlots.forEach((slot) => {
+      const mark = this.trial?.marks[slot.index] ?? null;
 
-    this.time.delayedCall(1500, () => {
-      const uniqueVals = new Set();
-      while (uniqueVals.size < 15) {
-        uniqueVals.add(Phaser.Math.Between(1, 100));
+      if (slot.labelText) {
+        slot.labelText.destroy();
+        slot.labelText = null;
       }
-      const sortedVals = Array.from(uniqueVals).sort((a, b) => a - b);
+      if (!slot.sprite) return;
 
-      this.trialSlots.forEach((slot, idx) => {
-        slot.value = sortedVals[idx];
-        slot.isActivated = false;
-        if (slot.tempLabelTimer) {
-          slot.tempLabelTimer.remove();
-          slot.tempLabelTimer = null;
-        }
-        if (slot.worldLabelText) {
-          slot.worldLabelText.destroy();
-          slot.worldLabelText = null;
-        }
+      const isTrigger = mark !== null && mark === this.trial.target;
+      // After a failed attempt, stones that can't hold the trigger fade out, so
+      // the player can see the row being halved.
+      const isRuledOut = this.failedAttempts > 0 && this.trial
+        && (slot.index < this.trial.low || slot.index > this.trial.high);
+      slot.sprite.setAlpha(isRuledOut ? 0.35 : 1);
+
+      // The label sits over the numeral painted on the stone, which would
+      // otherwise look like its mark
+      slot.labelText = this.add.text(slot.x, slot.y - 6, mark === null ? "?" : `${mark}`, {
+        fontFamily: '"Press Start 2P", monospace',
+        fontSize: "8px",
+        color: isTrigger ? "#ffe08a" : mark === null ? "#8fa3ad" : "#00ffcc",
+        backgroundColor: "#0a0e14",
+        padding: { x: 3, y: 3 },
       });
-
-      const targetIndex = Phaser.Math.Between(0, 14);
-      this.targetValue = this.trialSlots[targetIndex].value;
-      this.activationsRemaining = 4;
-      this.trialActive = true;
-
-      this.startDialogue([
-        { speaker: "Grandmaster", text: "The mark you seek is..." },
-        { speaker: "Grandmaster", text: `TARGET MARK: ${this.targetValue}` },
-        { speaker: "Grandmaster", text: "Four activations." },
-        { speaker: "Grandmaster", text: "Make them count." },
-      ]);
+      slot.labelText.setOrigin(0.5, 0.5);
+      slot.labelText.setAlpha(isRuledOut && mark === null ? 0.35 : 1);
+      slot.labelText.setDepth(slot.y + 100);
     });
   }
 
@@ -1127,6 +1067,7 @@ export default class DungeonScene extends Phaser.Scene {
 
     // Visual: brief flash/glow to signal gate open (unless silent load)
     if (!options.silent) {
+      audio.sfx("gate");
       this.cameras.main.flash(400, 210, 180, 100, false);
     }
 
@@ -1206,6 +1147,7 @@ export default class DungeonScene extends Phaser.Scene {
     this.isPostTrialConversation             = !!config.isPostTrial;
     this.isDoorStoryConversation             = !!config.isDoorStory;
     this.isPostCodeTrialConversation         = !!config.isPostCodeTrial;
+    this.isTrialFailureConversation          = !!config.isTrialFailure;
 
     if (this.promptTextUI) this.promptTextUI.setVisible(false);
 
@@ -1220,6 +1162,7 @@ export default class DungeonScene extends Phaser.Scene {
   displayDialogueEntry() {
     const entry = this.currentDialogue[this.currentDialogueIndex];
     if (!entry) return;
+    audio.sfx("talk");
 
     const speakerName = entry.speaker.toUpperCase();
     this.dialogueSpeakerUI.setText(speakerName);
@@ -1278,6 +1221,13 @@ export default class DungeonScene extends Phaser.Scene {
       this.isPostTrialConversation = false;
     }
 
+    if (this.isTrialFailureConversation) {
+      this.isTrialFailureConversation = false;
+      this.isTrialResetting = false;
+      this.startTrial();
+      return;
+    }
+
     if (this.isDoorStoryConversation) {
       this.spawnGrandmaster();
       this.isDoorStoryConversation = false;
@@ -1313,11 +1263,15 @@ export default class DungeonScene extends Phaser.Scene {
     }
 
     // ── Trial HUD Positioning ───────────────────────────────────────────────
-    if ((this.trialActive || this.trialSuccess) && this.trialHUDPanel) {
-      const panelW = 160 / zoom;
-      const panelH = 34 / zoom;
-      const rightX = camW / 2 + (camW / 2 - (175 / zoom));
-      const topY   = camH / 2 - (camH / 2 - (16 / zoom));
+    // Fixed UI is drawn at camera zoom, so positions are in screen size / zoom
+    if ((this.trialActive || this.isTrialResetting) && this.trialHUDPanel) {
+      this.trialHUDTargetText.setText(`FIND MARK: ${this.trial.target}`);
+      this.trialHUDActivationsText.setText(`LOOKS LEFT: ${this.trial.looksRemaining}`);
+
+      const panelW = Math.max(this.trialHUDTargetText.width, this.trialHUDActivationsText.width) + 16;
+      const panelH = 34;
+      const rightX = camW / 2 + camW / 2 / zoom - panelW - 8;
+      const topY   = camH / 2 - camH / 2 / zoom + 8;
 
       this.trialHUDPanel.clear();
       this.trialHUDPanel.fillStyle(0x110e08, 0.9);
@@ -1325,11 +1279,8 @@ export default class DungeonScene extends Phaser.Scene {
       this.trialHUDPanel.lineStyle(1.5 / zoom, 0x00ffcc, 0.85);
       this.trialHUDPanel.strokeRect(rightX, topY, panelW, panelH);
 
-      this.trialHUDTargetText.setPosition(rightX + (8 / zoom), topY + (6 / zoom));
-      this.trialHUDTargetText.setText(`TARGET MARK: ${this.targetValue || "---"}`);
-
-      this.trialHUDActivationsText.setPosition(rightX + (8 / zoom), topY + (19 / zoom));
-      this.trialHUDActivationsText.setText(`ACTIVATIONS: ${this.activationsRemaining}`);
+      this.trialHUDTargetText.setPosition(rightX + 8, topY + 7);
+      this.trialHUDActivationsText.setPosition(rightX + 8, topY + 20);
 
       this.trialHUDPanel.setVisible(true);
       this.trialHUDTargetText.setVisible(true);
@@ -1342,10 +1293,10 @@ export default class DungeonScene extends Phaser.Scene {
 
     // ── Code Trial Notification Positioning ────────────────────────────────
     if (this.binaryCodeTrialReady && !this.isDialogueActive && !this.isCodeTrialOpen && this.codeTrialPromptGraphics) {
-      const notifW = 200 / zoom;
-      const notifH = 38 / zoom;
+      const notifW = Math.max(this.codeTrialPromptTitle.width, this.codeTrialPromptKey.width) + 24;
+      const notifH = 48;
       const notifX = centerX - notifW / 2;
-      const notifY = camH / 2 + (camH / 2 - (65 / zoom));
+      const notifY = camH / 2 - camH / 2 / zoom + 8;
 
       this.codeTrialPromptGraphics.clear();
       this.codeTrialPromptGraphics.fillStyle(0x110e08, 0.92);
@@ -1353,9 +1304,9 @@ export default class DungeonScene extends Phaser.Scene {
       this.codeTrialPromptGraphics.lineStyle(1.5 / zoom, 0x00ffcc, 0.85);
       this.codeTrialPromptGraphics.strokeRect(notifX, notifY, notifW, notifH);
 
-      this.codeTrialPromptTitle.setPosition(centerX, notifY + (8 / zoom));
-      this.codeTrialPromptSub.setPosition(centerX, notifY + (19 / zoom));
-      this.codeTrialPromptKey.setPosition(centerX, notifY + (29 / zoom));
+      this.codeTrialPromptTitle.setPosition(centerX, notifY + 12);
+      this.codeTrialPromptSub.setPosition(centerX, notifY + 24);
+      this.codeTrialPromptKey.setPosition(centerX, notifY + 37);
 
       this.codeTrialPromptGraphics.setVisible(true);
       this.codeTrialPromptTitle.setVisible(true);
@@ -1371,8 +1322,8 @@ export default class DungeonScene extends Phaser.Scene {
     // ── Dialogue UI Screen Positioning & Word Wrapping ──────────────────────
     if (this.isDialogueActive) {
       const boxW  = (camW * 0.8) / zoom;
-      const boxH  = 96 / zoom;
-      const boxY  = camH / 2 + (camH / 2 - 60) / zoom;
+      const boxH  = 72;
+      const boxY  = camH / 2 + camH / 2 / zoom - boxH / 2 - 8;
       const leftX = centerX - boxW / 2;
       const topY  = boxY - boxH / 2;
 
@@ -1387,7 +1338,7 @@ export default class DungeonScene extends Phaser.Scene {
 
       this.dialogueSpeakerUI.setPosition(leftX + padX, topY + padY);
 
-      const textTopY = topY + padY + (34 / zoom);
+      const textTopY = topY + padY + 18;
       const maxTextW = boxW - (padX * 2);
 
       this.dialogueTextUI.setPosition(leftX + padX, textTopY);
@@ -1431,7 +1382,7 @@ export default class DungeonScene extends Phaser.Scene {
     this.updateHUDPositions();
 
     // ── Auto-Start Trial 01 when player reaches stones area ──────────────────
-    if (this.binaryTrialReady && this.stonesSpawned && !this.trialActive && !this.trialSuccess) {
+    if (this.binaryTrialReady && this.stonesSpawned && !this.trialActive && !this.trialSuccess && !this.isTrialResetting && !this.isDialogueActive) {
       const pFeetX = player.body ? player.body.center.x : player.x;
       const pFeetY = player.body ? player.body.center.y : player.y;
 

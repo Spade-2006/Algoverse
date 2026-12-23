@@ -1,0 +1,11 @@
+{
+  "hidden": [
+    { "id": "hidden-1", "name": "A single crater", "input": {"field":[7],"strikes":[[0,0]]}, "expected": [7] },
+    { "id": "hidden-2", "name": "The same strike twice", "input": {"field":[1,2,3,4],"strikes":[[1,2],[1,2]]}, "expected": [5,5] },
+    { "id": "hidden-3", "name": "Strikes out of order", "input": {"field":[2,4,6,8,10],"strikes":[[3,4],[0,1],[2,2]]}, "expected": [18,6,6] },
+    { "id": "hidden-4", "name": "Damage below zero", "input": {"field":[-4,-1,-6],"strikes":[[0,2],[0,0],[1,2]]}, "expected": [-11,-4,-7] },
+    { "id": "hidden-5", "name": "Damage that cancels out", "input": {"field":[5,-5,3,-3],"strikes":[[0,1],[0,3],[1,2]]}, "expected": [0,0,-2] },
+    { "id": "hidden-6", "name": "Nothing was fired", "input": {"field":[1,2,3],"strikes":[]}, "expected": [] },
+    { "id": "hidden-7", "name": "A field of a million craters", "input": {"length":1000000,"strikeCount":400000} }
+  ]
+}

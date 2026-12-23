@@ -86,7 +86,7 @@ The player interacts with the rune system using two pointers:
 - One begins at the lowest frequency.
 - One begins at the highest frequency.
 - The pointers move inward based on the current sum.
-- The correct pair destabilizes the Soul-Bind Pillars.
+- The correct pair breaks a pillar. The first pillar shows the current sum; the second leaves it to the player.
 
 This allows the player to understand the **Two Pointer technique visually** before writing any code.
 
@@ -106,6 +106,33 @@ Only after successfully passing the coding trial is the algorithm considered mas
 
 ---
 
+## 🌫️ Quest II — The Crimson Mist Corridor
+
+Beyond the bridge, a wall of mist nine slabs wide takes whatever is not being held in mind.
+
+A ward covers three neighbouring slabs. The Hero slides it across the corridor, keeping a running total, and crosses where the mist is weakest.
+
+- When the ward moves, one slab leaves and one arrives. Only those two matter.
+- A single lantern marks the calmest stretch so far.
+- The second pass no longer shows the slab that leaves.
+
+The Code Trial asks for `findCalmestStretch(mist, k)`. One of its tests is a corridor a million slabs long, so adding up every stretch from scratch runs out of time.
+
+---
+
+## 💥 Quest III — The Artillery Strike Zones
+
+Across the eastern river, engines behind the hills still fire at anything that moves.
+
+The Hero walks past eight craters once and may carve one number on each of nine stumps. Then smoke hides the craters. Each strike names a range, and there is only time to look at two stumps.
+
+- Carving what each crater cost is not enough. Carving the running total is.
+- On the second pass some of the ground heals, so totals can go down.
+
+The Code Trial asks for `strikeDamage(field, strikes)`. One of its tests is a field of a million craters with 400,000 strikes.
+
+---
+
 ## 📜 Ancient Codex
 
 Algorithms discovered during the journey are permanently recorded inside the **Ancient Codex**.
@@ -118,7 +145,10 @@ Unlocked concepts can contain:
 - 💡 Core intuition
 - 🧭 Algorithm steps
 - ⏱️ Complexity analysis
-- 💻 Reference implementation
+- 🔍 Worked example, step by step
+- ⚠️ When to use it, and common mistakes
+- 💻 Reference implementation in C++, Java, Python and JavaScript
+- ✍️ The player's own solution that passed the trial
 
 The Codex grows alongside the player's progression through AlgoVerse.
 
@@ -340,6 +370,8 @@ The **Plains of Origins** is being expanded with additional DSA quests, challeng
 
 ## 🗺️ Roadmap
 
+The detailed plan, including the design of the next quest, is in [docs/ROADMAP.md](docs/ROADMAP.md).
+
 - [x] Core RPG foundation
 - [x] Dungeon
 - [x] Plains of Origins
@@ -348,8 +380,8 @@ The **Plains of Origins** is being expanded with additional DSA quests, challeng
 - [x] Integrated coding trial
 - [x] Ancient Codex
 - [x] Save & Continue
-- [ ] Sliding Window quest
-- [ ] Prefix Sum quest
+- [x] Sliding Window quest
+- [x] Prefix Sum quest
 - [ ] Binary Search quest
 - [ ] Kadane's Algorithm quest
 - [ ] More regions

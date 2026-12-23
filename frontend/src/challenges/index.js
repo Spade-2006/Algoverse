@@ -2,6 +2,10 @@ import binarySearchMeta from "./binary-search/challenge.json";
 import binarySearchTests from "./binary-search/tests/tests.json";
 import twoPointersMeta from "./two-pointers/challenge.json";
 import twoPointersTests from "./two-pointers/tests/tests.json";
+import slidingWindowMeta from "./sliding-window/challenge.json";
+import slidingWindowTests from "./sliding-window/tests/tests.json";
+import prefixSumMeta from "./prefix-sum/challenge.json";
+import prefixSumTests from "./prefix-sum/tests/tests.json";
 
 const CHALLENGE_REGISTRY = {
   "binary-search": {
@@ -22,6 +26,26 @@ const CHALLENGE_REGISTRY = {
       java: `static int[] findResonancePair(int[] frequencies, int target) {\n    // Write your Two Pointer solution here\n    \n}`,
       python: `def findResonancePair(frequencies, target):\n    # Write your Two Pointer solution here\n    pass`,
       javascript: `function findResonancePair(frequencies, target) {\n    // Write your Two Pointer solution here\n    \n}`,
+    },
+  },
+  "sliding-window": {
+    meta: slidingWindowMeta,
+    tests: slidingWindowTests,
+    starters: {
+      cpp: `int findCalmestStretch(const vector<int>& mist, int k) {\n    // Write your Sliding Window solution here\n    \n}`,
+      java: `static int findCalmestStretch(int[] mist, int k) {\n    // Write your Sliding Window solution here\n    \n}`,
+      python: `def findCalmestStretch(mist, k):\n    # Write your Sliding Window solution here\n    pass`,
+      javascript: `function findCalmestStretch(mist, k) {\n    // Write your Sliding Window solution here\n    \n}`,
+    },
+  },
+  "prefix-sum": {
+    meta: prefixSumMeta,
+    tests: prefixSumTests,
+    starters: {
+      cpp: `vector<int> strikeDamage(const vector<int>& field, const vector<vector<int>>& strikes) {\n    // Write your Prefix Sum solution here\n    \n}`,
+      java: `static int[] strikeDamage(int[] field, int[][] strikes) {\n    // Write your Prefix Sum solution here\n    \n}`,
+      python: `def strikeDamage(field, strikes):\n    # Write your Prefix Sum solution here\n    pass`,
+      javascript: `function strikeDamage(field, strikes) {\n    // Write your Prefix Sum solution here\n    \n}`,
     },
   },
 };

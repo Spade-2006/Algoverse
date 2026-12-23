@@ -1,47 +1,158 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { CODEX_REGIONS } from "../codex/codexEntries";
 import { SaveManager } from "../services/saveManager";
+
+const LANGUAGES = [
+  { id: "cpp", label: "C++" },
+  { id: "java", label: "Java" },
+  { id: "python", label: "Python" },
+  { id: "javascript", label: "JavaScript" },
+];
+
+const languageLabel = (id) => LANGUAGES.find((l) => l.id === id)?.label ?? id;
+
+/** Worked example: one row of cells per step. */
+function Trace({ trace }) {
+  return (
+    <figure className="codex-trace">
+      <figcaption>{trace.caption}</figcaption>
+      {trace.rows.map((row, step) => (
+        <div key={step} className="codex-trace__step">
+          <div className="codex-trace__cells" aria-hidden="true">
+            {trace.values.map((value, i) => (
+              <span
+                key={i}
+                className={`codex-trace__cell${row.marks[i] ? " codex-trace__cell--marked" : ""}${row.out.includes(i) ? " codex-trace__cell--out" : ""}`}
+              >
+                <small>{row.marks[i] ?? ""}</small>
+                {value}
+              </span>
+            ))}
+          </div>
+          <p>{step + 1}. {row.note}</p>
+        </div>
+      ))}
+    </figure>
+  );
+}
+
+/** Reference code per language, plus the code the player passed with. */
+function CodeSection({ entry, ownSolution }) {
+  const [tab, setTab] = useState(ownSolution ? "own" : "cpp");
+  const code = tab === "own" ? ownSolution.code : entry.code[tab];
+
+  return (
+    <>
+      <div className="codex-tabs" role="group" aria-label="Choose code to show">
+        {ownSolution && (
+          <button type="button" aria-pressed={tab === "own"} onClick={() => setTab("own")}>
+            Your code
+          </button>
+        )}
+        {LANGUAGES.map(({ id, label }) => (
+          <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)}>
+            {label}
+          </button>
+        ))}
+      </div>
+      {tab === "own" && (
+        <p className="codex-entry__own-note">
+          The {languageLabel(ownSolution.language)} you passed the trial with.
+        </p>
+      )}
+      <pre className="codex-code" tabIndex={0}>{code.trim()}</pre>
+    </>
+  );
+}
+
+function List({ items, ordered = false }) {
+  const Tag = ordered ? "ol" : "ul";
+  return <Tag>{items.map((item) => <li key={item}>{item}</li>)}</Tag>;
+}
+
+function EntryPage({ entry, ownSolution }) {
+  return (
+    <article className="codex-entry" aria-labelledby="codex-entry-title">
+      <p className="codex-entry__quest">{entry.quest}</p>
+      <h3 id="codex-entry-title">{entry.title}</h3>
+      <p className="codex-entry__memory">{entry.memory}</p>
+      <dl className="codex-entry__cost">
+        <div><dt>Time</dt><dd>{entry.time}</dd></div>
+        <div><dt>Space</dt><dd>{entry.space}</dd></div>
+      </dl>
+
+      <h4>Core idea</h4>
+      <p>{entry.idea}</p>
+      <h4>Watch it work</h4>
+      <Trace trace={entry.trace} />
+      <h4>The method</h4>
+      <List items={entry.steps} ordered />
+      <h4>Use it when</h4>
+      <List items={entry.useWhen} />
+      <h4>Common mistakes</h4>
+      <List items={entry.pitfalls} />
+      <h4>Code</h4>
+      <CodeSection entry={entry} ownSolution={ownSolution} />
+    </article>
+  );
+}
 
 /**
  * AncientCodex
  *
- * Renders a full-screen parchment book overlay.
- * Reused as the single canonical Ancient Codex component across all entry points
- * (Main Menu and Pause Menu).
- *
- * Automatically resolves effective progression state by merging runtime in-memory
- * state with persisted save data from SaveManager.
+ * Full-screen book: contents on the left page, the chosen entry on the right.
+ * Used from both the Main Menu and the Pause Menu. Content lives in
+ * codex/codexEntries.js.
  *
  * Props:
  *   onBack           – called when the player closes the Codex
- *   progressionState – optional runtime progression flags from an active game session
+ *   progressionState – progression flags from an active game session, if any
  */
-function AncientCodex({ onBack, progressionState = {} }) {
+function AncientCodex({ onBack, progressionState }) {
+  const { progression, solutions } = useMemo(() => {
+    const merged = { ...SaveManager.loadGame()?.progression };
+    for (const [flag, value] of Object.entries(progressionState || {})) {
+      if (value) merged[flag] = value;
+    }
+    return { progression: merged, solutions: SaveManager.loadSolutions() };
+  }, [progressionState]);
+
+  const allEntries = CODEX_REGIONS.flatMap((region) => region.entries);
+  const unlocked = allEntries.filter((entry) => entry.isUnlocked(progression));
+
+  // Open on the newest page
+  const [selectedId, setSelectedId] = useState(unlocked.at(-1)?.id ?? null);
+  const selected = unlocked.find((entry) => entry.id === selectedId);
+
+  const contentsRef = useRef(null);
   const backRef = useRef(null);
+  const pageRef = useRef(null);
 
-  // Unify progression resolution: read saved game data from SaveManager if available
-  const savedProgression = SaveManager.loadGame()?.progression || {};
-  const binaryCodeTrialCompleted = !!(progressionState.binaryCodeTrialCompleted || savedProgression.binaryCodeTrialCompleted);
-  const plainsDiscovered = !!(progressionState.plainsDiscovered || savedProgression.plainsDiscovered);
-  const twoPointersUnlocked = !!(
-    progressionState.twoPointersUnlocked ||
-    progressionState.quest1Solved ||
-    savedProgression.twoPointersUnlocked ||
-    savedProgression.quest1Solved
-  );
-
-  // Focus the Back button on mount so keyboard users can act immediately
   useEffect(() => {
-    backRef.current?.focus();
+    const current = contentsRef.current?.querySelector('[aria-current="page"]');
+    (current ?? backRef.current)?.focus();
   }, []);
 
-  // Escape closes the Codex
+  useEffect(() => {
+    if (pageRef.current) pageRef.current.scrollTop = 0;
+  }, [selectedId]);
+
   useEffect(() => {
     const handleKeyDown = (event) => {
       if (event.key === "Escape") {
         event.preventDefault();
         event.stopPropagation();
         onBack();
+        return;
       }
+
+      // Up/Down move through the contents while focus is on that page
+      const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+      if (!step || !contentsRef.current?.contains(document.activeElement)) return;
+      event.preventDefault();
+      const buttons = [...contentsRef.current.querySelectorAll("button")];
+      const next = (buttons.indexOf(document.activeElement) + step + buttons.length) % buttons.length;
+      buttons[next].focus();
     };
 
     window.addEventListener("keydown", handleKeyDown);
@@ -50,220 +161,65 @@ function AncientCodex({ onBack, progressionState = {} }) {
 
   return (
     <div className="codex-backdrop">
-      {/* Decorative ambient dust motes */}
       <div className="codex-dust" aria-hidden="true">
-        <span />
-        <span />
-        <span />
-        <span />
-        <span />
-        <span />
+        <span /><span /><span /><span /><span /><span />
       </div>
 
-      <div
-        className="codex-book"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="codex-title"
-      >
-        {/* ── Left page ─────────────────────────────────────── */}
-        <div className="codex-book__page codex-book__page--left">
-          {/* Aged corner ornaments */}
-          <span className="codex-book__corner codex-book__corner--tl" aria-hidden="true" />
-          <span className="codex-book__corner codex-book__corner--bl" aria-hidden="true" />
+      <div className="codex-book" role="dialog" aria-modal="true" aria-labelledby="codex-title">
+        <div className="codex-book__page codex-book__page--left" ref={contentsRef}>
+          <h2 id="codex-title" className="codex-book__title">Ancient Codex</h2>
+          <p className="codex-book__progress">
+            {unlocked.length} of {allEntries.length} pages recovered
+          </p>
 
-          <div className="codex-book__left-content">
-            <p className="codex-book__illuminated-letter" aria-hidden="true">𝔸</p>
-            <p className="codex-book__flavour">
-              Herein lie the chronicles of the known world — regions where the
-              ancient arts of order and pattern were first etched into stone and
-              sky. Only the worthy may walk these lands.
-            </p>
-
-            {/* ── Phase 0 / Dungeon Trial Knowledge ────────── */}
-            {binaryCodeTrialCompleted && (
-              <div className="codex-trial-section">
-                <p className="codex-trial-section__phase">Phase 0 — The Dungeon</p>
-
-                <div className="codex-trial-entry">
-                  <p className="codex-trial-entry__name">Binary Search</p>
-                  <p className="codex-trial-entry__status">⚔ Trial Conquered</p>
-
-                  <p className="codex-trial-entry__label">Core Idea</p>
-                  <p className="codex-trial-entry__body">
-                    Repeatedly reduces the search space by comparing the target
-                    with the middle element of a sorted collection.
-                  </p>
-
-                  <p className="codex-trial-entry__label">Requirement</p>
-                  <p className="codex-trial-entry__body">The collection must be sorted.</p>
-
-                  <p className="codex-trial-entry__label">The Method</p>
-                  <ol className="codex-trial-entry__steps">
-                    <li>Check the middle element.</li>
-                    <li>If it is the target, return its position.</li>
-                    <li>If the target is smaller, search the left half.</li>
-                    <li>If the target is larger, search the right half.</li>
-                    <li>Repeat until found or the space is empty.</li>
-                  </ol>
-
-                  <div className="codex-trial-entry__complexity-row">
-                    <span className="codex-trial-entry__complexity-item">
-                      <span className="codex-trial-entry__complexity-label">Time</span>
-                      <code className="codex-trial-entry__complexity-val">O(log n)</code>
-                    </span>
-                    <span className="codex-trial-entry__complexity-item">
-                      <span className="codex-trial-entry__complexity-label">Space</span>
-                      <code className="codex-trial-entry__complexity-val">O(1)</code>
-                    </span>
-                  </div>
-
-                  <p className="codex-trial-entry__note">
-                    Code Trial completed.
-                  </p>
-                </div>
-              </div>
-            )}
-
-            <div className="codex-book__seal" aria-hidden="true">
-              <span className="codex-book__seal-ring">✦</span>
-            </div>
-            <p className="codex-book__page-number" aria-hidden="true">I</p>
-          </div>
-        </div>
-
-        {/* ── Spine ─────────────────────────────────────────── */}
-        <div className="codex-book__spine" aria-hidden="true">
-          <span />
-        </div>
-
-        {/* ── Right page ────────────────────────────────────── */}
-        <div className="codex-book__page codex-book__page--right">
-          <span className="codex-book__corner codex-book__corner--tr" aria-hidden="true" />
-          <span className="codex-book__corner codex-book__corner--br" aria-hidden="true" />
-
-          <div className="codex-book__right-content">
-            <h2 id="codex-title" className="codex-book__title">
-              Ancient Codex
-            </h2>
-            <div className="codex-book__divider" aria-hidden="true">
-              <span />
-              <span>✦</span>
-              <span />
-            </div>
-
-            {/* Region entries */}
-            <ol className="codex-regions" aria-label="Known regions">
-
-              {/* Plains of Origins — unlocked when discovered */}
-              <li
-                className={`codex-region${!plainsDiscovered ? " codex-region--locked" : ""}`}
-                aria-label={`Plains of Origins${!plainsDiscovered ? ", sealed" : ""}`}
-              >
-                <div className="codex-region__header">
-                  <span className="codex-region__numeral" aria-hidden="true" />
-                  <span className="codex-region__name">Plains of Origins</span>
-                  {!plainsDiscovered && (
-                    <span className="codex-region__lock" aria-hidden="true" title="Sealed">
-                      🔒
-                    </span>
+          <nav className="codex-contents" aria-label="Codex contents">
+            {CODEX_REGIONS.map((region) => {
+              const isKnown = region.isKnown(progression);
+              return (
+                <section key={region.id} className={isKnown ? "" : "codex-contents__sealed"}>
+                  <h3>{region.name}</h3>
+                  {!isKnown && <p>🔒 A region you have not reached.</p>}
+                  {isKnown && (
+                    <ul>
+                      {region.entries.map((entry) => (
+                        <li key={entry.id}>
+                          {entry.isUnlocked(progression) ? (
+                            <button
+                              type="button"
+                              aria-current={entry.id === selectedId ? "page" : undefined}
+                              onClick={() => setSelectedId(entry.id)}
+                            >
+                              {entry.title}
+                            </button>
+                          ) : (
+                            <span className="codex-contents__locked">🔒 {entry.quest}</span>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
                   )}
-                </div>
-                <p className="codex-region__lore">
-                  {plainsDiscovered
-                    ? "An ancient expanse beyond the Grandmaster's Gate. What waits across its forgotten paths remains unknown."
-                    : "Knowledge yet undiscovered."}
-                </p>
+                </section>
+              );
+            })}
+          </nav>
 
-                {/* Two Pointers Entry — unlocked upon Quest 1 Code Trial completion */}
-                {twoPointersUnlocked && (
-                  <div className="codex-trial-entry" style={{ marginTop: "12px" }}>
-                    <p className="codex-trial-entry__name">Two Pointers</p>
-                    <p className="codex-trial-entry__status">⚔ Trial Conquered</p>
+          <button ref={backRef} type="button" className="codex-book__back-btn" onClick={onBack}>
+            <span aria-hidden="true">◄</span> Back
+          </button>
+        </div>
 
-                    <p className="codex-trial-entry__label">Core Idea</p>
-                    <p className="codex-trial-entry__body">
-                      Uses two pointers (`left` and `right`) traversing a sorted collection from opposite ends to find a target pair without checking every pair.
-                    </p>
+        <div className="codex-book__spine" aria-hidden="true"><span /></div>
 
-                    <p className="codex-trial-entry__label">When Useful</p>
-                    <p className="codex-trial-entry__body">
-                      Searching pairs or sub-ranges in sorted arrays with linear time O(n).
-                    </p>
-
-                    <p className="codex-trial-entry__label">The Method</p>
-                    <ol className="codex-trial-entry__steps">
-                      <li>Place `left` at start (0) and `right` at end (N-1).</li>
-                      <li>Compute current sum = `arr[left] + arr[right]`.</li>
-                      <li>If sum equals target, pair found.</li>
-                      <li>If sum &lt; target, move `left` forward.</li>
-                      <li>If sum &gt; target, move `right` backward.</li>
-                    </ol>
-
-                    <div className="codex-trial-entry__complexity-row">
-                      <span className="codex-trial-entry__complexity-item">
-                        <span className="codex-trial-entry__complexity-label">Time</span>
-                        <code className="codex-trial-entry__complexity-val">O(n)</code>
-                      </span>
-                      <span className="codex-trial-entry__complexity-item">
-                        <span className="codex-trial-entry__complexity-label">Space</span>
-                        <code className="codex-trial-entry__complexity-val">O(1)</code>
-                      </span>
-                    </div>
-
-                    <p className="codex-trial-entry__note">
-                      Code Trial completed in Plains of Origins.
-                    </p>
-                  </div>
-                )}
-
-                <div className="codex-region__rule" aria-hidden="true" />
-              </li>
-
-              {/* Future regions — always locked */}
-              <li
-                className="codex-region codex-region--locked"
-                aria-label="Temple of Echoes, sealed"
-              >
-                <div className="codex-region__header">
-                  <span className="codex-region__numeral" aria-hidden="true" />
-                  <span className="codex-region__name">Temple of Echoes</span>
-                  <span className="codex-region__lock" aria-hidden="true" title="Sealed">🔒</span>
-                </div>
-                <p className="codex-region__lore">Knowledge yet undiscovered.</p>
-                <div className="codex-region__rule" aria-hidden="true" />
-              </li>
-
-              <li
-                className="codex-region codex-region--locked"
-                aria-label="Verdant Arbor, sealed"
-              >
-                <div className="codex-region__header">
-                  <span className="codex-region__numeral" aria-hidden="true" />
-                  <span className="codex-region__name">Verdant Arbor</span>
-                  <span className="codex-region__lock" aria-hidden="true" title="Sealed">🔒</span>
-                </div>
-                <p className="codex-region__lore">Knowledge yet undiscovered.</p>
-                <div className="codex-region__rule" aria-hidden="true" />
-              </li>
-
-            </ol>
-
-            {/* Back */}
-            <div className="codex-book__back-row">
-              <button
-                ref={backRef}
-                type="button"
-                className="codex-book__back-btn"
-                onClick={onBack}
-              >
-                <span aria-hidden="true">◄</span>
-                Back
-              </button>
+        <div className="codex-book__page codex-book__page--right" ref={pageRef}>
+          {selected ? (
+            <EntryPage key={selected.id} entry={selected} ownSolution={solutions[selected.id]} />
+          ) : (
+            <div className="codex-empty">
+              <p aria-hidden="true">✦</p>
+              <p>These pages are blank.</p>
+              <p>Pass a Code Trial and what you learned will be written here.</p>
             </div>
-
-            <p className="codex-book__page-number" aria-hidden="true">II</p>
-          </div>
+          )}
         </div>
       </div>
     </div>

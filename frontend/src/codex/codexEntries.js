@@ -1,0 +1,187 @@
+import binarySearchCpp from "../challenges/binary-search/solutions/solution.cpp?raw";
+import binarySearchJava from "../challenges/binary-search/solutions/Solution.java?raw";
+import binarySearchPython from "../challenges/binary-search/solutions/solution.py?raw";
+import binarySearchJs from "../challenges/binary-search/solutions/solution.js?raw";
+import { TWO_POINTERS_SOLUTIONS } from "../challenges/two-pointers/solutions";
+import { SLIDING_WINDOW_SOLUTIONS } from "../challenges/sliding-window/solutions";
+import { PREFIX_SUM_SOLUTIONS } from "../challenges/prefix-sum/solutions";
+
+/**
+ * Everything the Ancient Codex can hold. To add a quest, fill in its entry here
+ * with the progression flag that unlocks it; the Codex needs no other change.
+ *
+ * `trace` is a worked example, one row per step. Cells listed in `out` have been
+ * ruled out, and `marks` labels the cells being looked at.
+ */
+export const CODEX_REGIONS = [
+  {
+    id: "dungeon",
+    name: "The Dungeon",
+    isKnown: () => true,
+    entries: [
+      {
+        id: "binary-search",
+        title: "Binary Search",
+        quest: "The Fifteen Stones",
+        isUnlocked: (p) => !!p.binaryCodeTrialCompleted,
+        memory: "Fifteen stones, four looks. You read the middle mark, and half the row fell silent.",
+        idea: "In a sorted collection, one comparison with the middle element rules out half of everything that is left.",
+        useWhen: [
+          "The data is sorted, or can be sorted once and searched many times.",
+          "A yes/no question flips exactly once along the range.",
+        ],
+        steps: [
+          "Keep a range, low to high, that could still hold the target.",
+          "Look at the middle element.",
+          "If it is the target, return its position.",
+          "If it is too small, the answer is to the right: low = mid + 1.",
+          "If it is too large, the answer is to the left: high = mid - 1.",
+          "Stop when low passes high. The target is not there.",
+        ],
+        pitfalls: [
+          "Looping while low < high skips the last remaining element. Use low <= high here.",
+          "Setting low = mid instead of mid + 1 can loop forever.",
+          "In C++ and Java, low + (high - low) / 2 avoids integer overflow.",
+        ],
+        time: "O(log n)",
+        space: "O(1)",
+        trace: {
+          caption: "Looking for 42",
+          values: [4, 9, 15, 23, 38, 42, 57],
+          rows: [
+            { marks: { 3: "mid" }, out: [], note: "23 is too small. Discard it and everything before it." },
+            { marks: { 5: "mid" }, out: [0, 1, 2, 3], note: "42 is the target. Found in two looks." },
+          ],
+        },
+        code: {
+          cpp: binarySearchCpp,
+          java: binarySearchJava,
+          python: binarySearchPython,
+          javascript: binarySearchJs.replace(/\s*export default search;\s*$/, "\n"),
+        },
+      },
+    ],
+  },
+  {
+    id: "plains",
+    name: "Plains of Origins",
+    isKnown: (p) => !!p.plainsDiscovered,
+    entries: [
+      {
+        id: "two-pointers",
+        title: "Two Pointers",
+        quest: "The Soul-Bind Pillars",
+        isUnlocked: (p) => !!(p.twoPointersUnlocked || p.quest1Solved),
+        memory: "Seven runes, two hands. Each rune you let go was one you would never need again.",
+        idea: "In a sorted array, the sum of the two ends tells you which end cannot be part of the answer, so each step discards one element for good.",
+        useWhen: [
+          "You need a pair in a sorted array that meets a target.",
+          "You are comparing or shrinking a range from both ends.",
+        ],
+        steps: [
+          "Put left on the first element and right on the last.",
+          "Add the two values.",
+          "If the sum equals the target, you have the pair.",
+          "If the sum is too small, move left forward.",
+          "If the sum is too large, move right back.",
+          "Stop when the pointers meet. No pair exists.",
+        ],
+        pitfalls: [
+          "The array must be sorted, or the rule proves nothing.",
+          "Use left < right, so an element is never paired with itself.",
+          "Move only one pointer per step. Moving both can skip the answer.",
+        ],
+        time: "O(n)",
+        space: "O(1)",
+        trace: {
+          caption: "Looking for a pair that sums to 16",
+          values: [-7, -2, 5, 8, 11, 20],
+          rows: [
+            { marks: { 0: "L", 5: "R" }, out: [], note: "-7 + 20 = 13. Too small. Release -7." },
+            { marks: { 1: "L", 5: "R" }, out: [0], note: "-2 + 20 = 18. Too large. Release 20." },
+            { marks: { 1: "L", 4: "R" }, out: [0, 5], note: "-2 + 11 = 9. Too small. Release -2." },
+            { marks: { 2: "L", 4: "R" }, out: [0, 1, 5], note: "5 + 11 = 16. Found." },
+          ],
+        },
+        code: TWO_POINTERS_SOLUTIONS,
+      },
+      {
+        id: "sliding-window",
+        title: "Sliding Window",
+        quest: "The Crimson Mist Corridor",
+        isUnlocked: (p) => !!(p.slidingWindowUnlocked || p.quest2Solved),
+        memory: "Three slabs under the ward. One left, one arrived, and the middle never changed.",
+        idea: "Neighbouring stretches of an array share almost everything. Keep one running total, subtract what leaves and add what arrives, instead of adding the whole stretch again.",
+        useWhen: [
+          "You need the best, smallest or largest result over k neighbours in a row.",
+          "The question says contiguous, consecutive, subarray or substring.",
+        ],
+        steps: [
+          "Add up the first k values. That is the window's total.",
+          "Remember it as the best so far.",
+          "Move one place right: add the value entering, subtract the value leaving.",
+          "If the new total is better, remember it instead.",
+          "Stop when the window reaches the end. Return the best.",
+        ],
+        pitfalls: [
+          "The value leaving is at i - k, not i - k + 1.",
+          "Start best at the first window's total. Starting at 0 breaks when looking for a minimum.",
+          "Adding all k values for every window is O(n × k), which is far too slow for large k.",
+        ],
+        time: "O(n)",
+        space: "O(1)",
+        trace: {
+          caption: "Smallest total of 3 neighbours",
+          values: [4, 2, 7, 1, 3, 6],
+          rows: [
+            { marks: { 0: "in", 1: "in", 2: "in" }, out: [], note: "4 + 2 + 7 = 13. Best: 13." },
+            { marks: { 1: "in", 2: "in", 3: "new" }, out: [0], note: "13 - 4 + 1 = 10. Best: 10." },
+            { marks: { 2: "in", 3: "in", 4: "new" }, out: [0, 1], note: "10 - 2 + 3 = 11. Best stays 10." },
+            { marks: { 3: "in", 4: "in", 5: "new" }, out: [0, 1, 2], note: "11 - 7 + 6 = 10. Best stays 10." },
+          ],
+        },
+        code: SLIDING_WINDOW_SOLUTIONS,
+      },
+      {
+        id: "prefix-sum",
+        title: "Prefix Sum",
+        quest: "The Artillery Strike Zones",
+        isUnlocked: (p) => !!(p.prefixSumUnlocked || p.quest3Solved),
+        memory: "Nine stumps, two looks. I carved everything it had cost so far, and no strike was too wide.",
+        idea: "Walk the array once and write down the running total at every step. The sum of any range is then the total at its end minus the total just before it began.",
+        useWhen: [
+          "Many questions ask for the sum of different ranges of the same array.",
+          "The array does not change between questions.",
+        ],
+        steps: [
+          "Make totals one longer than the array, and start it with 0.",
+          "For each i, set totals[i + 1] = totals[i] + values[i].",
+          "The sum from index a to index b is totals[b + 1] - totals[a].",
+          "Answer every question with that one subtraction.",
+        ],
+        pitfalls: [
+          "Leaving out the 0 at the front breaks every range that starts at index 0.",
+          "Subtracting totals[a + 1] drops the first value of the range.",
+          "If a value changes, every total after it is wrong.",
+          "Large sums can overflow a 32-bit integer in C++ and Java.",
+        ],
+        time: "O(n + q)",
+        space: "O(n)",
+        trace: {
+          caption: "Running totals of 3, 1, 4, 2, 5",
+          values: [0, 3, 4, 8, 10, 15],
+          rows: [
+            { marks: { 0: "start", 3: "end" }, out: [], note: "First to third value: 8 - 0 = 8." },
+            { marks: { 1: "start", 4: "end" }, out: [], note: "Second to fourth value: 10 - 3 = 7." },
+            { marks: { 2: "start", 5: "end" }, out: [], note: "Third to fifth value: 15 - 4 = 11." },
+          ],
+        },
+        code: PREFIX_SUM_SOLUTIONS,
+      },
+      { id: "answer-search", quest: "The Titan-Breaker Siege", isUnlocked: () => false },
+      { id: "kadane", quest: "The Fallen Army", isUnlocked: () => false },
+    ],
+  },
+  { id: "temple", name: "Temple of Echoes", isKnown: () => false, entries: [] },
+  { id: "arbor", name: "Verdant Arbor", isKnown: () => false, entries: [] },
+];

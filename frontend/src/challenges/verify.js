@@ -6,6 +6,27 @@
 
 const isInt = (v) => typeof v === "number" && Number.isInteger(v);
 
+/**
+ * Speed tests give only a length: a million values would not fit in a request,
+ * or in a Java array literal. The backend harnesses build the same array inside
+ * the submitted program, so this formula must match theirs.
+ */
+export function generateValues(length) {
+  return Array.from({ length }, (_, i) => ((i % 1009) * (i % 1013)) % 97);
+}
+
+/** Strikes for a speed test. The backend harnesses use the same formula. */
+export function generateStrikes(length, count) {
+  return Array.from({ length: count }, (_, i) => {
+    const a = (i * 5003) % length;
+    const b = (i * 3001) % length;
+    return [Math.min(a, b), Math.max(a, b)];
+  });
+}
+
+/** Speed tests print this instead of hundreds of thousands of answers. */
+const summarise = (totals) => [totals.length, totals.reduce((sum, total) => (sum * 31 + total) % 1000003, 0)];
+
 const VERIFIERS = {
   "binary-search": ({ arr, target }, received) => {
     if (!isInt(received)) return false;
@@ -29,6 +50,27 @@ const VERIFIERS = {
     if (firstIndex === -1) return false;
     rest.splice(firstIndex, 1);
     return rest.includes(b);
+  },
+
+  "sliding-window": ({ mist, length, k }, received) => {
+    const values = mist ?? generateValues(length);
+    let total = 0;
+    let best = Infinity;
+    values.forEach((value, i) => {
+      total += value - (i >= k ? values[i - k] : 0);
+      if (i >= k - 1) best = Math.min(best, total);
+    });
+    return received === best;
+  },
+
+  "prefix-sum": ({ field, strikes, length, strikeCount }, received) => {
+    const sums = [0];
+    (field ?? generateValues(length)).forEach((value, i) => sums.push(sums[i] + value));
+    const totals = (strikes ?? generateStrikes(length, strikeCount)).map(([from, to]) => sums[to + 1] - sums[from]);
+    const expected = field ? totals : summarise(totals);
+    return Array.isArray(received)
+      && received.length === expected.length
+      && received.every((value, i) => value === expected[i]);
   },
 };
 

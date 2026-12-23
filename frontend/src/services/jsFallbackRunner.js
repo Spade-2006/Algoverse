@@ -1,4 +1,4 @@
-import { isCorrectAnswer } from "../challenges/verify";
+import { generateStrikes, generateValues, isCorrectAnswer } from "../challenges/verify";
 
 /**
  * Runs JavaScript submissions in the browser when the execution service is
@@ -31,6 +31,22 @@ const INPUT_GENERATORS = {
     const right = randomInt(left + 1, frequencies.length - 1);
     const target = i % 4 === 3 ? 1000 : frequencies[left] + frequencies[right];
     return { frequencies, target };
+  },
+  "sliding-window": (i) => {
+    // One long input that re-adding every stretch can't finish in time
+    if (i === 0) return { mist: generateValues(300_000), k: 150_000 };
+    const mist = Array.from({ length: randomInt(3, 20) }, () => randomInt(-50, 50));
+    return { mist, k: randomInt(1, mist.length) };
+  },
+  "prefix-sum": (i) => {
+    // One long field that walking again for every strike can't finish in time
+    if (i === 0) return { field: generateValues(300_000), strikes: generateStrikes(300_000, 100_000) };
+    const field = Array.from({ length: randomInt(1, 20) }, () => randomInt(-50, 50));
+    const strikes = Array.from({ length: randomInt(1, 6) }, () => {
+      const from = randomInt(0, field.length - 1);
+      return [from, randomInt(from, field.length - 1)];
+    });
+    return { field, strikes };
   },
 };
 
