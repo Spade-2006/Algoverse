@@ -30,6 +30,11 @@ export function nestWords(depth) {
   return nested("([{").join("") + nested(")]}").reverse().join("");
 }
 
+/** A long line, and then calls for the first half of it, for a speed test. */
+export function generateCalls(length) {
+  return Array.from({ length }, (_, i) => (i < length - Math.floor(length / 3) ? (i % 9973) + 1 : 0));
+}
+
 const sameList = (received, expected) =>
   Array.isArray(received) && received.length === expected.length && received.every((value, i) => value === expected[i]);
 
@@ -112,6 +117,17 @@ const VERIFIERS = {
     const pile = [];
     const isSettled = [...(words ?? nestWords(depth))].every((word) => (asks[word] ? pile.pop() === asks[word] : pile.push(word)));
     return received === (isSettled && pile.length === 0);
+  },
+
+  "queue": ({ calls, length }, received) => {
+    const line = [];
+    const served = [];
+    let front = 0;
+    (calls ?? generateCalls(length)).forEach((ticket) => {
+      if (ticket > 0) line.push(ticket);
+      else served.push(front < line.length ? line[front++] : -1);
+    });
+    return sameList(received, calls ? served : summarise(served));
   },
 
   "kadane": ({ strengths, length, shift }, received) => {

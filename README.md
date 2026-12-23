@@ -199,6 +199,19 @@ The Code Trial asks for `isAnswered(words)`. One of its tests is an argument 300
 
 ---
 
+## 🎟️ Quest IX — The Waiting Hall
+
+Four million spirits are waiting in line for water. The Hero takes a number, and then takes over the desk.
+
+Whoever came first must be served first, but their tablets can only be kept in two piles, and a pile gives back the newest first. Pouring one pile onto the other turns it around.
+
+- New spirits keep arriving. Pour at the wrong moment, and someone is served out of turn.
+- There is only strength to lift each tablet twice.
+
+The Code Trial asks for `serveInOrder(calls)`. One of its tests is a line of 400,000.
+
+---
+
 ## 📜 Ancient Codex
 
 Algorithms discovered during the journey are permanently recorded inside the **Ancient Codex**.
@@ -310,8 +323,11 @@ Progression can include:
        ├── 🌀 Circling Hall
        │       └── Fast & Slow Pointers
        │
-       └── 🎭 Hall of Last Words
-               └── Stack
+       ├── 🎭 Hall of Last Words
+       │       └── Stack
+       │
+       └── 🎟️ Waiting Hall
+               └── Queue
 ```
 
 ---
@@ -328,7 +344,8 @@ Progression can include:
 | 🗿 Hall of Whispers | Linked List |
 | 🌀 Circling Hall | Fast & Slow Pointers |
 | 🎭 Hall of Last Words | Stack |
-| Temple of Echoes, next | Queue, Monotonic Stack |
+| 🎟️ Waiting Hall | Queue |
+| Temple of Echoes, next | Monotonic Stack |
 
 Each concept is designed to be introduced through **gameplay first**, followed by its coding challenge.
 
@@ -469,7 +486,8 @@ The detailed plan, including the design of the next quest, is in [docs/ROADMAP.m
 - [x] Temple of Echoes, and the Linked List quest
 - [x] Fast & Slow Pointers quest
 - [x] Stack quest
-- [ ] Queue and Monotonic Stack quests
+- [x] Queue quest
+- [ ] Monotonic Stack quest
 - [ ] More regions
 - [ ] More enemies and puzzles
 - [ ] Expanded progression system

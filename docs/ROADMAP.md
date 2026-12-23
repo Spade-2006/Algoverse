@@ -14,7 +14,7 @@ the Soul-Bind Pillars (called `quest1` in the code and "Quest I" in the README).
 | 6 (built) | The Temple of Echoes, and Quest 7: The Hall of Whispers | Linked List |
 | 7 (built) | Quest 8: The Circling Hall | Fast and Slow Pointers |
 | 8 (built) | Quest 9: The Hall of Last Words | Stack |
-| 9 | Quest 10: The Waiting Hall | Queue |
+| 9 (built) | Quest 10: The Waiting Hall | Queue |
 | 10 | Quest 11: The Well, and an ending for the Temple | Monotonic Stack |
 | 11 | Public release | |
 
@@ -107,7 +107,7 @@ Five quests in all. Four halls stand around the nave, and the fifth is underneat
                     ┌─────────┐
                     │  altar  │ ─ ─ stairs down ─ ─ ┐
  ┌──────────────┐   │ 4 cups  │   ┌──────────────┐  │  ┌─────────────────┐
- │ Last Words ✓ │   │         │   │ Waiting Hall │  └─▶│                 │
+ │ Last Words ✓ │   │         │   │Waiting Hall ✓│  └─▶│                 │
  │  Q9  Stack   ├───┤  nave   ├───┤  Q10  Queue  │     │    The Well     │
  └──────────────┘   │         │   └──────────────┘     │  Q11 Monotonic  │
  ┌──────────────┐   │         │   ┌──────────────┐     │      Stack      │
@@ -162,17 +162,22 @@ Five quests in all. Four halls stand around the nave, and the fifth is underneat
   300,000 deep.
 - **Joke:** the argument is about whose turn it is to fetch the water.
 
-### Quest 10: The Waiting Hall (Queue)
+### Quest 10: The Waiting Hall (Queue, built)
+
+- **Code:** `waitingHall.js` in `puzzles/`, `waitingQuest.js` and
+  `waitingDialogue.js` in `quests/`, and the "Waiting Hall" object layer.
 
 - **Scene:** spirits have waited four hundred years in the order they came. Their
   tablets can only be kept in piles, and a pile gives back the newest first.
-- **Row 1:** two piles. Pour one onto the other and the order turns around.
-- **Row 2:** new spirits keep arriving between calls. Pour only when the serving pile
+- **Line 1:** two piles. Pour one onto the other and the order turns around.
+- **Line 2:** new spirits keep arriving between calls. Pour only when the serving pile
   is empty, or someone is served out of turn.
+- **Lines 3 and 4:** the same, with a limit on lifting. In the last, only the top tablet
+  of each pile can be read.
 - **Why luck fails:** there are exactly enough moves for each tablet to be lifted
   twice, so pouring back and forth runs out.
 - **Trial:** `serveInOrder(calls)`: a number arrives, or a zero asks for the next one.
-  One test has 300,000 calls. Any fast queue passes.
+  One test has a line of 400,000. Any fast queue passes.
 - **Joke:** the Hero is given number 4,000,001. "Now serving: four."
 
 ### Quest 11: The Well (Monotonic Stack, and the end of the Temple)

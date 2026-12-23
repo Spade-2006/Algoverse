@@ -10,10 +10,11 @@ import { ANSWER_SEARCH_SOLUTIONS } from "../../frontend/src/challenges/answer-se
 import { LINKED_LIST_SOLUTIONS } from "../../frontend/src/challenges/linked-list/solutions.js";
 import { FAST_SLOW_SOLUTIONS } from "../../frontend/src/challenges/fast-slow/solutions.js";
 import { STACK_SOLUTIONS } from "../../frontend/src/challenges/stack/solutions.js";
+import { QUEUE_SOLUTIONS } from "../../frontend/src/challenges/queue/solutions.js";
 import { KADANE_SOLUTIONS } from "../../frontend/src/challenges/kadane/solutions.js";
 
 const readJson = (path) => JSON.parse(fs.readFileSync(new URL(path, import.meta.url), "utf8"));
-const IDS = ["binary-search", "two-pointers", "sliding-window", "prefix-sum", "answer-search", "kadane", "linked-list", "fast-slow", "stack"];
+const IDS = ["binary-search", "two-pointers", "sliding-window", "prefix-sum", "answer-search", "kadane", "linked-list", "fast-slow", "stack", "queue"];
 
 test("every stored expected answer satisfies the verifier", () => {
   for (const id of IDS) {
@@ -175,5 +176,18 @@ test("stack: the reference passes every test, and crossing out pairs is too slow
       words = words.replace("()", "").replace("[]", "").replace("{}", "");
     }
     return words === "";
+  }`);
+});
+
+test("queue: the reference passes every test, and moving everyone up is too slow", () => {
+  assertOnlyFastPasses("queue", QUEUE_SOLUTIONS.javascript, `function serveInOrder(calls) {
+    let line = [];
+    const served = [];
+    for (const ticket of calls) {
+      if (ticket > 0) { line.push(ticket); continue; }
+      served.push(line.length ? line[0] : -1);
+      line = line.slice(1);
+    }
+    return served;
   }`);
 });

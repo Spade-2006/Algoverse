@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="68" height="44" tilewidth="32" tileheight="32" infinite="0" nextlayerid="7" nextobjectid="78">
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="68" height="44" tilewidth="32" tileheight="32" infinite="0" nextlayerid="8" nextobjectid="96">
  <tileset firstgid="1" source="../../dungeon/tilesets/Tiny Top Down Tiles 32x32.tsx"/>
  <layer id="1" name="Floor" width="68" height="44">
   <data encoding="csv">
@@ -252,7 +252,7 @@
   </object>
  </objectgroup>
  <objectgroup id="5" name="Circling Hall">
-  <object id="51" name="circling_grandmaster" x="1430" y="810">
+  <object id="51" name="circling_grandmaster" x="1430" y="850">
    <point/>
   </object>
   <object id="52" name="prop" type="column" x="1376" y="980">
@@ -333,6 +333,62 @@
    <point/>
   </object>
   <object id="77" name="prop" type="mushroom" x="180" y="562">
+   <point/>
+  </object>
+ </objectgroup>
+ <objectgroup id="7" name="Waiting Hall">
+  <object id="78" name="waiting_grandmaster" x="1430" y="338">
+   <point/>
+  </object>
+  <object id="79" name="waiting_spirit" x="1530" y="290">
+   <point/>
+  </object>
+  <object id="80" name="waiting_spirit" x="1580" y="290">
+   <point/>
+  </object>
+  <object id="81" name="waiting_spirit" x="1630" y="290">
+   <point/>
+  </object>
+  <object id="82" name="waiting_spirit" x="1680" y="290">
+   <point/>
+  </object>
+  <object id="83" name="waiting_spirit" x="1730" y="290">
+   <point/>
+  </object>
+  <object id="84" name="waiting_spirit" x="1780" y="290">
+   <point/>
+  </object>
+  <object id="85" name="waiting_spirit" x="1830" y="290">
+   <point/>
+  </object>
+  <object id="86" name="waiting_spirit" x="1880" y="290">
+   <point/>
+  </object>
+  <object id="87" name="waiting_spirit" x="1930" y="290">
+   <point/>
+  </object>
+  <object id="88" name="prop" type="stone-lantern" x="1376" y="256">
+   <point/>
+  </object>
+  <object id="89" name="prop" type="stone-lantern" x="1984" y="256">
+   <point/>
+  </object>
+  <object id="90" name="prop" type="bench" x="1470" y="470">
+   <point/>
+  </object>
+  <object id="91" name="prop" type="bench" x="1920" y="440">
+   <point/>
+  </object>
+  <object id="92" name="prop" type="signpost" x="1976" y="360">
+   <point/>
+  </object>
+  <object id="93" name="prop" type="pot" x="1990" y="566">
+   <point/>
+  </object>
+  <object id="94" name="prop" type="pebbles" x="1560" y="400">
+   <point/>
+  </object>
+  <object id="95" name="prop" type="pebbles" x="1840" y="350">
    <point/>
   </object>
  </objectgroup>

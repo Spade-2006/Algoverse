@@ -10,6 +10,8 @@ import answerSearchMeta from "./answer-search/challenge.json";
 import answerSearchTests from "./answer-search/tests/tests.json";
 import kadaneMeta from "./kadane/challenge.json";
 import kadaneTests from "./kadane/tests/tests.json";
+import queueMeta from "./queue/challenge.json";
+import queueTests from "./queue/tests/tests.json";
 import stackMeta from "./stack/challenge.json";
 import stackTests from "./stack/tests/tests.json";
 import fastSlowMeta from "./fast-slow/challenge.json";
@@ -66,6 +68,16 @@ const CHALLENGE_REGISTRY = {
       java: `static int weakestStrength(int[] stones, int shots) {\n    // Write your Binary Search on Answer solution here\n    \n}`,
       python: `def weakestStrength(stones, shots):\n    # Write your Binary Search on Answer solution here\n    pass`,
       javascript: `function weakestStrength(stones, shots) {\n    // Write your Binary Search on Answer solution here\n    \n}`,
+    },
+  },
+  "queue": {
+    meta: queueMeta,
+    tests: queueTests,
+    starters: {
+      cpp: `vector<int> serveInOrder(const vector<int>& calls) {\n    // Write your Queue solution here\n    \n}`,
+      java: `static int[] serveInOrder(int[] calls) {\n    // Write your Queue solution here\n    \n}`,
+      python: `def serveInOrder(calls):\n    # Write your Queue solution here\n    pass`,
+      javascript: `function serveInOrder(calls) {\n    // Write your Queue solution here\n    \n}`,
     },
   },
   "stack": {

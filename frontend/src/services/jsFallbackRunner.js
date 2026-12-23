@@ -1,5 +1,5 @@
 import { LIST_NODE_JS } from "../challenges/linked-list/listNode";
-import { generateStrikes, generateValues, isCorrectAnswer, nestWords } from "../challenges/verify";
+import { generateCalls, generateStrikes, generateValues, isCorrectAnswer, nestWords } from "../challenges/verify";
 
 /**
  * Runs JavaScript submissions in the browser when the execution service is
@@ -73,6 +73,11 @@ const INPUT_GENERATORS = {
     const words = [...nestWords(randomInt(1, 5)) + nestWords(randomInt(0, 4))];
     if (i % 2 === 0) words[randomInt(0, words.length - 1)] = "()[]{}"[randomInt(0, 5)];
     return { words: words.join("") };
+  },
+  "queue": (i) => {
+    // One long line that moving everyone up a place can't finish in time
+    if (i === 0) return { calls: generateCalls(600_000) };
+    return { calls: Array.from({ length: randomInt(1, 20) }, () => (Math.random() < 0.45 ? 0 : randomInt(1, 50))) };
   },
   "kadane": (i) => {
     // One long rank that trying every line can't finish in time

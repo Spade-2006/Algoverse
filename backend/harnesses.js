@@ -53,6 +53,7 @@ export function buildHarness(language, playerCode, allTests, challengeId, tag) {
   if (challengeId === "linked-list" || challengeId === "fast-slow") {
     return LINKED_LIST_HARNESSES[language](playerCode, inputs, tag, challengeId === "fast-slow");
   }
+  if (challengeId === "queue") return CALLS_HARNESSES[language](playerCode, inputs, tag);
   if (challengeId === "stack") return WORDS_HARNESSES[language](playerCode, inputs, tag);
   if (challengeId === "prefix-sum") return PREFIX_SUM_HARNESSES[language](playerCode, inputs, tag);
   switch (language) {
@@ -970,6 +971,169 @@ function _runHarness() {
       const words = test.words ?? _nestWords(test.depth);
       const call = typeof isAnswered === "function" ? isAnswered : (words) => new Solution().isAnswered(words);
       console.log(\`[ALGOVERSE_TEST_RESULT:${tag}:\${i}] \${JSON.stringify(call(words))}\`);
+    } catch (err) {
+      console.log(\`[ALGOVERSE_TEST_RESULT:${tag}:\${i}] EXCEPTION: \${err.message}\`);
+    }
+  });
+}
+
+_runHarness();
+`;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// (int[] calls) -> int[] HARNESSES (serveInOrder)
+// A test with `length` builds its calls like generateCalls in
+// frontend/src/challenges/verify.js, and prints [count, checksum].
+// ─────────────────────────────────────────────────────────────────────────────
+
+const CALLS_HARNESSES = {
+  cpp: buildCppCallsHarness,
+  java: buildJavaCallsHarness,
+  python: buildPythonCallsHarness,
+  javascript: buildJsCallsHarness,
+};
+
+function buildCppCallsHarness(playerCode, tests, tag) {
+  const callee = hasSolutionClass(playerCode) ? "Solution().serveInOrder" : "serveInOrder";
+  const testCode = tests.map((t, i) => `    try {
+        std::vector<int> calls = ${t.calls ? `{ ${t.calls.join(", ")} }` : `_makeCalls(${t.length})`};
+        std::vector<int> res = ${callee}(calls);
+        std::cout << "[ALGOVERSE_TEST_RESULT:${tag}:${i}] " << ${t.calls ? "_toJson" : "_summarise"}(res) << "\\n";
+    } catch (...) {
+        std::cout << "[ALGOVERSE_TEST_RESULT:${tag}:${i}] EXCEPTION\\n";
+    }`).join("\n");
+
+  return `#include <iostream>
+#include <vector>
+#include <queue>
+#include <deque>
+#include <stack>
+#include <list>
+#include <string>
+#include <algorithm>
+
+using namespace std;
+
+// --- PLAYER CODE START ---
+${playerCode}
+// --- PLAYER CODE END ---
+
+std::vector<int> _makeCalls(int n) {
+    std::vector<int> calls(n);
+    for (int i = 0; i < n - n / 3; ++i) calls[i] = i % 9973 + 1;
+    return calls;
+}
+
+std::string _toJson(const std::vector<int>& v) {
+    std::string s = "[";
+    for (size_t i = 0; i < v.size(); ++i) s += (i ? ", " : "") + std::to_string(v[i]);
+    return s + "]";
+}
+
+std::string _summarise(const std::vector<int>& v) {
+    long long sum = 0;
+    for (int value : v) sum = (sum * 31 + value) % 1000003;
+    return "[" + std::to_string(v.size()) + ", " + std::to_string(sum) + "]";
+}
+
+int main() {
+${testCode}
+    return 0;
+}
+`;
+}
+
+function buildJavaCallsHarness(playerCode, tests, tag) {
+  const { imports, topLevel, member, receiver } = splitJavaCode(playerCode);
+  const testCode = tests.map((t, i) => `        try {
+            int[] calls = ${t.calls ? `new int[]{ ${t.calls.join(", ")} }` : `_makeCalls(${t.length})`};
+            int[] res = ${receiver}.serveInOrder(calls);
+            System.out.println("[ALGOVERSE_TEST_RESULT:${tag}:${i}] " + ${t.calls ? "Arrays.toString" : "_summarise"}(res));
+        } catch (Throwable e) {
+            System.out.println("[ALGOVERSE_TEST_RESULT:${tag}:${i}] EXCEPTION");
+        }`).join("\n");
+
+  return `import java.util.*;
+${imports}
+
+${topLevel}
+
+public class Main {
+    // --- PLAYER CODE START ---
+    ${member}
+    // --- PLAYER CODE END ---
+
+    static int[] _makeCalls(int n) {
+        int[] calls = new int[n];
+        for (int i = 0; i < n - n / 3; i++) calls[i] = i % 9973 + 1;
+        return calls;
+    }
+
+    static String _summarise(int[] v) {
+        long sum = 0;
+        for (int value : v) sum = (sum * 31 + value) % 1000003;
+        return "[" + v.length + ", " + sum + "]";
+    }
+
+    public static void main(String[] args) {
+${testCode}
+    }
+}
+`;
+}
+
+function buildPythonCallsHarness(playerCode, tests, tag) {
+  return `# --- PLAYER CODE START ---
+${playerCode}
+# --- PLAYER CODE END ---
+
+import json
+
+def _make_calls(n):
+    arrivals = n - n // 3
+    return [i % 9973 + 1 if i < arrivals else 0 for i in range(n)]
+
+def _summarise(values):
+    total = 0
+    for value in values:
+        total = (total * 31 + value) % 1000003
+    return [len(values), total]
+
+def _run_harness():
+    tests = json.loads('''${JSON.stringify(tests)}''')
+    for i, test in enumerate(tests):
+        try:
+            is_speed_test = "length" in test
+            calls = _make_calls(test["length"]) if is_speed_test else test["calls"]
+            call = serveInOrder if "serveInOrder" in globals() else Solution().serveInOrder
+            res = call(calls)
+            print(f"[ALGOVERSE_TEST_RESULT:${tag}:{i}] {json.dumps(_summarise(res) if is_speed_test else res)}")
+        except Exception as e:
+            print(f"[ALGOVERSE_TEST_RESULT:${tag}:{i}] EXCEPTION: {e}")
+
+if __name__ == "__main__":
+    _run_harness()
+`;
+}
+
+function buildJsCallsHarness(playerCode, tests, tag) {
+  return `// --- PLAYER CODE START ---
+${playerCode}
+// --- PLAYER CODE END ---
+
+function _makeCalls(n) {
+  return Array.from({ length: n }, (_, i) => (i < n - Math.floor(n / 3) ? (i % 9973) + 1 : 0));
+}
+
+function _runHarness() {
+  const tests = ${JSON.stringify(tests)};
+  tests.forEach((test, i) => {
+    try {
+      const call = typeof serveInOrder === "function" ? serveInOrder : (calls) => new Solution().serveInOrder(calls);
+      let res = call(test.calls || _makeCalls(test.length));
+      if (!test.calls) res = [res.length, res.reduce((sum, value) => (sum * 31 + value) % 1000003, 0)];
+      console.log(\`[ALGOVERSE_TEST_RESULT:${tag}:\${i}] \${JSON.stringify(res)}\`);
     } catch (err) {
       console.log(\`[ALGOVERSE_TEST_RESULT:${tag}:\${i}] EXCEPTION: \${err.message}\`);
     }

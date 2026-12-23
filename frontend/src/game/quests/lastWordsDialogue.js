@@ -104,7 +104,7 @@ export const QUIET = [
   hero("And the other one? The tired one?"),
   gm("Stayed. And kept a place for them."),
   hero("...In the line?"),
-  gm("That is another hall. It is not ready. They are asking everyone to wait."),
+  gm("That is another hall. It has just opened. They are asking everyone to wait."),
   hero("Did three of those cups just..."),
   gm("Yes."),
 ];

@@ -54,6 +54,10 @@ const PROGRESSION_FLAGS = [
   "quest8PhysicalSolved",
   "quest8Solved",
   "stackUnlocked",
+  "quest9Discovered",
+  "quest9PhysicalSolved",
+  "quest9Solved",
+  "queueUnlocked",
 ];
 
 export const DEFAULT_SETTINGS = {
@@ -90,6 +94,7 @@ export const SaveManager = {
           quest6Data: merged.quest6Data || null,
           quest7Data: merged.quest7Data || null,
           quest8Data: merged.quest8Data || null,
+          quest9Data: merged.quest9Data || null,
         },
 
         world: {

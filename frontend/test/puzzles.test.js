@@ -19,6 +19,7 @@ import { STAGE_COUNT, createPathState, isAtWall, walk as walkRooms, claim } from
 import {
   STAGE_COUNT as ARGUMENT_COUNT, createArgument, currentWord, put, take, stop, agree, explainMistake as explainArgument,
 } from "../src/game/puzzles/lastWords.js";
+import { STAGE_COUNT as LINE_COUNT, createLine, isArrival, place, serve, pour } from "../src/game/puzzles/waitingHall.js";
 import { RANK_COUNT, createRank, strongestLines, chooseLine, marchOn, explainMistake } from "../src/game/puzzles/fallenArmy.js";
 
 const isSorted = (marks) => {
@@ -505,4 +506,60 @@ test("last words: every kind of slip is explained", () => {
     assert.equal(state.slip, slip);
     assert.ok(explainArgument(state).length > 20);
   }
+});
+
+/** Arrivals go left. Serve from the right, and pour only once it is empty. */
+const serveLine = (line, shouldPour = ({ right }) => right.length === 0) => {
+  for (let i = 0; i < 100 && line.phase === "waiting"; i++) {
+    if (isArrival(line)) {
+      line = place(line, "left");
+      continue;
+    }
+    if (shouldPour(line)) line = pour(line, "left");
+    line = serve(line, "right");
+  }
+  return line;
+};
+
+test("waiting hall: pouring only onto an empty pile serves every line in order", () => {
+  for (let run = 0; run < 4000; run++) {
+    assert.equal(serveLine(createLine(run % LINE_COUNT)).phase, "served");
+  }
+});
+
+test("waiting hall: pouring before every call serves someone out of turn", () => {
+  for (let run = 0; run < 1500; run++) {
+    const line = serveLine(createLine(1 + (run % (LINE_COUNT - 1))), () => true);
+    assert.equal(line.slip.kind, "out-of-turn");
+  }
+});
+
+test("waiting hall: pouring back and forth keeps the order but runs out of strength", () => {
+  let tired = 0;
+  for (let run = 0; run < 500; run++) {
+    let line = createLine(LINE_COUNT - 1);
+    while (line.phase === "waiting") {
+      // Everyone back to the left after each call
+      if (isArrival(line)) line = place(line, "left");
+      else line = pour(serve(pour(line, "left"), "right"), "right");
+    }
+    if (line.slip?.kind === "tired") tired++;
+    else assert.fail(line.slip?.kind ?? "served");
+  }
+  assert.equal(tired, 500);
+});
+
+test("waiting hall: luck does not serve the last line", () => {
+  const sides = ["left", "right"];
+  let wins = 0;
+  for (let run = 0; run < 10000; run++) {
+    let line = createLine(LINE_COUNT - 1);
+    while (line.phase === "waiting") {
+      const side = sides[Math.floor(Math.random() * 2)];
+      if (Math.random() < 0.3) line = pour(line, side);
+      else line = isArrival(line) ? place(line, side) : serve(line, side);
+    }
+    if (line.phase === "served") wins++;
+  }
+  assert.ok(wins < 100, `${wins} of 10000`);
 });

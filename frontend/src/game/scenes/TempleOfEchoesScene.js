@@ -4,6 +4,7 @@ import tilesetTemple from "../../../../assets/maps/dungeon/tilesets/Tiny Top Dow
 import { WhispersQuest } from "../quests/whispersQuest";
 import { CirclingQuest } from "../quests/circlingQuest";
 import { LastWordsQuest } from "../quests/lastWordsQuest";
+import { WaitingQuest } from "../quests/waitingQuest";
 import { ensureTexture } from "../quests/regionQuest";
 import { ARRIVAL, CUPS, VEILS } from "../quests/whispersDialogue";
 import { RegionScene } from "./regionScene";
@@ -13,8 +14,8 @@ const WALL_TINT = 0xb4b8cc;
 const DOOR_Y = 1385; // south of here, the hero is back outside
 const PLAINS_ROAD = { x: 1296, y: 130 };
 
-// Each veil lifts once this many quests are solved. The last one is not built yet
-const VEIL_LIFTS_AT = { circle: 1, stack: 2 };
+// Each veil lifts once this many quests are solved
+const VEIL_LIFTS_AT = { circle: 1, stack: 2, queue: 3 };
 
 function paintCup(context, isFull) {
   const row = (color, x, y, width, height) => {
@@ -32,7 +33,8 @@ function paintCup(context, isFull) {
 
 /**
  * Temple of Echoes: a nave with four halls. Each solved hall fills a cup on the
- * altar and lifts the veil of the next. The last hall is not built yet.
+ * altar and lifts the veil of the next. Below the altar will be the Well, which is not
+ * built yet.
  */
 export default class TempleOfEchoesScene extends RegionScene {
   constructor() {
@@ -71,7 +73,7 @@ export default class TempleOfEchoesScene extends RegionScene {
 
     this.createDialogueUI();
     this.createControls();
-    this.createQuests(map, [WhispersQuest, CirclingQuest, LastWordsQuest]);
+    this.createQuests(map, [WhispersQuest, CirclingQuest, LastWordsQuest, WaitingQuest]);
     this.showSolvedHalls();
     this.startCamera(map);
     this.listenForTrials();
@@ -101,7 +103,7 @@ export default class TempleOfEchoesScene extends RegionScene {
       const curtain = this.add.rectangle(x, y, 26, 66, 0xc9a3ff, 0.5).setDepth(y);
       this.tweens.add({ targets: curtain, alpha: { from: 0.55, to: 1 }, duration: 1300, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
       const hall = name.replace("veil_", "");
-      return { x, y, curtain, block: this.addBlock(x, y, 26, 72), lines: VEILS[hall], liftsAt: VEIL_LIFTS_AT[hall] ?? Infinity };
+      return { x, y, curtain, block: this.addBlock(x, y, 26, 72), lines: VEILS[hall], liftsAt: VEIL_LIFTS_AT[hall] };
     });
   }
 

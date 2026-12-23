@@ -9,6 +9,7 @@ import { ANSWER_SEARCH_SOLUTIONS } from "../challenges/answer-search/solutions";
 import { LINKED_LIST_SOLUTIONS } from "../challenges/linked-list/solutions";
 import { FAST_SLOW_SOLUTIONS } from "../challenges/fast-slow/solutions";
 import { STACK_SOLUTIONS } from "../challenges/stack/solutions";
+import { QUEUE_SOLUTIONS } from "../challenges/queue/solutions";
 import { KADANE_SOLUTIONS } from "../challenges/kadane/solutions";
 
 /**
@@ -391,7 +392,46 @@ export const CODEX_REGIONS = [
         },
         code: STACK_SOLUTIONS,
       },
-      { id: "queue", quest: "The Waiting Hall", isUnlocked: () => false },
+      {
+        id: "queue",
+        title: "Queue",
+        quest: "The Waiting Hall",
+        isUnlocked: (p) => !!(p.queueUnlocked || p.quest9Solved),
+        memory: "Four million spirits, two piles, and one rule: whoever came first goes first. I poured only when the serving pile was empty. Someone had been keeping a place.",
+        idea: "A queue is a line: you join at the back and leave from the front. The first in is the first out. Two stacks can make one: new items go on the first, and when the second is empty, pouring the first onto it puts the oldest on top.",
+        useWhen: [
+          "Things must be handled in the order they arrived.",
+          "You explore outward one step at a time, as in breadth-first search.",
+          "Work arrives faster than it can be done, and has to wait its turn.",
+        ],
+        steps: [
+          "Keep two piles: arriving and serving.",
+          "Someone arrives: put them on the arriving pile.",
+          "Someone is called: if the serving pile is empty, pour the whole arriving pile onto it.",
+          "Take the top of the serving pile. If it is still empty, nobody is waiting.",
+        ],
+        pitfalls: [
+          "Pouring while the serving pile still holds someone buries them under newcomers.",
+          "Removing the first item of an array moves all the others up: O(n) for every call.",
+          "Forgetting that a call may come when nobody is waiting.",
+          "One pour can be slow, but each item is poured only once, so n calls still cost O(n) in all.",
+        ],
+        time: "O(n)",
+        space: "O(n)",
+        trace: {
+          caption: "5, 8 arrive, one call, 2 arrives, two calls — the crossed-out are served",
+          values: [5, 8, 2],
+          rows: [
+            { marks: { 0: "arrive", 1: "arrive" }, out: [], note: "Arriving pile, bottom to top: 5, 8." },
+            { marks: { 0: "serve", 1: "wait" }, out: [], note: "A call. Serving is empty, so pour: 8, 5. Serve 5." },
+            { marks: { 1: "wait", 2: "arrive" }, out: [0], note: "2 arrives. Do not pour: 8 is still on the serving pile." },
+            { marks: { 1: "serve", 2: "wait" }, out: [0], note: "A call. Serve 8." },
+            { marks: { 2: "serve" }, out: [0, 1], note: "A call. Serving is empty, so pour, and serve 2." },
+          ],
+        },
+        code: QUEUE_SOLUTIONS,
+      },
+      { id: "monotonic-stack", quest: "The Well", isUnlocked: () => false },
     ],
   },
   { id: "arbor", name: "Verdant Arbor", isKnown: () => false, entries: [] },
