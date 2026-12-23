@@ -6,6 +6,7 @@ import { TWO_POINTERS_SOLUTIONS } from "../challenges/two-pointers/solutions";
 import { SLIDING_WINDOW_SOLUTIONS } from "../challenges/sliding-window/solutions";
 import { PREFIX_SUM_SOLUTIONS } from "../challenges/prefix-sum/solutions";
 import { ANSWER_SEARCH_SOLUTIONS } from "../challenges/answer-search/solutions";
+import { LINKED_LIST_SOLUTIONS } from "../challenges/linked-list/solutions";
 import { KADANE_SOLUTIONS } from "../challenges/kadane/solutions";
 
 /**
@@ -262,6 +263,55 @@ export const CODEX_REGIONS = [
       },
     ],
   },
-  { id: "temple", name: "Temple of Echoes", isKnown: () => false, entries: [] },
+  {
+    id: "temple",
+    name: "Temple of Echoes",
+    isKnown: (p) => !!p.templeDiscovered,
+    entries: [
+      {
+        id: "linked-list",
+        title: "Linked List",
+        quest: "The Hall of Whispers",
+        isUnlocked: (p) => !!(p.linkedListUnlocked || p.quest6Solved),
+        memory: "Each statue knew only the next. I turned every thread around with two hands, and nobody got lost. Except the duck.",
+        idea: "Each item in a linked list holds a link to the next one, and nothing else. To reverse the list, walk along it once and point each link back at the item you just came from.",
+        useWhen: [
+          "Items must be added or removed in the middle without moving the others.",
+          "The question asks you to reverse, split or join a chain of nodes.",
+          "You never need to jump straight to the tenth item: a list must be walked.",
+        ],
+        steps: [
+          "Keep three places: left (behind you), here, and right (ahead). Start with left empty and here at the first node.",
+          "Hold the rest of the list: right = here.next.",
+          "Turn the link: here.next = left.",
+          "Move your left hand up: left = here.",
+          "Step forward: here = right. Repeat until here is empty, then return left.",
+        ],
+        pitfalls: [
+          "Turning the link before saving the next node loses the rest of the list.",
+          "Returning here at the end: it is empty by then. The new first node is left.",
+          "Forgetting that the list may be empty or hold a single node.",
+          "Reversing by recursion works, but a very long list can overflow the call stack.",
+        ],
+        time: "O(n)",
+        space: "O(1)",
+        trace: {
+          caption: "Reversing the chain 1 → 2 → 3 → 4",
+          values: [1, 2, 3, 4],
+          rows: [
+            { marks: { 0: "here", 1: "right" }, out: [], note: "Hold 2, then point 1 at nothing. Turned so far: 1." },
+            { marks: { 0: "left", 1: "here", 2: "right" }, out: [], note: "Hold 3, then point 2 back at 1. Turned: 2 → 1." },
+            { marks: { 1: "left", 2: "here", 3: "right" }, out: [0], note: "Hold 4, then point 3 back at 2. Turned: 3 → 2 → 1." },
+            { marks: { 2: "left", 3: "here" }, out: [0, 1], note: "Nothing left to hold. Point 4 back at 3." },
+            { marks: { 3: "left" }, out: [0, 1, 2], note: "Here is empty, so left is the new first: 4 → 3 → 2 → 1." },
+          ],
+        },
+        code: LINKED_LIST_SOLUTIONS,
+      },
+      { id: "fast-slow", quest: "The Circling Hall", isUnlocked: () => false },
+      { id: "stack", quest: "The Hall of Last Words", isUnlocked: () => false },
+      { id: "queue", quest: "The Waiting Hall", isUnlocked: () => false },
+    ],
+  },
   { id: "arbor", name: "Verdant Arbor", isKnown: () => false, entries: [] },
 ];

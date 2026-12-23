@@ -156,7 +156,20 @@ The Hero walks past each rank once and must plant the only banner on its stronge
 - The second shows one soldier at a time. The Hero must carry two numbers: this line, and the best one so far.
 - In the last rank everyone is tired, and someone must still be chosen.
 
-The Code Trial asks for `strongestLine(strengths)`. One of its tests is a rank of 300,000 soldiers. Relieving the army ends the Plains of Origins.
+The Code Trial asks for `strongestLine(strengths)`. One of its tests is a rank of 300,000 soldiers. Relieving the army ends the Plains of Origins, and the road north opens.
+
+---
+
+## 🏛️ Quest VI — The Hall of Whispers
+
+The road leads to the **Temple of Echoes**, where the echo answers back. Its first hall holds a row of statues that pass a whisper down a thread, and they were strung in the wrong direction.
+
+The Hero must turn every thread around while holding on to only three statues: one in each hand, and the one they stand at.
+
+- A thread cut while no one holds the other end loses every statue after it.
+- The second row is in the dark. Only the statues being held can be seen, and the candle lasts exactly four steps for each one.
+
+The Code Trial asks for `reverseChain(head)`. One of its tests is a chain of 300,000 statues.
 
 ---
 
@@ -261,6 +274,12 @@ Progression can include:
        │
        └── ⚔️ Fallen Army
                └── Kadane's Algorithm
+       │
+       ▼
+🏛️ TEMPLE OF ECHOES
+       │
+       └── 🗿 Hall of Whispers
+               └── Linked List
 ```
 
 ---
@@ -274,6 +293,8 @@ Progression can include:
 | 💥 Artillery Strike Zones | Prefix Sum |
 | 🗿 Titan-Breaker Siege | Binary Search on Answer |
 | ⚔️ Fallen Army | Kadane's Algorithm |
+| 🗿 Hall of Whispers | Linked List |
+| Temple of Echoes, next | Fast & Slow Pointers, Stack, Queue |
 
 Each concept is designed to be introduced through **gameplay first**, followed by its coding challenge.
 
@@ -411,6 +432,8 @@ The detailed plan, including the design of the next quest, is in [docs/ROADMAP.m
 - [x] Prefix Sum quest
 - [x] Binary Search quest
 - [x] Kadane's Algorithm quest
+- [x] Temple of Echoes, and the Linked List quest
+- [ ] Fast & Slow Pointers, Stack and Queue quests
 - [ ] More regions
 - [ ] More enemies and puzzles
 - [ ] Expanded progression system

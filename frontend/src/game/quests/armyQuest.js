@@ -2,12 +2,14 @@ import Phaser from "phaser";
 import { audio } from "../audio/audioManager";
 import { RANK_COUNT, createRank, chooseLine, marchOn, explainMistake } from "../puzzles/fallenArmy";
 import { addProp } from "./props";
-import { PlainsQuest, ensurePuff, ensureTexture } from "./plainsQuest";
+import { RegionQuest, ensurePuff, ensureTexture } from "./regionQuest";
 import * as lines from "./armyDialogue";
 
 const REGION = { left: 736, right: 1856, bottom: 896 };
 const CROSSING = { x: 1888, y: 480, columns: [58, 59], rows: [14, 15] };
 const ROAD_X = 1296;
+const ROAD_END_Y = 46; // north of here, the hero is on the way to the Temple
+const TEMPLE_DOOR = { x: 1088, y: 1290 };
 const VIEW_WIDTH = 940; // world width that shows a whole rank
 const HERO_FEET = 52; // how far in front of a soldier the hero stands
 const MIST_BANKS = [330, 230, 120]; // the nearest one lifts with each rank
@@ -51,7 +53,7 @@ const Keys = Phaser.Input.Keyboard;
  * of the region. Rules live in puzzles/fallenArmy.js; this draws them and reads
  * the keys.
  */
-export class ArmyQuest extends PlainsQuest {
+export class ArmyQuest extends RegionQuest {
   constructor(scene, map, saved) {
     super(scene, 0xd2b978);
     this.challengeId = "kadane";
@@ -302,7 +304,7 @@ export class ArmyQuest extends PlainsQuest {
   talkOnTheRoad() {
     const { scene } = this;
     if (this.hasSeenEnding) {
-      scene.startDialogue(lines.ROAD_CLOSED);
+      scene.startDialogue(lines.ROAD_OPEN);
       return;
     }
     scene.startDialogue(lines.ENDING, () => this.playTour(() => {
@@ -310,7 +312,7 @@ export class ArmyQuest extends PlainsQuest {
         this.hasSeenEnding = true;
         scene.triggerAutosave();
         audio.sfx("success");
-        scene.showTitleCard("THE PLAINS REMEMBER", "the road to the Temple of Echoes is not open yet");
+        scene.showTitleCard("THE PLAINS REMEMBER", "the road north leads to the Temple of Echoes");
       });
     }));
   }
@@ -355,6 +357,12 @@ export class ArmyQuest extends PlainsQuest {
     this.grandmasterImage.setVisible(!this.isSolved);
     this.roadImage.setVisible(this.isSolved);
 
+    if (this.isSolved && feetY < ROAD_END_Y && Math.abs(feetX - ROAD_X) < 60) {
+      // No one leaves the Plains without the ending
+      if (this.hasSeenEnding) this.scene.travelTo("TempleOfEchoesScene", TEMPLE_DOOR.x, TEMPLE_DOOR.y);
+      else this.talkOnTheRoad();
+      return true;
+    }
     if (this.isSolved && this.isNear(feetX, feetY, this.roadGrandmaster)) {
       this.offer("[E] Talk", () => this.talkOnTheRoad());
     } else if (!this.isSolved && !this.isRelieving && this.isNear(feetX, feetY, this.grandmaster)) {

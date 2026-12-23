@@ -24,6 +24,9 @@ export function generateStrikes(length, count) {
   });
 }
 
+const sameList = (received, expected) =>
+  Array.isArray(received) && received.length === expected.length && received.every((value, i) => value === expected[i]);
+
 /** Speed tests print this instead of hundreds of thousands of answers. */
 const summarise = (totals) => [totals.length, totals.reduce((sum, total) => (sum * 31 + total) % 1000003, 0)];
 
@@ -68,9 +71,7 @@ const VERIFIERS = {
     (field ?? generateValues(length)).forEach((value, i) => sums.push(sums[i] + value));
     const totals = (strikes ?? generateStrikes(length, strikeCount)).map(([from, to]) => sums[to + 1] - sums[from]);
     const expected = field ? totals : summarise(totals);
-    return Array.isArray(received)
-      && received.length === expected.length
-      && received.every((value, i) => value === expected[i]);
+    return sameList(received, expected);
   },
 
   "answer-search": ({ stones, length, shots }, received) => {
@@ -91,6 +92,11 @@ const VERIFIERS = {
     const heaviest = weights.reduce((max, weight) => Math.max(max, weight), 0);
     return isInt(received) && received >= heaviest && countShots(received) <= shots
       && (received === heaviest || countShots(received - 1) > shots);
+  },
+
+  "linked-list": ({ values, length }, received) => {
+    const turned = [...(values ?? generateValues(length))].reverse();
+    return sameList(received, values ? turned : summarise(turned));
   },
 
   "kadane": ({ strengths, length, shift }, received) => {

@@ -1,59 +1,21 @@
 import Phaser from "phaser";
-import playerSpritesheet from "../../../../assets/sprites/player/player-spritesheet.png";
 import plainsMapJson     from "../../../../assets/maps/plains-of-origins/maps/plains-of-origin.json";
 import tilesetGrass      from "../../../../assets/maps/plains-of-origins/tilesets/Grass/1. Grass and dirt.png";
 import tilesetWater      from "../../../../assets/maps/plains-of-origins/tilesets/Water/2. Water.png";
 import tilesetPaths      from "../../../../assets/maps/plains-of-origins/tilesets/Paths/6. Dirt paths.png";
-import tilesetTrees      from "../../../../assets/maps/plains-of-origins/tilesets/Trees/4. Trees.png";
-import tilesetRocks      from "../../../../assets/maps/plains-of-origins/tilesets/Rocks/3. Rocks and cliffs.png";
 import tilesetDesert     from "../../../../assets/maps/plains-of-origins/tilesets/Desert/8. Desert.png";
 import obeliskImg        from "../../../../assets/maps/plains-of-origins/quest-1/Soul-Bind Obelisk,.png";
 import runeStoneImg      from "../../../../assets/maps/plains-of-origins/quest-1/Rune Stone.png";
-import tilesetDecor      from "../../../../assets/maps/plains-of-origins/tilesets/Decor/10. Extras and decor.png";
-import grandmasterImage  from "../../../../assets/characters/grandmaster/grandmaster-idle.png";
 import { gameEvents }    from "../events/gameEvents";
 import { audio }         from "../audio/audioManager";
 import {
   PILLAR_COUNT, createResonancePuzzle, currentSum, canMove, movePointer, explainFailure,
 } from "../puzzles/resonancePuzzle";
+import { RegionScene } from "./regionScene";
 import { MistCorridorQuest } from "../quests/mistCorridorQuest";
 import { ArtilleryQuest } from "../quests/artilleryQuest";
 import { SiegeQuest } from "../quests/siegeQuest";
 import { ArmyQuest } from "../quests/armyQuest";
-
-// ─── Directional row mapping ──────────────────────────────────────────────────
-const DIRECTIONS = {
-  down:  { frameSeq: [1, 0, 1, 2] },
-  up:    { frameSeq: [4, 3, 4, 5] },
-  right: { frameSeq: [7, 6, 7, 8] },
-  left:  { frameSeq: [10, 9, 10, 11] },
-};
-
-const ANIM_KEYS = {
-  down:  "plains-walk-down",
-  up:    "plains-walk-up",
-  right: "plains-walk-right",
-  left:  "plains-walk-left",
-};
-
-const MOVE_SPEED = 160;
-const WALK_FPS   = 6;
-
-// Sprite-sheet cell dimensions
-const FRAME_W = 341;
-const FRAME_H = 384;
-
-// Normalised canvas geometry
-const NORM_W          = 200;
-const NORM_H          = 400;
-const ALPHA_THRESHOLD = 10;
-
-// Solid physics body in normalized space
-const BODY_W = 110;
-const BODY_H = 180;
-
-// Typewriter text animation speed (ms per character)
-const TYPEWRITER_SPEED = 24;
 
 // ─── Original Barrier Inspection Story Dialogue ──────────────────────────────
 const BARRIER_INSPECTION_DIALOGUE = [
@@ -114,141 +76,13 @@ function createQuest1State(pillar = 0) {
   return { discovered: false, solved: false, ...createResonancePuzzle(pillar) };
 }
 
-// ─── Safe Bounding Box Helper ─────────────────────────────────────────────────
-function getFrameBounds(scene, frameIndex) {
-  const textureKey = scene.textures.exists("player-plains") ? "player-plains" : "player";
-  const texture = scene.textures.get(textureKey);
-  if (!texture) return { minX: 0, maxX: FRAME_W - 1, minY: 0, maxY: FRAME_H - 1 };
-
-  const frame = texture.frames[frameIndex];
-  if (!frame) return { minX: 0, maxX: FRAME_W - 1, minY: 0, maxY: FRAME_H - 1 };
-
-  const src = texture.getSourceImage();
-  if (!src) return { minX: 0, maxX: FRAME_W - 1, minY: 0, maxY: FRAME_H - 1 };
-
-  try {
-    const tmp = document.createElement("canvas");
-    tmp.width  = FRAME_W;
-    tmp.height = FRAME_H;
-    const ctx  = tmp.getContext("2d");
-
-    ctx.drawImage(
-      src,
-      frame.cutX, frame.cutY,
-      FRAME_W, FRAME_H,
-      0, 0,
-      FRAME_W, FRAME_H
-    );
-
-    const data = ctx.getImageData(0, 0, FRAME_W, FRAME_H).data;
-    let minX = FRAME_W, maxX = -1, minY = FRAME_H, maxY = -1;
-
-    for (let y = 0; y < FRAME_H; y++) {
-      for (let x = 0; x < FRAME_W; x++) {
-        if (data[(y * FRAME_W + x) * 4 + 3] > ALPHA_THRESHOLD) {
-          if (x < minX) minX = x;
-          if (x > maxX) maxX = x;
-          if (y < minY) minY = y;
-          if (y > maxY) maxY = y;
-        }
-      }
-    }
-
-    if (maxX < minX || maxY < minY) {
-      return { minX: 0, maxX: FRAME_W - 1, minY: 0, maxY: FRAME_H - 1 };
-    }
-
-    return { minX, maxX, minY, maxY };
-  } catch {
-    return { minX: 0, maxX: FRAME_W - 1, minY: 0, maxY: FRAME_H - 1 };
-  }
-}
-
-// ─── Normalised Canvas Helper ─────────────────────────────────────────────────
-function makeNormalisedCanvas(scene, frameIndex) {
-  const textureKey = scene.textures.exists("player-plains") ? "player-plains" : "player";
-  const texture = scene.textures.get(textureKey);
-  if (!texture) return document.createElement("canvas");
-
-  const frame = texture.frames[frameIndex];
-  if (!frame) return document.createElement("canvas");
-
-  const src = texture.getSourceImage();
-  if (!src) return document.createElement("canvas");
-
-  const canvas = document.createElement("canvas");
-  canvas.width  = NORM_W;
-  canvas.height = NORM_H;
-  const ctx = canvas.getContext("2d");
-  ctx.imageSmoothingEnabled = false;
-
-  try {
-    const { minX, maxX, minY, maxY } = getFrameBounds(scene, frameIndex);
-    const visW = maxX - minX + 1;
-    const visH = maxY - minY + 1;
-
-    const destX = Math.floor((NORM_W - visW) / 2);
-    const destY = NORM_H - visH;
-
-    ctx.drawImage(
-      src,
-      frame.cutX + minX,
-      frame.cutY + minY,
-      visW, visH,
-      destX, destY,
-      visW, visH
-    );
-  } catch {
-    console.warn("Canvas normalization fallback for frame", frameIndex);
-  }
-
-  return canvas;
-}
-
-export default class PlainsOfOriginsScene extends Phaser.Scene {
+export default class PlainsOfOriginsScene extends RegionScene {
   constructor() {
-    super({ key: "PlainsOfOriginsScene" });
-    this.isContinueLoad      = false;
-    this.isFromDungeonGate   = false;
-    this.initSaveData        = null;
-    this.hasSeenPlainsIntro  = false;
-    this.hasInspectedBarrier = false;
-    this.quest1PuzzleActive  = false;
-    this.quest1State         = null;
-    this.isEncounterActive   = false;
-    this.isCodeTrialOpen     = false;
-    this.isDialogueActive    = false;
-    this.currentDialogue     = [];
-    this.currentDialogueIdx  = 0;
-    this.onDialogueEnd       = null;
-
-    // Typewriter state
-    this.typewriterTimer     = null;
-    this.typewriterFullText  = "";
-    this.isTypewriterDone    = false;
-  }
-
-  init(data) {
-    if (data) {
-      if (data.isContinueLoad) {
-        this.isContinueLoad = true;
-      }
-      if (data.fromDungeon || data.isFromDungeonGate) {
-        this.isFromDungeonGate = true;
-      }
-      if (data.initialSaveData) {
-        this.initSaveData = data.initialSaveData;
-      }
-    }
+    super("PlainsOfOriginsScene", "plains");
   }
 
   preload() {
-    if (!this.textures.exists("player-plains")) {
-      this.load.spritesheet("player-plains", playerSpritesheet, {
-        frameWidth:  FRAME_W,
-        frameHeight: FRAME_H,
-      });
-    }
+    this.preloadShared();
 
     if (!this.cache.tilemap.exists("plains-of-origin")) {
       this.cache.tilemap.add("plains-of-origin", {
@@ -257,28 +91,17 @@ export default class PlainsOfOriginsScene extends Phaser.Scene {
       });
     }
 
-    this.load.image("ts-grass",  tilesetGrass);
-    this.load.image("ts-water",  tilesetWater);
-    this.load.image("ts-paths",  tilesetPaths);
-    this.load.image("ts-trees",  tilesetTrees);
-    this.load.image("ts-rocks",  tilesetRocks);
-    this.load.image("ts-desert", tilesetDesert);
+    this.loadImage("ts-grass", tilesetGrass);
+    this.loadImage("ts-water", tilesetWater);
+    this.loadImage("ts-paths", tilesetPaths);
+    this.loadImage("ts-desert", tilesetDesert);
 
-    this.load.image("ts-decor",  tilesetDecor);
-
-    this.load.image("grandmaster-idle", grandmasterImage);
-    this.load.image("obelisk",    obeliskImg);
-    this.load.image("rune-stone", runeStoneImg);
+    this.loadImage("obelisk", obeliskImg);
+    this.loadImage("rune-stone", runeStoneImg);
   }
 
   create() {
-    // Clear camera fade state and fade in smoothly
-    this.cameras.main.resetFX();
-    this.cameras.main.setVisible(true);
-    this.cameras.main.setAlpha(1);
-    this.cameras.main.fadeIn(800, 0, 0, 0);
-
-    this.input.keyboard.enabled = true;
+    this.fadeInScene();
 
     try {
       // ── Restore or Generate State ──────────────────────────────────────────
@@ -315,34 +138,7 @@ export default class PlainsOfOriginsScene extends Phaser.Scene {
         this.physicalPuzzleSolved = false;
       }
 
-      // ── Normalised bottom-centred frame textures ────────────────────────────
-      this.normTextures = {};
-      this.idleTexture  = {};
-
-      Object.entries(DIRECTIONS).forEach(([dir, { frameSeq }]) => {
-        frameSeq.forEach((phFrame) => {
-          const key = `plains-norm-${dir}-${phFrame}`;
-          if (!this.textures.exists(key)) {
-            const cvs = makeNormalisedCanvas(this, phFrame);
-            this.textures.addCanvas(key, cvs);
-          }
-        });
-
-        this.normTextures[dir] = frameSeq.map((f) => `plains-norm-${dir}-${f}`);
-        this.idleTexture[dir]  = `plains-norm-${dir}-${frameSeq[0]}`;
-      });
-
-      // ── Walk animations ─────────────────────────────────────────────────────
-      Object.entries(DIRECTIONS).forEach(([dir, { frameSeq }]) => {
-        if (!this.anims.exists(ANIM_KEYS[dir])) {
-          this.anims.create({
-            key:       ANIM_KEYS[dir],
-            frames:    frameSeq.map((f) => ({ key: `plains-norm-${dir}-${f}`, frame: 0 })),
-            frameRate: WALK_FPS,
-            repeat:    -1,
-          });
-        }
-      });
+      this.createHeroTextures();
 
       // ── Tilemap ─────────────────────────────────────────────────────────────
       const map = this.make.tilemap({ key: "plains-of-origin" });
@@ -431,29 +227,6 @@ export default class PlainsOfOriginsScene extends Phaser.Scene {
       const objects  = objLayer ? objLayer.objects : [];
 
       const spawnObj = objects.find((o) => o.name === "player_spawn");
-      let spawnX = spawnObj ? spawnObj.x : 20;
-      let spawnY = spawnObj ? spawnObj.y : 84;
-
-      if (
-        this.initSaveData?.world?.player?.x &&
-        typeof this.initSaveData.world.player.x === "number" &&
-        !isNaN(this.initSaveData.world.player.x) &&
-        this.initSaveData.world.player.x >= 16 &&
-        this.initSaveData.world.player.x <= map.widthInPixels - 16
-      ) {
-        spawnX = this.initSaveData.world.player.x;
-      }
-
-      if (
-        this.initSaveData?.world?.player?.y &&
-        typeof this.initSaveData.world.player.y === "number" &&
-        !isNaN(this.initSaveData.world.player.y) &&
-        this.initSaveData.world.player.y >= 16 &&
-        this.initSaveData.world.player.y <= map.heightInPixels - 16
-      ) {
-        spawnY = this.initSaveData.world.player.y;
-      }
-
       // Read Quest 1 Tiled Map Objects
       this.area1ExitObj     = objects.find((o) => o.name === "area1_exit" || o.name === "barrior" || o.name === "barrier");
       this.quest1TriggerObj = objects.find((o) => o.name === "quest1_trigger");
@@ -467,15 +240,7 @@ export default class PlainsOfOriginsScene extends Phaser.Scene {
         if (rObj) this.runeObjects.push(rObj);
       }
 
-      // ── Create Scaled Player Sprite ─────────────────────────────────────────
-      this.player = this.physics.add.sprite(spawnX, spawnY, this.idleTexture.down);
-      this.player.setScale(0.17);
-      this.player.setCollideWorldBounds(true);
-      this.player.body.setSize(BODY_W, BODY_H);
-      this.player.body.setOffset(
-        (NORM_W - BODY_W) / 2,
-        NORM_H - BODY_H
-      );
+      this.spawnHero(map, spawnObj ?? { x: 20, y: 84 });
 
       if (templeLayer)        this.physics.add.collider(this.player, templeLayer);
       if (rocksAndTreesLayer) this.physics.add.collider(this.player, rocksAndTreesLayer);
@@ -565,38 +330,11 @@ export default class PlainsOfOriginsScene extends Phaser.Scene {
       // ── Dialogue UI & Interactive Overlay System ───────────────────────────
       this.createDialogueUI();
 
-      // ── Input Controls ──────────────────────────────────────────────────────
-      this.cursors  = this.input.keyboard.createCursorKeys();
-      this.wasd     = this.input.keyboard.addKeys({
-        up:    Phaser.Input.Keyboard.KeyCodes.W,
-        down:  Phaser.Input.Keyboard.KeyCodes.S,
-        left:  Phaser.Input.Keyboard.KeyCodes.A,
-        right: Phaser.Input.Keyboard.KeyCodes.D,
-      });
-      this.spaceKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
-      this.enterKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.ENTER);
-      this.eKey     = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.E);
-      this.qKey     = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.Q);
-      this.fKey     = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.F);
+      this.createControls();
 
-      // In story order: each one opens when the one before it is solved
-      this.quests = [MistCorridorQuest, ArtilleryQuest, SiegeQuest, ArmyQuest]
-        .map((Quest) => new Quest(this, map, savedProgress));
-      this.quests.forEach((quest, i) => {
-        if (i === 0 || this.quests[i - 1].isSolved) quest.open(true);
-      });
+      this.createQuests(map, [MistCorridorQuest, ArtilleryQuest, SiegeQuest, ArmyQuest]);
 
-      this.lastFacing  = "down";
-      this.currentAnim = null;
-
-      // ── Physics World Bounds & Camera Setup ─────────────────────────────────
-      this.physics.world.setBounds(0, 0, map.widthInPixels, map.heightInPixels);
-      this.cameras.main.setBounds(0, 0, map.widthInPixels, map.heightInPixels);
-      this.cameras.main.setZoom(1.23);
-      this.cameras.main.startFollow(this.player, true, 0.12, 0.12);
-
-      this.layoutUI();
-      this.scale.on("resize", this.layoutUI, this);
+      this.startCamera(map);
 
       // ── Trigger Original Plains Introductory Title Card Event ───────────────
       if (!this.hasSeenPlainsIntro) {
@@ -608,32 +346,7 @@ export default class PlainsOfOriginsScene extends Phaser.Scene {
       this.updateRuneLabels();
       this.refreshObelisks();
 
-      // Listen for code-trial-passed event from React overlay
-      const handleCodeTrialPassed = ({ challengeId } = {}) => {
-        if (challengeId === "two-pointers" && !this.quest1State?.solved) {
-          this.handleCodeTrialSuccess();
-        } else {
-          this.quests.find((quest) => quest.challengeId === challengeId)?.handleCodePassed();
-        }
-      };
-      gameEvents.on("code-trial-passed", handleCodeTrialPassed);
-
-      const handleReactCloseCodeTrial = () => {
-        this.isCodeTrialOpen = false;
-      };
-      gameEvents.on("close-code-trial", handleReactCloseCodeTrial);
-
-      // Runs on "destroy" too: quitting destroys the game without a "shutdown"
-      const cleanup = () => {
-        this.events.off("shutdown", cleanup);
-        this.events.off("destroy", cleanup);
-        gameEvents.off("code-trial-passed", handleCodeTrialPassed);
-        gameEvents.off("close-code-trial", handleReactCloseCodeTrial);
-        this.scale.off("resize", this.layoutUI, this);
-        this.quests.forEach((quest) => quest.destroy());
-      };
-      this.events.once("shutdown", cleanup);
-      this.events.once("destroy", cleanup);
+      this.listenForTrials();
 
       window.dispatchEvent(new CustomEvent("algoverse:plains-arrived"));
       this.triggerAutosave();
@@ -643,103 +356,8 @@ export default class PlainsOfOriginsScene extends Phaser.Scene {
   }
 
   // ─── Location Title Card ───────────────────────────────────────────────────
-  showTitleCard(title, subtitle) {
-    const { width, height } = this.scale;
-
-    const titleText = this.add.text(width / 2, height / 2 - 20, title, {
-      fontFamily: '"Press Start 2P", monospace',
-      fontSize: "18px",
-      color: "#d2b978",
-      stroke: "#3a2e14",
-      strokeThickness: 4,
-      shadow: { offsetX: 0, offsetY: 0, color: "#ffcc6640", blur: 18, fill: true },
-    });
-    titleText.setOrigin(0.5, 0.5);
-    titleText.setScrollFactor(0);
-    titleText.setDepth(4000);
-    titleText.setAlpha(0);
-
-    const subtitleText = this.add.text(width / 2, height / 2 + 16, subtitle, {
-      fontFamily: '"Press Start 2P", monospace',
-      fontSize: "10px",
-      color: "#e6d9ae",
-      stroke: "#2a210e",
-      strokeThickness: 4,
-    });
-    subtitleText.setOrigin(0.5, 0.5);
-    subtitleText.setScrollFactor(0);
-    subtitleText.setDepth(4000);
-    subtitleText.setAlpha(0);
-
-    this.tweens.add({
-      targets: [titleText, subtitleText],
-      alpha: 1,
-      duration: 800,
-      ease: "Power2",
-      onComplete: () => {
-        this.time.delayedCall(2200, () => {
-          this.tweens.add({
-            targets: [titleText, subtitleText],
-            alpha: 0,
-            duration: 800,
-            ease: "Power2",
-            onComplete: () => {
-              titleText.destroy();
-              subtitleText.destroy();
-            },
-          });
-        });
-      },
-    });
-  }
-
   createDialogueUI() {
-    // Screen positions are set in layoutUI()
-    this.dialogueBoxGraphics = this.add.graphics();
-    this.dialogueBoxGraphics.setScrollFactor(0);
-    this.dialogueBoxGraphics.setDepth(2000);
-    this.dialogueBoxGraphics.setVisible(false);
-
-    this.dialogueSpeakerUI = this.add.text(0, 0, "", {
-      fontFamily: '"Press Start 2P", monospace',
-      fontSize: "11px",
-      color: "#f0e0a0",
-    });
-    this.dialogueSpeakerUI.setScrollFactor(0);
-    this.dialogueSpeakerUI.setDepth(2001);
-    this.dialogueSpeakerUI.setVisible(false);
-
-    this.dialogueTextUI = this.add.text(0, 0, "", {
-      fontFamily: '"Press Start 2P", monospace',
-      fontSize: "9px",
-      color: "#e8dfc4",
-      lineSpacing: 4,
-    });
-    this.dialogueTextUI.setScrollFactor(0);
-    this.dialogueTextUI.setDepth(2001);
-    this.dialogueTextUI.setVisible(false);
-
-    this.dialogueIndicatorUI = this.add.text(0, 0, "ENTER  Continue        SPACE  Skip", {
-      fontFamily: '"Press Start 2P", monospace',
-      fontSize: "8px",
-      color: "#00e5ff",
-    });
-    this.dialogueIndicatorUI.setOrigin(1, 0);
-    this.dialogueIndicatorUI.setScrollFactor(0);
-    this.dialogueIndicatorUI.setDepth(2001);
-    this.dialogueIndicatorUI.setVisible(false);
-
-    this.promptTextUI = this.add.text(0, 0, "[E] Inspect the strange barrier", {
-      fontFamily: '"Press Start 2P", monospace',
-      fontSize: "10px",
-      color: "#00e5ff",
-      backgroundColor: "#0d0f17dd",
-      padding: { x: 14, y: 8 },
-    });
-    this.promptTextUI.setOrigin(0.5, 0.5);
-    this.promptTextUI.setScrollFactor(0);
-    this.promptTextUI.setDepth(3000);
-    this.promptTextUI.setVisible(false);
+    super.createDialogueUI();
 
     // ── 1. Stone Platform HUD Panel: Required Frequency ──────────────────────
     this.objectiveCardUI = this.add.text(437, 270, "", {
@@ -772,34 +390,6 @@ export default class PlainsOfOriginsScene extends Phaser.Scene {
 
   // Camera zoom also scales fixed UI around the screen centre, so UI must stay
   // inside the visible area (screen size / zoom), not the raw screen size.
-  layoutUI() {
-    const { width, height } = this.scale;
-    const zoom    = this.cameras.main.zoom || 1;
-    const visW    = width / zoom;
-    const visH    = height / zoom;
-    const centerX = width / 2;
-    const bottom  = height / 2 + visH / 2;
-
-    const boxW = Math.min(640, visW - 40);
-    const boxH = 125;
-    const boxX = centerX - boxW / 2;
-    const boxY = bottom - boxH - 20;
-
-    this.dialogueBoxGraphics.clear();
-    this.dialogueBoxGraphics.fillStyle(0x0d0f17, 0.92);
-    this.dialogueBoxGraphics.fillRoundedRect(boxX, boxY, boxW, boxH, 8);
-    this.dialogueBoxGraphics.lineStyle(2, 0x00e5ff, 0.7);
-    this.dialogueBoxGraphics.strokeRoundedRect(boxX, boxY, boxW, boxH, 8);
-
-    this.dialogueSpeakerUI.setPosition(boxX + 16, boxY + 10);
-    this.dialogueTextUI.setPosition(boxX + 16, boxY + 32);
-    this.dialogueTextUI.setWordWrapWidth(boxW - 32);
-    this.dialogueIndicatorUI.setPosition(boxX + boxW - 16, boxY + boxH - 16);
-
-    this.promptTextUI.setPosition(centerX, bottom - 60);
-    this.quests.forEach((quest) => quest.layout());
-  }
-
   updateObjectiveCard() {
     if (!this.objectiveCardUI) return;
 
@@ -1035,16 +625,7 @@ export default class PlainsOfOriginsScene extends Phaser.Scene {
     });
 
     // Play dialogue acknowledging physical success, then open Code Trial terminal
-    this.startDialogue(PHYSICAL_SUCCESS_DIALOGUE, () => this.openCodeTerminal());
-  }
-
-  openCodeTerminal(challengeId = "two-pointers") {
-    this.isCodeTrialOpen = true;
-    gameEvents.emit("open-code-trial", { challengeId });
-  }
-
-  closeCodeTerminal() {
-    gameEvents.emit("close-code-trial");
+    this.startDialogue(PHYSICAL_SUCCESS_DIALOGUE, () => this.openCodeTerminal("two-pointers"));
   }
 
   handleCodeTrialSuccess() {
@@ -1108,213 +689,52 @@ export default class PlainsOfOriginsScene extends Phaser.Scene {
   }
 
   // ─── Dialogue System ───────────────────────────────────────────────────────
-  startDialogue(entries, onComplete = null) {
-    if (!entries || entries.length === 0) return;
-
-    this.isDialogueActive     = true;
-    this.currentDialogue      = entries;
-    this.currentDialogueIdx   = 0;
-    this.onDialogueEnd        = onComplete;
-
-    this.promptTextUI.setVisible(false);
-    this.dialogueBoxGraphics.setVisible(true);
-    this.dialogueSpeakerUI.setVisible(true);
-    this.dialogueTextUI.setVisible(true);
-    this.dialogueIndicatorUI.setVisible(true);
-
-    this.displayDialogueEntry();
-  }
-
-  displayDialogueEntry() {
-    const entry = this.currentDialogue[this.currentDialogueIdx];
-    if (!entry) return;
-    audio.sfx("talk");
-
-    if (this.typewriterTimer) {
-      this.typewriterTimer.remove();
-      this.typewriterTimer = null;
-    }
-
-    const speakerName = entry.speaker.toUpperCase();
-    this.dialogueSpeakerUI.setText(speakerName);
-
-    if (speakerName === "GRANDMASTER") {
-      this.dialogueSpeakerUI.setColor("#f0e0a0");
-    } else {
-      this.dialogueSpeakerUI.setColor("#00e5ff");
-    }
-
-    this.typewriterFullText = entry.text;
-    this.isTypewriterDone   = false;
-    this.dialogueTextUI.setText("");
-
-    let charIdx = 0;
-    this.typewriterTimer = this.time.addEvent({
-      delay: TYPEWRITER_SPEED,
-      repeat: this.typewriterFullText.length - 1,
-      callback: () => {
-        charIdx++;
-        this.dialogueTextUI.setText(this.typewriterFullText.substring(0, charIdx));
-        if (charIdx >= this.typewriterFullText.length) {
-          this.isTypewriterDone = true;
-          this.typewriterTimer  = null;
-        }
-      },
-    });
-  }
-
-  advanceDialogue() {
-    if (!this.isDialogueActive) return;
-
-    if (!this.isTypewriterDone) {
-      if (this.typewriterTimer) {
-        this.typewriterTimer.remove();
-        this.typewriterTimer = null;
-      }
-      this.dialogueTextUI.setText(this.typewriterFullText);
-      this.isTypewriterDone = true;
-      return;
-    }
-
-    this.currentDialogueIdx++;
-    if (this.currentDialogueIdx < this.currentDialogue.length) {
-      this.displayDialogueEntry();
-    } else {
-      this.closeDialogue();
-    }
-  }
-
-  skipDialogue() {
-    if (!this.isDialogueActive && !this.isEncounterActive) return;
-
-    if (this.typewriterTimer) {
-      this.typewriterTimer.remove();
-      this.typewriterTimer = null;
-    }
-
-    this.tweens.killTweensOf(this.cameras.main);
-    // During a puzzle the camera stays on it
-    if (this.player && !this.quest1PuzzleActive && !this.quests.some((quest) => quest.isActive)) {
-      this.cameras.main.startFollow(this.player, true, 0.12, 0.12);
-    }
-
-    // Advance ONLY the flag for whichever dialogue is currently playing
-    const dtype = this.activeDialogueType;
-    this.activeDialogueType = null;
-
-    if (dtype === 'barrier') {
-      // Skipped barrier dialogue — mark barrier done only
-      this.hasInspectedBarrier = true;
-    } else if (dtype === 'ruin') {
-      // Skipped ruin discovery dialogue — mark discovered, NOT puzzle active
-      if (this.quest1State) this.quest1State.discovered = true;
-      this.quest1PuzzleActive = false; // Player must still press [E] Begin Trial
-    }
-    // For any other dialogue (intro, etc.) skip does nothing to quest flags
-
-    this.isEncounterActive = false;
-    this.closeDialogue();
-    this.updateRuneLabels();
-    this.triggerAutosave();
-  }
-
-  closeDialogue() {
-    if (this.typewriterTimer) {
-      this.typewriterTimer.remove();
-      this.typewriterTimer = null;
-    }
-
-    this.isDialogueActive     = false;
-    this.currentDialogue      = [];
-    this.currentDialogueIdx   = 0;
-
-    this.dialogueBoxGraphics.setVisible(false);
-    this.dialogueSpeakerUI.setVisible(false);
-    this.dialogueTextUI.setVisible(false);
-    this.dialogueIndicatorUI.setVisible(false);
-
-    if (typeof this.onDialogueEnd === "function") {
-      const callback = this.onDialogueEnd;
-      this.onDialogueEnd = null;
-      callback();
-    }
-  }
-
-  triggerAutosave() {
-    // Save the sprite position, since that's what create() restores. The physics
-    // body sits at the feet, so saving its centre would shift the player each load.
-    const pX = this.player ? this.player.x : null;
-    const pY = this.player ? this.player.y : null;
-
-    gameEvents.emit("autosave", {
-      progression: {
-        hasTriggeredSealedGate:       true,
-        hasCompletedGrandmasterIntro: true,
-        hasCompletedBriefing:         true,
-        binaryPhysicalTrialCompleted: true,
-        binaryCodeTrialCompleted:     true,
-        grandmasterPostTrialDone:     true,
-        gateUnlocked:                 true,
-        plainsDiscovered:             true,
-        hasSeenPlainsIntro:           !!this.hasSeenPlainsIntro,
-        hasInspectedBarrier:          !!this.hasInspectedBarrier,
-        quest1Discovered:             !!this.quest1State?.discovered,
-        quest1PhysicalSolved:         !!this.physicalPuzzleSolved,
-        quest1Solved:                 !!this.quest1State?.solved,
-        twoPointersUnlocked:          !!this.quest1State?.solved,
-        quest1Data:                   this.quest1State || null,
-        ...Object.assign({}, ...this.quests.map((quest) => quest.getProgress())),
-      },
-      world: {
-        scene: "PlainsOfOriginsScene",
-        player: { x: pX, y: pY },
-      },
-    });
-  }
-
   /** Returns true while a quest's puzzle holds the hero still. */
-  updateQuests(feetX, feetY) {
-    audio.playMusic(this.quests.map((quest) => quest.musicAt(feetX, feetY)).find(Boolean) ?? "plains");
-
-    for (const quest of this.quests) {
-      if (!quest.isOpen) quest.open();
-      if (quest.update(feetX, feetY)) return true;
-      if (!quest.isSolved) return false;
-    }
-    return false;
+  isPuzzleOpen() {
+    return this.quest1PuzzleActive || super.isPuzzleOpen();
   }
 
-  stopPlayer() {
-    const { player } = this;
-    if (player.body) player.body.setVelocity(0, 0);
-    if (this.currentAnim) {
-      player.anims.stop();
-      player.setTexture(this.idleTexture[this.lastFacing]);
-      this.currentAnim = null;
+  /** Advances ONLY the flag for whichever dialogue was playing. */
+  onDialogueSkipped(type) {
+    if (type === "barrier") {
+      this.hasInspectedBarrier = true;
+    } else if (type === "ruin") {
+      // Marked discovered, but the player must still press [E] Begin Trial
+      if (this.quest1State) this.quest1State.discovered = true;
+      this.quest1PuzzleActive = false;
     }
+    this.updateRuneLabels();
+  }
+
+  handleTrialPassed(challengeId) {
+    if (challengeId === "two-pointers" && !this.quest1State?.solved) this.handleCodeTrialSuccess();
+    else super.handleTrialPassed(challengeId);
+  }
+
+  getProgress() {
+    return {
+      hasTriggeredSealedGate:       true,
+      hasCompletedGrandmasterIntro: true,
+      hasCompletedBriefing:         true,
+      binaryPhysicalTrialCompleted: true,
+      binaryCodeTrialCompleted:     true,
+      grandmasterPostTrialDone:     true,
+      gateUnlocked:                 true,
+      plainsDiscovered:             true,
+      hasSeenPlainsIntro:           !!this.hasSeenPlainsIntro,
+      hasInspectedBarrier:          !!this.hasInspectedBarrier,
+      quest1Discovered:             !!this.quest1State?.discovered,
+      quest1PhysicalSolved:         !!this.physicalPuzzleSolved,
+      quest1Solved:                 !!this.quest1State?.solved,
+      twoPointersUnlocked:          !!this.quest1State?.solved,
+      quest1Data:                   this.quest1State || null,
+      ...super.getProgress(),
+    };
   }
 
   update() {
-    // Dialogue Controls
-    if (this.isDialogueActive || this.isEncounterActive) {
-      if (Phaser.Input.Keyboard.JustDown(this.enterKey)) {
-        this.advanceDialogue();
-        return;
-      }
-      if (Phaser.Input.Keyboard.JustDown(this.spaceKey)) {
-        this.skipDialogue();
-        return;
-      }
-    }
-
+    if (!this.player || this.updateDialogue()) return;
     const { player, cursors, wasd } = this;
-    if (!player) return;
-
-    // Freeze player movement during dialogue and while coding
-    if (this.isEncounterActive || this.isDialogueActive || this.isCodeTrialOpen) {
-      this.stopPlayer();
-      return;
-    }
 
     // ── Interactive Proximity Check for Barrier / Quest 1 Discovery ────────────
     const pFeetX = player.body ? player.body.center.x : player.x;
@@ -1378,7 +798,7 @@ export default class PlainsOfOriginsScene extends Phaser.Scene {
           }
           if (Phaser.Input.Keyboard.JustDown(this.eKey)) {
             if (this.promptTextUI) this.promptTextUI.setVisible(false);
-            this.openCodeTerminal();
+            this.openCodeTerminal("two-pointers");
             return;
           }
         } else {
@@ -1429,55 +849,6 @@ export default class PlainsOfOriginsScene extends Phaser.Scene {
       return;
     }
 
-    // Dynamic depth sorting based on feet position
-    if (player.body) {
-      player.setDepth(player.body.center.y);
-    } else {
-      player.setDepth(player.y);
-    }
-
-    // Movement controls
-    const movingUp    = cursors.up.isDown    || wasd.up.isDown;
-    const movingDown  = cursors.down.isDown  || wasd.down.isDown;
-    const movingLeft  = cursors.left.isDown  || wasd.left.isDown;
-    const movingRight = cursors.right.isDown || wasd.right.isDown;
-
-    let vx = 0;
-    let vy = 0;
-    if (movingLeft)  vx -= 1;
-    if (movingRight) vx += 1;
-    if (movingUp)    vy -= 1;
-    if (movingDown)  vy += 1;
-
-    const isMoving = vx !== 0 || vy !== 0;
-
-    if (vx !== 0 && vy !== 0) {
-      const INV_SQRT2 = 0.7071067811865476;
-      vx *= INV_SQRT2;
-      vy *= INV_SQRT2;
-    }
-
-    player.body.setVelocity(vx * MOVE_SPEED, vy * MOVE_SPEED);
-
-    if (isMoving) {
-      if (vy < 0)      this.lastFacing = "up";
-      else if (vy > 0) this.lastFacing = "down";
-      else if (vx < 0) this.lastFacing = "left";
-      else             this.lastFacing = "right";
-    } else {
-      player.body.setVelocity(0, 0);
-    }
-
-    const targetAnim = isMoving ? ANIM_KEYS[this.lastFacing] : null;
-
-    if (targetAnim !== this.currentAnim) {
-      if (targetAnim) {
-        player.anims.play(targetAnim);
-      } else {
-        player.anims.stop();
-        player.setTexture(this.idleTexture[this.lastFacing]);
-      }
-      this.currentAnim = targetAnim;
-    }
+    this.moveHero();
   }
 }

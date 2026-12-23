@@ -156,7 +156,7 @@ function GameScreen({
       const game = gameInstanceRef.current;
       if (!game) return;
       const runningScenes = game.scene.scenes.filter((s) => s.sys.isActive());
-      if (runningScenes.length === 0 || runningScenes.some((s) => s.isTransitioningToPlains)) {
+      if (runningScenes.length === 0 || runningScenes.some((s) => s.isTransitioningToPlains || s.isTransitioning)) {
         return;
       }
 

@@ -10,6 +10,8 @@ import answerSearchMeta from "./answer-search/challenge.json";
 import answerSearchTests from "./answer-search/tests/tests.json";
 import kadaneMeta from "./kadane/challenge.json";
 import kadaneTests from "./kadane/tests/tests.json";
+import linkedListMeta from "./linked-list/challenge.json";
+import linkedListTests from "./linked-list/tests/tests.json";
 
 const CHALLENGE_REGISTRY = {
   "binary-search": {
@@ -60,6 +62,16 @@ const CHALLENGE_REGISTRY = {
       java: `static int weakestStrength(int[] stones, int shots) {\n    // Write your Binary Search on Answer solution here\n    \n}`,
       python: `def weakestStrength(stones, shots):\n    # Write your Binary Search on Answer solution here\n    pass`,
       javascript: `function weakestStrength(stones, shots) {\n    // Write your Binary Search on Answer solution here\n    \n}`,
+    },
+  },
+  "linked-list": {
+    meta: linkedListMeta,
+    tests: linkedListTests,
+    starters: {
+      cpp: `// struct ListNode { int val; ListNode* next; };\n\nListNode* reverseChain(ListNode* head) {\n    // Write your Linked List solution here\n    \n}`,
+      java: `// class ListNode { int val; ListNode next; }\n\nstatic ListNode reverseChain(ListNode head) {\n    // Write your Linked List solution here\n    \n}`,
+      python: `# class ListNode:\n#     val, next\n\ndef reverseChain(head):\n    # Write your Linked List solution here\n    pass`,
+      javascript: `// class ListNode { val; next; }\n\nfunction reverseChain(head) {\n    // Write your Linked List solution here\n    \n}`,
     },
   },
   "kadane": {

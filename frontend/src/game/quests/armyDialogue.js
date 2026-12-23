@@ -119,10 +119,10 @@ export const FAREWELL = [
   gm("It repeats things."),
 ];
 
-export const ROAD_CLOSED = [
-  hero("Can we go to the Temple now?"),
-  gm("The door is still remembering how to be a door."),
-  hero("How long does that take?"),
+export const ROAD_OPEN = [
+  hero("So the Temple's just up this road?"),
+  gm("Yes. You go first."),
+  hero("And you'll already be there when I arrive."),
   gm("It repeats things."),
   hero("I hate it already."),
 ];

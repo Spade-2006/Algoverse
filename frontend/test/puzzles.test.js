@@ -12,6 +12,9 @@ import {
 import {
   createWall, assignShots, countShots, knownRange, testStrength, submitCount, fire,
 } from "../src/game/puzzles/siegeWall.js";
+import {
+  HALL_COUNT, createChain, follow, move, speak, explainMistake as explainWhisper,
+} from "../src/game/puzzles/whisperChain.js";
 import { RANK_COUNT, createRank, strongestLines, chooseLine, marchOn, explainMistake } from "../src/game/puzzles/fallenArmy.js";
 
 const isSorted = (marks) => {
@@ -331,4 +334,58 @@ test("army: a lost rank always has a reason, and each kind is named", () => {
   assert.equal(kind((line, soldier) => line > 0 && soldier > 0, isBest), "dropped");
   assert.equal(kind(isHelpful, () => true), "lowered");
   assert.equal(kind(isHelpful, () => false), "missed");
+});
+
+const ROUTINE = ["right", "turn", "left", "step"];
+const permutations = (list) =>
+  list.length < 2 ? [list] : list.flatMap((item, i) => permutations(list.toSpliced(i, 1)).map((rest) => [item, ...rest]));
+const turnAll = (chain, routine) => {
+  for (let i = 0; i < chain.words.length; i++) chain = routine.reduce(move, chain);
+  return speak(chain);
+};
+
+test("whispers: hold, turn, follow, step reverses both halls within the candle", () => {
+  for (let hall = 0; hall < HALL_COUNT; hall++) {
+    const chain = turnAll(createChain(hall), ROUTINE);
+    assert.equal(chain.phase, "spoken");
+    assert.equal(chain.here, null);
+    const { path } = follow(chain.next, chain.left);
+    assert.deepEqual(path.map((i) => chain.words[i]), [...chain.words].reverse());
+  }
+});
+
+test("whispers: of the 24 orders, only one works, and every other has a reason", () => {
+  const working = [];
+  for (const routine of permutations(ROUTINE)) {
+    const chain = turnAll(createChain(0), routine);
+    if (chain.phase === "spoken") working.push(routine.join());
+    else assert.ok(!/undefined|NaN|null/.test(explainWhisper(chain)), routine.join());
+  }
+  assert.deepEqual(working, [ROUTINE.join()]);
+});
+
+test("whispers: pressing at random does not work", () => {
+  for (let run = 0; run < 2000; run++) {
+    let chain = createChain(run % HALL_COUNT);
+    for (let i = 0; i < 60 && chain.phase === "turning"; i++) chain = move(chain, ROUTINE[Math.floor(Math.random() * 4)]);
+    assert.notEqual(speak(chain).phase, "spoken");
+  }
+});
+
+test("whispers: each kind of slip is what would happen in code", () => {
+  const after = (...moves) => moves.reduce(move, createChain(0));
+  assert.deepEqual(after("turn").slip, { kind: "turn", statue: 0, lost: [1, 2, 3, 4] });
+  assert.equal(after("right", "turn", "right").slip.kind, "right");
+  assert.equal(after("right", "turn", "step").slip.kind, "step");
+  assert.equal(after("right", "left", "turn").slip.kind, "loop");
+  assert.equal(speak(after("right", "turn", "left", "step")).slip.kind, "early");
+});
+
+test("whispers: a move that changes nothing is free, and one too many puts out the candle", () => {
+  const dark = createChain(1);
+  assert.equal(move(dark, "step").phase, "lost"); // no one is in the right hand yet
+  const held = move(dark, "right");
+  assert.equal(move(held, "right"), held);
+  const spent = { ...held, stepsLeft: 0 };
+  assert.equal(move(spent, "left").slip.kind, "dark");
 });

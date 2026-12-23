@@ -7,10 +7,11 @@ import { isCorrectAnswer } from "../../frontend/src/challenges/verify.js";
 import { SLIDING_WINDOW_SOLUTIONS } from "../../frontend/src/challenges/sliding-window/solutions.js";
 import { PREFIX_SUM_SOLUTIONS } from "../../frontend/src/challenges/prefix-sum/solutions.js";
 import { ANSWER_SEARCH_SOLUTIONS } from "../../frontend/src/challenges/answer-search/solutions.js";
+import { LINKED_LIST_SOLUTIONS } from "../../frontend/src/challenges/linked-list/solutions.js";
 import { KADANE_SOLUTIONS } from "../../frontend/src/challenges/kadane/solutions.js";
 
 const readJson = (path) => JSON.parse(fs.readFileSync(new URL(path, import.meta.url), "utf8"));
-const IDS = ["binary-search", "two-pointers", "sliding-window", "prefix-sum", "answer-search", "kadane"];
+const IDS = ["binary-search", "two-pointers", "sliding-window", "prefix-sum", "answer-search", "kadane", "linked-list"];
 
 test("every stored expected answer satisfies the verifier", () => {
   for (const id of IDS) {
@@ -131,4 +132,25 @@ test("a challenge without a second value calls the function with the array alone
     const out = buildHarness(lang, "", [{ input: { strengths: [1, -2] } }], "kadane", "tag");
     assert.ok(out.includes("strongestLine(arr)") && !out.includes("target"), lang);
   }
+});
+
+test("linked list: the reference passes every test, and walking to the end each time is too slow", () => {
+  assertOnlyFastPasses("linked-list", LINKED_LIST_SOLUTIONS.javascript, `function reverseChain(head) {
+    let turned = null, tail = null;
+    while (head) {
+      let before = null, last = head;
+      while (last.next) { before = last; last = last.next; }
+      if (before) before.next = null; else head = null;
+      if (tail) tail.next = last; else turned = last;
+      tail = last;
+    }
+    return turned;
+  }`);
+});
+
+test("linked list: a chain that circles is wrong, not endless", () => {
+  const circle = "function reverseChain(head) { if (head) head.next = head; return head; }";
+  const program = buildHarness("javascript", circle, [{ input: { values: [1, 2] } }], "linked-list", "tag");
+  const { stdout } = spawnSync(process.execPath, ["-"], { input: program, encoding: "utf8", timeout: 5000 });
+  assert.ok(stdout.includes("[1,1,1]"));
 });

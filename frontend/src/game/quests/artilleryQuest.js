@@ -5,7 +5,7 @@ import {
   createField, currentStrike, carve, walk, look, answerStrike, explainMistake,
 } from "../puzzles/artilleryField";
 import { addProp } from "./props";
-import { PlainsQuest, ensurePuff, ensureTexture } from "./plainsQuest";
+import { RegionQuest, ensurePuff, ensureTexture } from "./regionQuest";
 import * as lines from "./artilleryDialogue";
 
 const REGION = { left: 1440, right: 2464, top: 1344, bottom: 1920 };
@@ -22,7 +22,7 @@ const Keys = Phaser.Input.Keyboard;
  * Plains of Origins, Quest 3: a field under fire from engines behind the hills.
  * Rules live in puzzles/artilleryField.js; this draws them and reads the keys.
  */
-export class ArtilleryQuest extends PlainsQuest {
+export class ArtilleryQuest extends RegionQuest {
   constructor(scene, map, saved) {
     super(scene, 0xd08a3c);
     this.challengeId = "prefix-sum";

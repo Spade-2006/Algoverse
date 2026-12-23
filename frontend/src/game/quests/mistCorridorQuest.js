@@ -5,7 +5,7 @@ import {
   createCrossing, submitTotal, plantLantern, slideWard, cross, isLastStretch, stretchTotal, explainMistake,
 } from "../puzzles/mistCorridor";
 import { addProp } from "./props";
-import { PlainsQuest } from "./plainsQuest";
+import { RegionQuest } from "./regionQuest";
 import * as lines from "./mistDialogue";
 
 const REGION = { x: 0, y: 976, width: 1376, height: 944 };
@@ -20,7 +20,7 @@ const Keys = Phaser.Input.Keyboard;
  * crosses at its calmest three. Rules live in puzzles/mistCorridor.js; this
  * draws them and reads the keys. The scene owns the hero, dialogue and saving.
  */
-export class MistCorridorQuest extends PlainsQuest {
+export class MistCorridorQuest extends RegionQuest {
   constructor(scene, map, saved) {
     super(scene, 0xb83248);
     this.challengeId = "sliding-window";

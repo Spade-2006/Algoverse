@@ -5,7 +5,7 @@ import {
   testStrength, submitCount, fire, explainMistake,
 } from "../puzzles/siegeWall";
 import { addProp } from "./props";
-import { PlainsQuest } from "./plainsQuest";
+import { RegionQuest } from "./regionQuest";
 import * as lines from "./siegeDialogue";
 
 const REGION = { left: 1984, right: 2880, top: 330, bottom: 1280 };
@@ -24,7 +24,7 @@ const Keys = Phaser.Input.Keyboard;
  * opens it. Rules live in puzzles/siegeWall.js; this draws them and reads the
  * keys.
  */
-export class SiegeQuest extends PlainsQuest {
+export class SiegeQuest extends RegionQuest {
   constructor(scene, map, saved) {
     super(scene, 0x8a93a8);
     this.challengeId = "answer-search";

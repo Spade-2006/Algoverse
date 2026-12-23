@@ -50,6 +50,8 @@ export const PROPS = {
   "cooking-pot":   { ...DECOR, rect: [1174, 480, 140, 144], solid: true },
   "bench":         { ...DECOR, rect: [676, 670, 134, 82], solid: true },
   "flower-box":    { ...DECOR, rect: [844, 658, 128, 96], solid: true },
+  "pot":           { ...DECOR, rect: [1310, 668, 80, 88], solid: true },
+  "plant":         { ...DECOR, rect: [1414, 672, 68, 84], solid: true },
   "slab":          { sheet: "ts-rocks", scale: 0.46, rect: [46, 748, 202, 204] },
 };
 

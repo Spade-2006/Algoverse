@@ -41,6 +41,11 @@ const PROGRESSION_FLAGS = [
   "quest5PhysicalSolved",
   "quest5Solved",
   "kadaneUnlocked",
+  "templeDiscovered",
+  "quest6Discovered",
+  "quest6PhysicalSolved",
+  "quest6Solved",
+  "linkedListUnlocked",
 ];
 
 export const DEFAULT_SETTINGS = {
@@ -74,6 +79,7 @@ export const SaveManager = {
           quest3Data: merged.quest3Data || null,
           quest4Data: merged.quest4Data || null,
           quest5Data: merged.quest5Data || null,
+          quest6Data: merged.quest6Data || null,
         },
 
         world: {

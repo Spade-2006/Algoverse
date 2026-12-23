@@ -1,3 +1,4 @@
+import { LIST_NODE_JS } from "../challenges/linked-list/listNode";
 import { generateStrikes, generateValues, isCorrectAnswer } from "../challenges/verify";
 
 /**
@@ -54,6 +55,11 @@ const INPUT_GENERATORS = {
     const stones = Array.from({ length: randomInt(1, 15) }, () => randomInt(1, 40));
     return { stones, shots: randomInt(1, stones.length) };
   },
+  "linked-list": (i) => {
+    // One long chain that walking to the end again each time can't finish in time
+    if (i === 0) return { values: generateValues(300_000) };
+    return { values: Array.from({ length: randomInt(0, 20) }, () => randomInt(-50, 50)) };
+  },
   "kadane": (i) => {
     // One long rank that trying every line can't finish in time
     if (i === 0) return { strengths: generateValues(300_000, 48) };
@@ -63,8 +69,19 @@ const INPUT_GENERATORS = {
   },
 };
 
-function runInWorker(sourceCode, functionName, inputs) {
+/** For inputs that are not plain values: code to put first, and how to call. */
+const ADAPTERS = {
+  "linked-list": {
+    prelude: LIST_NODE_JS,
+    call: "_toValues(call(_toChain(input.values)), input.values.length)",
+  },
+};
+const PLAIN = { prelude: "", call: "call(...Object.values(input))" };
+
+function runInWorker({ id, functionName }, sourceCode, inputs) {
+  const adapter = ADAPTERS[id] ?? PLAIN;
   const program = `
+${adapter.prelude}
 ${sourceCode}
 ;(() => {
   const inputs = ${JSON.stringify(inputs)};
@@ -73,7 +90,7 @@ ${sourceCode}
     : (...args) => new Solution().${functionName}(...args);
   const results = inputs.map((input) => {
     try {
-      return { value: JSON.stringify(call(...Object.values(input))) };
+      return { value: JSON.stringify(${adapter.call}) };
     } catch (err) {
       return { error: String(err && err.message || err) };
     }
@@ -106,7 +123,7 @@ export async function runJsFallback(challenge, sourceCode) {
   const randomInputs = Array.from({ length: RANDOM_TEST_COUNT }, (_, i) => generate(i));
   const inputs = [...challenge.visibleTests.map((t) => t.input), ...randomInputs];
 
-  const outcome = await runInWorker(sourceCode, challenge.functionName, inputs);
+  const outcome = await runInWorker(challenge, sourceCode, inputs);
 
   if (outcome.timedOut) {
     return {

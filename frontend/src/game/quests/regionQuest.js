@@ -1,6 +1,5 @@
 import Phaser from "phaser";
 import { audio } from "../audio/audioManager";
-import { PROPS, addProp } from "./props";
 
 const FONT = '"Press Start 2P", monospace';
 // The pixel font's 8 looks like &, and its 2 like 8, so numbers use another one
@@ -28,7 +27,7 @@ export function ensurePuff(scene, name, inner, outer) {
 }
 
 /**
- * What every quest on the Plains shares: solid scenery, the panel at the top of
+ * What every quest from the Crimson Mist Corridor on shares: solid scenery, the panel at the top of
  * the screen, the camera while a puzzle is open, walking the hero, and typing
  * numbers.
  *
@@ -36,7 +35,7 @@ export function ensurePuff(scene, name, inner, outer) {
  * reports its own save flags from `getProgress()`. The scene calls `open()` once
  * the quest before it is solved.
  */
-export class PlainsQuest {
+export class RegionQuest {
   constructor(scene, panelColor) {
     this.scene = scene;
     this.panelColor = panelColor;
@@ -51,16 +50,11 @@ export class PlainsQuest {
 
   // ─── World ───────────────────────────────────────────────────────────────
   addBlock(x, y, width, height, onTouch) {
-    const block = this.scene.add.zone(x, y, width, height);
-    this.scene.physics.add.existing(block, true);
-    this.scene.physics.add.collider(this.scene.player, block, onTouch);
-    return block;
+    return this.scene.addBlock(x, y, width, height, onTouch);
   }
 
   addScenery(type, x, y) {
-    const image = addProp(this.scene, type, x, y);
-    if (PROPS[type].solid) this.addBlock(x, y - 14, image.displayWidth * 0.45, 16);
-    return image;
+    return this.scene.addScenery(type, x, y);
   }
 
   addGrandmaster({ x, y }) {
@@ -118,11 +112,7 @@ export class PlainsQuest {
 
   /** Shows a prompt, and runs the action when [E] is pressed. */
   offer(prompt, action) {
-    this.scene.promptTextUI.setText(prompt).setVisible(true);
-    if (Phaser.Input.Keyboard.JustDown(this.scene.eKey)) {
-      this.scene.promptTextUI.setVisible(false);
-      action();
-    }
+    this.scene.offer(prompt, action);
   }
 
   // ─── Panel ───────────────────────────────────────────────────────────────

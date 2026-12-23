@@ -1,6 +1,9 @@
 import Phaser from "phaser";
 import DungeonScene from "../scenes/DungeonScene";
 import PlainsOfOriginsScene from "../scenes/PlainsOfOriginsScene";
+import TempleOfEchoesScene from "../scenes/TempleOfEchoesScene";
+
+const SCENES = { DungeonScene, PlainsOfOriginsScene, TempleOfEchoesScene };
 
 export const createGameConfig = (parentElement, initialSaveData = null) => ({
   type: Phaser.AUTO,
@@ -27,12 +30,10 @@ export const createGameConfig = (parentElement, initialSaveData = null) => ({
   scene: [],
   callbacks: {
     postBoot: (game) => {
-      game.scene.add("DungeonScene", DungeonScene);
-      game.scene.add("PlainsOfOriginsScene", PlainsOfOriginsScene);
+      Object.entries(SCENES).forEach(([key, scene]) => game.scene.add(key, scene));
 
-      const startKey = initialSaveData?.world?.scene === "PlainsOfOriginsScene"
-        ? "PlainsOfOriginsScene"
-        : "DungeonScene";
+      const savedKey = initialSaveData?.world?.scene;
+      const startKey = Object.hasOwn(SCENES, savedKey ?? "") ? savedKey : "DungeonScene";
       game.scene.start(startKey, initialSaveData ? { initialSaveData } : {});
     },
   },

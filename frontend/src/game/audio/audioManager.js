@@ -44,6 +44,16 @@ const TRACKS = {
     chords: [[38, 50, 57, 65], [34, 46, 53, 62], [41, 48, 57, 60], [36, 48, 55, 64]],
     melody: [62, 65, 67, 69, 72],
   },
+  temple: {
+    chordSeconds: 8, wave: "sine", pluckChance: 0.3,
+    chords: [[40, 52, 59, 66], [38, 50, 57, 64], [43, 55, 62, 66], [36, 48, 55, 64]],
+    melody: [64, 66, 71, 74, 76],
+  },
+  whispers: {
+    chordSeconds: 6, wave: "sine", pluckChance: 0.45,
+    chords: [[40, 52, 55, 62], [41, 53, 57, 60], [38, 50, 57, 62], [40, 52, 59, 64]],
+    melody: [64, 65, 69, 71, 76],
+  },
 };
 
 // [midi note, start seconds, length seconds, wave]

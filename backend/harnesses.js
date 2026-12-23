@@ -1,3 +1,5 @@
+import { LIST_NODE_JS } from "../frontend/src/challenges/linked-list/listNode.js";
+
 /**
  * Constructs language-specific test harnesses around player function implementations.
  * Supports both free functions (e.g. `search(arr, target)`, `findResonancePair(frequencies, target)`)
@@ -48,6 +50,7 @@ export function buildHarness(language, playerCode, allTests, challengeId, tag) {
     const renamed = inputs.map(({ strengths, length, shift }) => ({ arr: strengths, length, shift }));
     return ARRAY_AND_NUMBER_HARNESSES[language](playerCode, renamed, tag, "strongestLine");
   }
+  if (challengeId === "linked-list") return LINKED_LIST_HARNESSES[language](playerCode, inputs, tag);
   if (challengeId === "prefix-sum") return PREFIX_SUM_HARNESSES[language](playerCode, inputs, tag);
   switch (language) {
     case "cpp":
@@ -558,6 +561,218 @@ function _runHarness() {
         ? strikeDamage(...input)
         : new Solution().strikeDamage(...input);
       if (!test.field) res = [res.length, res.reduce((sum, value) => (sum * 31 + value) % 1000003, 0)];
+      console.log(\`[ALGOVERSE_TEST_RESULT:${tag}:\${i}] \${JSON.stringify(res)}\`);
+    } catch (err) {
+      console.log(\`[ALGOVERSE_TEST_RESULT:${tag}:\${i}] EXCEPTION: \${err.message}\`);
+    }
+  });
+}
+
+_runHarness();
+`;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// LINKED LIST HARNESSES (reverseChain)
+// Tests give a list of values. The program strings them into a chain, and reads
+// the answer back into a list, stopping one past the end in case it circles. A
+// test with `length` builds its values like generateValues in
+// frontend/src/challenges/verify.js, and prints [count, checksum].
+// ─────────────────────────────────────────────────────────────────────────────
+
+const LINKED_LIST_HARNESSES = {
+  cpp: buildCppLinkedListHarness,
+  java: buildJavaLinkedListHarness,
+  python: buildPythonLinkedListHarness,
+  javascript: buildJsLinkedListHarness,
+};
+
+function buildCppLinkedListHarness(playerCode, tests, tag) {
+  const callee = hasSolutionClass(playerCode) ? "Solution().reverseChain" : "reverseChain";
+  const testCode = tests.map((t, i) => `    try {
+        std::vector<int> values = ${t.values ? `{ ${t.values.join(", ")} }` : `_makeValues(${t.length})`};
+        std::vector<int> res = _toValues(${callee}(_toChain(values)), values.size());
+        std::cout << "[ALGOVERSE_TEST_RESULT:${tag}:${i}] " << ${t.values ? "_toJson" : "_summarise"}(res) << "\\n";
+    } catch (...) {
+        std::cout << "[ALGOVERSE_TEST_RESULT:${tag}:${i}] EXCEPTION\\n";
+    }`).join("\n");
+
+  return `#include <iostream>
+#include <vector>
+#include <string>
+
+using namespace std;
+
+struct ListNode {
+    int val;
+    ListNode* next;
+    ListNode(int val = 0, ListNode* next = nullptr) : val(val), next(next) {}
+};
+
+// --- PLAYER CODE START ---
+${playerCode}
+// --- PLAYER CODE END ---
+
+std::vector<int> _makeValues(int n) {
+    std::vector<int> values(n);
+    for (int i = 0; i < n; ++i) values[i] = ((i % 1009) * (i % 1013)) % 97;
+    return values;
+}
+
+ListNode* _toChain(const std::vector<int>& values) {
+    ListNode* head = nullptr;
+    for (size_t i = values.size(); i-- > 0;) head = new ListNode(values[i], head);
+    return head;
+}
+
+std::vector<int> _toValues(ListNode* node, size_t count) {
+    std::vector<int> values;
+    for (; node != nullptr && values.size() <= count; node = node->next) values.push_back(node->val);
+    return values;
+}
+
+std::string _toJson(const std::vector<int>& v) {
+    std::string s = "[";
+    for (size_t i = 0; i < v.size(); ++i) s += (i ? ", " : "") + std::to_string(v[i]);
+    return s + "]";
+}
+
+std::string _summarise(const std::vector<int>& v) {
+    long long sum = 0;
+    for (int value : v) sum = (sum * 31 + value) % 1000003;
+    return "[" + std::to_string(v.size()) + ", " + std::to_string(sum) + "]";
+}
+
+int main() {
+${testCode}
+    return 0;
+}
+`;
+}
+
+function buildJavaLinkedListHarness(playerCode, tests, tag) {
+  const { imports, topLevel, member, receiver } = splitJavaCode(playerCode);
+  // StackOverflowError is not an Exception, so a deep recursion needs Throwable
+  const testCode = tests.map((t, i) => `        try {
+            int[] values = ${t.values ? `new int[]{ ${t.values.join(", ")} }` : `_makeValues(${t.length})`};
+            int[] res = _toValues(${receiver}.reverseChain(_toChain(values)), values.length);
+            System.out.println("[ALGOVERSE_TEST_RESULT:${tag}:${i}] " + ${t.values ? "Arrays.toString" : "_summarise"}(res));
+        } catch (Throwable e) {
+            System.out.println("[ALGOVERSE_TEST_RESULT:${tag}:${i}] EXCEPTION");
+        }`).join("\n");
+
+  return `import java.util.*;
+${imports}
+
+class ListNode {
+    int val;
+    ListNode next;
+    ListNode() {}
+    ListNode(int val) { this.val = val; }
+    ListNode(int val, ListNode next) { this.val = val; this.next = next; }
+}
+
+${topLevel}
+
+public class Main {
+    // --- PLAYER CODE START ---
+    ${member}
+    // --- PLAYER CODE END ---
+
+    static int[] _makeValues(int n) {
+        int[] values = new int[n];
+        for (int i = 0; i < n; i++) values[i] = ((i % 1009) * (i % 1013)) % 97;
+        return values;
+    }
+
+    static ListNode _toChain(int[] values) {
+        ListNode head = null;
+        for (int i = values.length - 1; i >= 0; i--) head = new ListNode(values[i], head);
+        return head;
+    }
+
+    static int[] _toValues(ListNode node, int count) {
+        int[] values = new int[count + 1];
+        int size = 0;
+        for (; node != null && size <= count; node = node.next) values[size++] = node.val;
+        return Arrays.copyOf(values, size);
+    }
+
+    static String _summarise(int[] v) {
+        long sum = 0;
+        for (int value : v) sum = (sum * 31 + value) % 1000003;
+        return "[" + v.length + ", " + sum + "]";
+    }
+
+    public static void main(String[] args) {
+${testCode}
+    }
+}
+`;
+}
+
+function buildPythonLinkedListHarness(playerCode, tests, tag) {
+  return `class ListNode:
+    def __init__(self, val=0, next=None):
+        self.val = val
+        self.next = next
+
+# --- PLAYER CODE START ---
+${playerCode}
+# --- PLAYER CODE END ---
+
+import json
+
+def _to_chain(values):
+    head = None
+    for value in reversed(values):
+        head = ListNode(value, head)
+    return head
+
+def _to_values(node, count):
+    values = []
+    while node is not None and len(values) <= count:
+        values.append(node.val)
+        node = node.next
+    return values
+
+def _summarise(values):
+    total = 0
+    for value in values:
+        total = (total * 31 + value) % 1000003
+    return [len(values), total]
+
+def _run_harness():
+    tests = json.loads('''${JSON.stringify(tests)}''')
+    for i, test in enumerate(tests):
+        try:
+            is_speed_test = "length" in test
+            values = [((i % 1009) * (i % 1013)) % 97 for i in range(test["length"])] if is_speed_test else test["values"]
+            turn = reverseChain if "reverseChain" in globals() else Solution().reverseChain
+            res = _to_values(turn(_to_chain(values)), len(values))
+            print(f"[ALGOVERSE_TEST_RESULT:${tag}:{i}] {json.dumps(_summarise(res) if is_speed_test else res)}")
+        except Exception as e:
+            print(f"[ALGOVERSE_TEST_RESULT:${tag}:{i}] EXCEPTION: {e}")
+
+if __name__ == "__main__":
+    _run_harness()
+`;
+}
+
+function buildJsLinkedListHarness(playerCode, tests, tag) {
+  return `${LIST_NODE_JS}
+// --- PLAYER CODE START ---
+${playerCode}
+// --- PLAYER CODE END ---
+
+function _runHarness() {
+  const tests = ${JSON.stringify(tests)};
+  tests.forEach((test, i) => {
+    try {
+      const values = test.values || Array.from({ length: test.length }, (_, i) => ((i % 1009) * (i % 1013)) % 97);
+      const turn = typeof reverseChain === "function" ? reverseChain : (head) => new Solution().reverseChain(head);
+      let res = _toValues(turn(_toChain(values)), values.length);
+      if (!test.values) res = [res.length, res.reduce((sum, value) => (sum * 31 + value) % 1000003, 0)];
       console.log(\`[ALGOVERSE_TEST_RESULT:${tag}:\${i}] \${JSON.stringify(res)}\`);
     } catch (err) {
       console.log(\`[ALGOVERSE_TEST_RESULT:${tag}:\${i}] EXCEPTION: \${err.message}\`);

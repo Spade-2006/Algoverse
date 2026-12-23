@@ -79,3 +79,12 @@ test("army progress survives a save from an earlier region", () => {
   assert.deepEqual(progression.quest5Data, { rank: 2, hasSeenEnding: false });
   SaveManager.deleteSave();
 });
+
+test("temple progress survives a save from an earlier region", () => {
+  SaveManager.saveGame({ templeDiscovered: true, quest6Discovered: true, quest6Data: { hall: 1 } });
+  SaveManager.saveGame({ gateUnlocked: true });
+  const { progression } = SaveManager.loadGame();
+  assert.equal(progression.templeDiscovered, true);
+  assert.deepEqual(progression.quest6Data, { hall: 1 });
+  SaveManager.deleteSave();
+});
