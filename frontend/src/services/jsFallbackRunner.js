@@ -1,5 +1,5 @@
 import { LIST_NODE_JS } from "../challenges/linked-list/listNode";
-import { generateStrikes, generateValues, isCorrectAnswer } from "../challenges/verify";
+import { generateStrikes, generateValues, isCorrectAnswer, nestWords } from "../challenges/verify";
 
 /**
  * Runs JavaScript submissions in the browser when the execution service is
@@ -60,6 +60,20 @@ const INPUT_GENERATORS = {
     if (i === 0) return { values: generateValues(300_000) };
     return { values: Array.from({ length: randomInt(0, 20) }, () => randomInt(-50, 50)) };
   },
+  "fast-slow": (i) => {
+    // One long path that looking back through every room can't finish in time
+    if (i === 0) return { values: generateValues(300_000), loopAt: 150_000 };
+    const values = Array.from({ length: randomInt(0, 20) }, () => randomInt(-9, 9));
+    return { values, loopAt: i % 3 === 0 ? -1 : randomInt(0, values.length) - 1 };
+  },
+  "stack": (i) => {
+    // One deep argument that crossing out pairs can't finish in time
+    if (i === 0) return { words: nestWords(300_000) };
+    // Settled ones, half of them with a single word changed
+    const words = [...nestWords(randomInt(1, 5)) + nestWords(randomInt(0, 4))];
+    if (i % 2 === 0) words[randomInt(0, words.length - 1)] = "()[]{}"[randomInt(0, 5)];
+    return { words: words.join("") };
+  },
   "kadane": (i) => {
     // One long rank that trying every line can't finish in time
     if (i === 0) return { strengths: generateValues(300_000, 48) };
@@ -75,6 +89,7 @@ const ADAPTERS = {
     prelude: LIST_NODE_JS,
     call: "_toValues(call(_toChain(input.values)), input.values.length)",
   },
+  "fast-slow": { prelude: LIST_NODE_JS, call: "_findCircle(call, input.values, input.loopAt)" },
 };
 const PLAIN = { prelude: "", call: "call(...Object.values(input))" };
 

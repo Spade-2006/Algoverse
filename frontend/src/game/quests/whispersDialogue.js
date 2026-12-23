@@ -97,13 +97,23 @@ export const TURNED = [
   gm("..."),
   gm("You already did. You told them they were relieved."),
   hero("Grandmaster..."),
-  gm("There is another hall. It is not ready. I can hear it going around in circles."),
+  gm("Look at the altar when you pass it. Something is filling up."),
+  gm("And the veil across the way has lifted. I can hear that hall from here. It is going around in circles."),
 ];
 
 export const AT_REST = [
   hero("Did you ever find the duck?"),
   gm("We do not speak of the duck."),
   echo("Quack."),
+];
+
+/** At the altar, by how many of its cups are full. */
+export const CUPS = [
+  [hero("Four cups, all empty."), gm("Do not wash them. They are not dirty, they are waiting.")],
+  [hero("One of the cups is full. Where did the water come from?"), gm("You remembered something.")],
+  [hero("Two full cups. If I drink one, do I forget it?"), gm("Nobody has been thirsty enough to find out.")],
+  [hero("Three. One to go."), gm("Do not tip the altar. It is thinking.")],
+  [hero("All four are full."), gm("...")],
 ];
 
 /** What each sealed hall says to anyone who listens at the door. */

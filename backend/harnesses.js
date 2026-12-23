@@ -50,7 +50,10 @@ export function buildHarness(language, playerCode, allTests, challengeId, tag) {
     const renamed = inputs.map(({ strengths, length, shift }) => ({ arr: strengths, length, shift }));
     return ARRAY_AND_NUMBER_HARNESSES[language](playerCode, renamed, tag, "strongestLine");
   }
-  if (challengeId === "linked-list") return LINKED_LIST_HARNESSES[language](playerCode, inputs, tag);
+  if (challengeId === "linked-list" || challengeId === "fast-slow") {
+    return LINKED_LIST_HARNESSES[language](playerCode, inputs, tag, challengeId === "fast-slow");
+  }
+  if (challengeId === "stack") return WORDS_HARNESSES[language](playerCode, inputs, tag);
   if (challengeId === "prefix-sum") return PREFIX_SUM_HARNESSES[language](playerCode, inputs, tag);
   switch (language) {
     case "cpp":
@@ -573,11 +576,13 @@ _runHarness();
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// LINKED LIST HARNESSES (reverseChain)
+// LINKED LIST HARNESSES (reverseChain, circleStart)
 // Tests give a list of values. The program strings them into a chain, and reads
 // the answer back into a list, stopping one past the end in case it circles. A
 // test with `length` builds its values like generateValues in
 // frontend/src/challenges/verify.js, and prints [count, checksum].
+// With `isCircle`, the last node leads back to position `loopAt`, and the answer
+// is a node, printed as its position (-1 for none).
 // ─────────────────────────────────────────────────────────────────────────────
 
 const LINKED_LIST_HARNESSES = {
@@ -587,12 +592,16 @@ const LINKED_LIST_HARNESSES = {
   javascript: buildJsLinkedListHarness,
 };
 
-function buildCppLinkedListHarness(playerCode, tests, tag) {
-  const callee = hasSolutionClass(playerCode) ? "Solution().reverseChain" : "reverseChain";
+function buildCppLinkedListHarness(playerCode, tests, tag, isCircle) {
+  const name = isCircle ? "circleStart" : "reverseChain";
+  const callee = hasSolutionClass(playerCode) ? `Solution().${name}` : name;
   const testCode = tests.map((t, i) => `    try {
         std::vector<int> values = ${t.values ? `{ ${t.values.join(", ")} }` : `_makeValues(${t.length})`};
-        std::vector<int> res = _toValues(${callee}(_toChain(values)), values.size());
-        std::cout << "[ALGOVERSE_TEST_RESULT:${tag}:${i}] " << ${t.values ? "_toJson" : "_summarise"}(res) << "\\n";
+${isCircle ? `        std::vector<ListNode*> nodes = _toNodes(values, ${t.loopAt});
+        int res = _positionOf(nodes, ${callee}(nodes.empty() ? nullptr : nodes[0]));
+        std::cout << "[ALGOVERSE_TEST_RESULT:${tag}:${i}] " << res << "\\n";`
+      : `        std::vector<int> res = _toValues(${callee}(_toChain(values)), values.size());
+        std::cout << "[ALGOVERSE_TEST_RESULT:${tag}:${i}] " << ${t.values ? "_toJson" : "_summarise"}(res) << "\\n";`}
     } catch (...) {
         std::cout << "[ALGOVERSE_TEST_RESULT:${tag}:${i}] EXCEPTION\\n";
     }`).join("\n");
@@ -625,6 +634,20 @@ ListNode* _toChain(const std::vector<int>& values) {
     return head;
 }
 
+std::vector<ListNode*> _toNodes(const std::vector<int>& values, int loopAt) {
+    std::vector<ListNode*> nodes;
+    for (int value : values) nodes.push_back(new ListNode(value));
+    for (size_t i = 1; i < nodes.size(); ++i) nodes[i - 1]->next = nodes[i];
+    if (loopAt >= 0) nodes.back()->next = nodes[loopAt];
+    return nodes;
+}
+
+int _positionOf(const std::vector<ListNode*>& nodes, ListNode* node) {
+    if (node == nullptr) return -1;
+    for (size_t i = 0; i < nodes.size(); ++i) if (nodes[i] == node) return (int)i;
+    throw 0;
+}
+
 std::vector<int> _toValues(ListNode* node, size_t count) {
     std::vector<int> values;
     for (; node != nullptr && values.size() <= count; node = node->next) values.push_back(node->val);
@@ -650,13 +673,16 @@ ${testCode}
 `;
 }
 
-function buildJavaLinkedListHarness(playerCode, tests, tag) {
+function buildJavaLinkedListHarness(playerCode, tests, tag, isCircle) {
   const { imports, topLevel, member, receiver } = splitJavaCode(playerCode);
   // StackOverflowError is not an Exception, so a deep recursion needs Throwable
   const testCode = tests.map((t, i) => `        try {
             int[] values = ${t.values ? `new int[]{ ${t.values.join(", ")} }` : `_makeValues(${t.length})`};
-            int[] res = _toValues(${receiver}.reverseChain(_toChain(values)), values.length);
-            System.out.println("[ALGOVERSE_TEST_RESULT:${tag}:${i}] " + ${t.values ? "Arrays.toString" : "_summarise"}(res));
+${isCircle ? `            ListNode[] nodes = _toNodes(values, ${t.loopAt});
+            int res = _positionOf(nodes, ${receiver}.circleStart(nodes.length == 0 ? null : nodes[0]));
+            System.out.println("[ALGOVERSE_TEST_RESULT:${tag}:${i}] " + res);`
+      : `            int[] res = _toValues(${receiver}.reverseChain(_toChain(values)), values.length);
+            System.out.println("[ALGOVERSE_TEST_RESULT:${tag}:${i}] " + ${t.values ? "Arrays.toString" : "_summarise"}(res));`}
         } catch (Throwable e) {
             System.out.println("[ALGOVERSE_TEST_RESULT:${tag}:${i}] EXCEPTION");
         }`).join("\n");
@@ -691,6 +717,20 @@ public class Main {
         return head;
     }
 
+    static ListNode[] _toNodes(int[] values, int loopAt) {
+        ListNode[] nodes = new ListNode[values.length];
+        for (int i = 0; i < nodes.length; i++) nodes[i] = new ListNode(values[i]);
+        for (int i = 1; i < nodes.length; i++) nodes[i - 1].next = nodes[i];
+        if (loopAt >= 0) nodes[nodes.length - 1].next = nodes[loopAt];
+        return nodes;
+    }
+
+    static int _positionOf(ListNode[] nodes, ListNode node) {
+        if (node == null) return -1;
+        for (int i = 0; i < nodes.length; i++) if (nodes[i] == node) return i;
+        throw new IllegalStateException();
+    }
+
     static int[] _toValues(ListNode node, int count) {
         int[] values = new int[count + 1];
         int size = 0;
@@ -711,7 +751,8 @@ ${testCode}
 `;
 }
 
-function buildPythonLinkedListHarness(playerCode, tests, tag) {
+function buildPythonLinkedListHarness(playerCode, tests, tag, isCircle) {
+  const name = isCircle ? "circleStart" : "reverseChain";
   return `class ListNode:
     def __init__(self, val=0, next=None):
         self.val = val
@@ -728,6 +769,17 @@ def _to_chain(values):
     for value in reversed(values):
         head = ListNode(value, head)
     return head
+
+def _find_circle(call, values, loop_at):
+    nodes = [ListNode(value) for value in values]
+    for before, after in zip(nodes, nodes[1:]):
+        before.next = after
+    if loop_at >= 0:
+        nodes[-1].next = nodes[loop_at]
+    found = call(nodes[0] if nodes else None)
+    if found is None:
+        return -1
+    return next(i for i, node in enumerate(nodes) if node is found)
 
 def _to_values(node, count):
     values = []
@@ -748,9 +800,12 @@ def _run_harness():
         try:
             is_speed_test = "length" in test
             values = [((i % 1009) * (i % 1013)) % 97 for i in range(test["length"])] if is_speed_test else test["values"]
-            turn = reverseChain if "reverseChain" in globals() else Solution().reverseChain
-            res = _to_values(turn(_to_chain(values)), len(values))
-            print(f"[ALGOVERSE_TEST_RESULT:${tag}:{i}] {json.dumps(_summarise(res) if is_speed_test else res)}")
+            call = ${name} if "${name}" in globals() else Solution().${name}
+${isCircle ? `            res = _find_circle(call, values, test["loopAt"])`
+    : `            res = _to_values(call(_to_chain(values)), len(values))
+            if is_speed_test:
+                res = _summarise(res)`}
+            print(f"[ALGOVERSE_TEST_RESULT:${tag}:{i}] {json.dumps(res)}")
         except Exception as e:
             print(f"[ALGOVERSE_TEST_RESULT:${tag}:{i}] EXCEPTION: {e}")
 
@@ -759,7 +814,8 @@ if __name__ == "__main__":
 `;
 }
 
-function buildJsLinkedListHarness(playerCode, tests, tag) {
+function buildJsLinkedListHarness(playerCode, tests, tag, isCircle) {
+  const name = isCircle ? "circleStart" : "reverseChain";
   return `${LIST_NODE_JS}
 // --- PLAYER CODE START ---
 ${playerCode}
@@ -770,10 +826,150 @@ function _runHarness() {
   tests.forEach((test, i) => {
     try {
       const values = test.values || Array.from({ length: test.length }, (_, i) => ((i % 1009) * (i % 1013)) % 97);
-      const turn = typeof reverseChain === "function" ? reverseChain : (head) => new Solution().reverseChain(head);
-      let res = _toValues(turn(_toChain(values)), values.length);
-      if (!test.values) res = [res.length, res.reduce((sum, value) => (sum * 31 + value) % 1000003, 0)];
+      const call = typeof ${name} === "function" ? ${name} : (head) => new Solution().${name}(head);
+${isCircle ? "      const res = _findCircle(call, values, test.loopAt);"
+    : `      let res = _toValues(call(_toChain(values)), values.length);
+      if (!test.values) res = [res.length, res.reduce((sum, value) => (sum * 31 + value) % 1000003, 0)];`}
       console.log(\`[ALGOVERSE_TEST_RESULT:${tag}:\${i}] \${JSON.stringify(res)}\`);
+    } catch (err) {
+      console.log(\`[ALGOVERSE_TEST_RESULT:${tag}:\${i}] EXCEPTION: \${err.message}\`);
+    }
+  });
+}
+
+_runHarness();
+`;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// (string words) -> bool HARNESSES (isAnswered)
+// A test with `depth` builds its words like nestWords in
+// frontend/src/challenges/verify.js.
+// ─────────────────────────────────────────────────────────────────────────────
+
+const WORDS_HARNESSES = {
+  cpp: buildCppWordsHarness,
+  java: buildJavaWordsHarness,
+  python: buildPythonWordsHarness,
+  javascript: buildJsWordsHarness,
+};
+
+const wordsLiteral = ({ words, depth }) => (words === undefined ? `_nestWords(${depth})` : JSON.stringify(words));
+
+function buildCppWordsHarness(playerCode, tests, tag) {
+  const callee = hasSolutionClass(playerCode) ? "Solution().isAnswered" : "isAnswered";
+  const testCode = tests.map((t, i) => `    try {
+        std::string words = ${wordsLiteral(t)};
+        bool res = ${callee}(words);
+        std::cout << "[ALGOVERSE_TEST_RESULT:${tag}:${i}] " << (res ? "true" : "false") << "\\n";
+    } catch (...) {
+        std::cout << "[ALGOVERSE_TEST_RESULT:${tag}:${i}] EXCEPTION\\n";
+    }`).join("\n");
+
+  return `#include <iostream>
+#include <vector>
+#include <stack>
+#include <string>
+#include <unordered_map>
+#include <map>
+#include <algorithm>
+
+using namespace std;
+
+// --- PLAYER CODE START ---
+${playerCode}
+// --- PLAYER CODE END ---
+
+std::string _nestWords(int depth) {
+    std::string words;
+    for (int i = 0; i < depth; ++i) words += "([{"[i % 3];
+    for (int i = depth; i-- > 0;) words += ")]}"[i % 3];
+    return words;
+}
+
+int main() {
+${testCode}
+    return 0;
+}
+`;
+}
+
+function buildJavaWordsHarness(playerCode, tests, tag) {
+  const { imports, topLevel, member, receiver } = splitJavaCode(playerCode);
+  const testCode = tests.map((t, i) => `        try {
+            String words = ${wordsLiteral(t)};
+            boolean res = ${receiver}.isAnswered(words);
+            System.out.println("[ALGOVERSE_TEST_RESULT:${tag}:${i}] " + res);
+        } catch (Throwable e) {
+            System.out.println("[ALGOVERSE_TEST_RESULT:${tag}:${i}] EXCEPTION");
+        }`).join("\n");
+
+  return `import java.util.*;
+${imports}
+
+${topLevel}
+
+public class Main {
+    // --- PLAYER CODE START ---
+    ${member}
+    // --- PLAYER CODE END ---
+
+    static String _nestWords(int depth) {
+        StringBuilder words = new StringBuilder();
+        for (int i = 0; i < depth; i++) words.append("([{".charAt(i % 3));
+        for (int i = depth - 1; i >= 0; i--) words.append(")]}".charAt(i % 3));
+        return words.toString();
+    }
+
+    public static void main(String[] args) {
+${testCode}
+    }
+}
+`;
+}
+
+function buildPythonWordsHarness(playerCode, tests, tag) {
+  return `# --- PLAYER CODE START ---
+${playerCode}
+# --- PLAYER CODE END ---
+
+import json
+
+def _nest_words(depth):
+    return "".join("([{"[i % 3] for i in range(depth)) + "".join(")]}"[i % 3] for i in reversed(range(depth)))
+
+def _run_harness():
+    tests = json.loads('''${JSON.stringify(tests)}''')
+    for i, test in enumerate(tests):
+        try:
+            words = test["words"] if "words" in test else _nest_words(test["depth"])
+            call = isAnswered if "isAnswered" in globals() else Solution().isAnswered
+            print(f"[ALGOVERSE_TEST_RESULT:${tag}:{i}] {json.dumps(call(words))}")
+        except Exception as e:
+            print(f"[ALGOVERSE_TEST_RESULT:${tag}:{i}] EXCEPTION: {e}")
+
+if __name__ == "__main__":
+    _run_harness()
+`;
+}
+
+function buildJsWordsHarness(playerCode, tests, tag) {
+  return `// --- PLAYER CODE START ---
+${playerCode}
+// --- PLAYER CODE END ---
+
+function _nestWords(depth) {
+  const nested = (marks) => Array.from({ length: depth }, (_, i) => marks[i % 3]);
+  return nested("([{").join("") + nested(")]}").reverse().join("");
+}
+
+function _runHarness() {
+  const tests = ${JSON.stringify(tests)};
+  tests.forEach((test, i) => {
+    try {
+      const words = test.words ?? _nestWords(test.depth);
+      const call = typeof isAnswered === "function" ? isAnswered : (words) => new Solution().isAnswered(words);
+      console.log(\`[ALGOVERSE_TEST_RESULT:${tag}:\${i}] \${JSON.stringify(call(words))}\`);
     } catch (err) {
       console.log(\`[ALGOVERSE_TEST_RESULT:${tag}:\${i}] EXCEPTION: \${err.message}\`);
     }

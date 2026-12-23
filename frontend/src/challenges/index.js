@@ -10,6 +10,10 @@ import answerSearchMeta from "./answer-search/challenge.json";
 import answerSearchTests from "./answer-search/tests/tests.json";
 import kadaneMeta from "./kadane/challenge.json";
 import kadaneTests from "./kadane/tests/tests.json";
+import stackMeta from "./stack/challenge.json";
+import stackTests from "./stack/tests/tests.json";
+import fastSlowMeta from "./fast-slow/challenge.json";
+import fastSlowTests from "./fast-slow/tests/tests.json";
 import linkedListMeta from "./linked-list/challenge.json";
 import linkedListTests from "./linked-list/tests/tests.json";
 
@@ -62,6 +66,26 @@ const CHALLENGE_REGISTRY = {
       java: `static int weakestStrength(int[] stones, int shots) {\n    // Write your Binary Search on Answer solution here\n    \n}`,
       python: `def weakestStrength(stones, shots):\n    # Write your Binary Search on Answer solution here\n    pass`,
       javascript: `function weakestStrength(stones, shots) {\n    // Write your Binary Search on Answer solution here\n    \n}`,
+    },
+  },
+  "stack": {
+    meta: stackMeta,
+    tests: stackTests,
+    starters: {
+      cpp: `bool isAnswered(const string& words) {\n    // Write your Stack solution here\n    \n}`,
+      java: `static boolean isAnswered(String words) {\n    // Write your Stack solution here\n    \n}`,
+      python: `def isAnswered(words):\n    # Write your Stack solution here\n    pass`,
+      javascript: `function isAnswered(words) {\n    // Write your Stack solution here\n    \n}`,
+    },
+  },
+  "fast-slow": {
+    meta: fastSlowMeta,
+    tests: fastSlowTests,
+    starters: {
+      cpp: `// struct ListNode { int val; ListNode* next; };\n\nListNode* circleStart(ListNode* head) {\n    // Write your Fast and Slow Pointers solution here\n    \n}`,
+      java: `// class ListNode { int val; ListNode next; }\n\nstatic ListNode circleStart(ListNode head) {\n    // Write your Fast and Slow Pointers solution here\n    \n}`,
+      python: `# class ListNode:\n#     val, next\n\ndef circleStart(head):\n    # Write your Fast and Slow Pointers solution here\n    pass`,
+      javascript: `// class ListNode { val; next; }\n\nfunction circleStart(head) {\n    // Write your Fast and Slow Pointers solution here\n    \n}`,
     },
   },
   "linked-list": {

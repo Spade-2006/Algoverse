@@ -8,17 +8,19 @@ import { SLIDING_WINDOW_SOLUTIONS } from "../../frontend/src/challenges/sliding-
 import { PREFIX_SUM_SOLUTIONS } from "../../frontend/src/challenges/prefix-sum/solutions.js";
 import { ANSWER_SEARCH_SOLUTIONS } from "../../frontend/src/challenges/answer-search/solutions.js";
 import { LINKED_LIST_SOLUTIONS } from "../../frontend/src/challenges/linked-list/solutions.js";
+import { FAST_SLOW_SOLUTIONS } from "../../frontend/src/challenges/fast-slow/solutions.js";
+import { STACK_SOLUTIONS } from "../../frontend/src/challenges/stack/solutions.js";
 import { KADANE_SOLUTIONS } from "../../frontend/src/challenges/kadane/solutions.js";
 
 const readJson = (path) => JSON.parse(fs.readFileSync(new URL(path, import.meta.url), "utf8"));
-const IDS = ["binary-search", "two-pointers", "sliding-window", "prefix-sum", "answer-search", "kadane", "linked-list"];
+const IDS = ["binary-search", "two-pointers", "sliding-window", "prefix-sum", "answer-search", "kadane", "linked-list", "fast-slow", "stack"];
 
 test("every stored expected answer satisfies the verifier", () => {
   for (const id of IDS) {
     const { visible } = readJson(`../../frontend/src/challenges/${id}/tests/tests.json`);
     const { hidden } = readJson(`../challenges/${id}.hidden.json`);
     for (const t of [...visible, ...hidden]) {
-      if (t.input.length) continue; // speed test: checked by running it below
+      if (t.input.length || t.input.depth) continue; // speed test: checked by running it below
       assert.ok(isCorrectAnswer(id, t.input, t.expected), `${id} ${t.id}`);
     }
   }
@@ -153,4 +155,25 @@ test("linked list: a chain that circles is wrong, not endless", () => {
   const program = buildHarness("javascript", circle, [{ input: { values: [1, 2] } }], "linked-list", "tag");
   const { stdout } = spawnSync(process.execPath, ["-"], { input: program, encoding: "utf8", timeout: 5000 });
   assert.ok(stdout.includes("[1,1,1]"));
+});
+
+test("fast and slow: the reference passes every test, and checking every earlier room is too slow", () => {
+  assertOnlyFastPasses("fast-slow", FAST_SLOW_SOLUTIONS.javascript, `function circleStart(head) {
+    const seen = [];
+    for (let room = head; room; room = room.next) {
+      if (seen.includes(room)) return room;
+      seen.push(room);
+    }
+    return null;
+  }`);
+});
+
+test("stack: the reference passes every test, and crossing out pairs is too slow", () => {
+  assertOnlyFastPasses("stack", STACK_SOLUTIONS.javascript, `function isAnswered(words) {
+    for (let before = ""; before !== words;) {
+      before = words;
+      words = words.replace("()", "").replace("[]", "").replace("{}", "");
+    }
+    return words === "";
+  }`);
 });

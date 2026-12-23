@@ -88,3 +88,21 @@ test("temple progress survives a save from an earlier region", () => {
   assert.deepEqual(progression.quest6Data, { hall: 1 });
   SaveManager.deleteSave();
 });
+
+test("circling hall progress survives a save from an earlier region", () => {
+  SaveManager.saveGame({ quest7PhysicalSolved: true, quest7Data: { stage: 4 } });
+  SaveManager.saveGame({ gateUnlocked: true });
+  const { progression } = SaveManager.loadGame();
+  assert.equal(progression.quest7PhysicalSolved, true);
+  assert.deepEqual(progression.quest7Data, { stage: 4 });
+  SaveManager.deleteSave();
+});
+
+test("last words progress survives a save from an earlier region", () => {
+  SaveManager.saveGame({ quest8PhysicalSolved: true, quest8Data: { stage: 3 } });
+  SaveManager.saveGame({ gateUnlocked: true });
+  const { progression } = SaveManager.loadGame();
+  assert.equal(progression.quest8PhysicalSolved, true);
+  assert.deepEqual(progression.quest8Data, { stage: 3 });
+  SaveManager.deleteSave();
+});

@@ -15,6 +15,10 @@ import {
 import {
   HALL_COUNT, createChain, follow, move, speak, explainMistake as explainWhisper,
 } from "../src/game/puzzles/whisperChain.js";
+import { STAGE_COUNT, createPathState, isAtWall, walk as walkRooms, claim } from "../src/game/puzzles/circlingHall.js";
+import {
+  STAGE_COUNT as ARGUMENT_COUNT, createArgument, currentWord, put, take, stop, agree, explainMistake as explainArgument,
+} from "../src/game/puzzles/lastWords.js";
 import { RANK_COUNT, createRank, strongestLines, chooseLine, marchOn, explainMistake } from "../src/game/puzzles/fallenArmy.js";
 
 const isSorted = (marks) => {
@@ -388,4 +392,117 @@ test("whispers: a move that changes nothing is free, and one too many puts out t
   assert.equal(move(held, "right"), held);
   const spent = { ...held, stepsLeft: 0 };
   assert.equal(move(spent, "left").slip.kind, "dark");
+});
+
+const walkUntil = (state, name, isDone) => {
+  for (let i = 0; i < 40 && state.phase === "walking" && !isDone(state); i++) state = walkRooms(state, name);
+  return state;
+};
+
+test("circling hall: one room and two rooms settles every path", () => {
+  for (let run = 0; run < 3000; run++) {
+    const stage = run % STAGE_COUNT;
+    let state = createPathState(stage);
+    state = walkUntil(state, "double", (s) => s.meetings > 0 || isAtWall(s));
+    if (state.goal === "decide") {
+      assert.equal(claim(state, state.path.loop > 0 ? "circle" : "end").phase, "solved");
+      assert.equal(claim(state, state.path.loop > 0 ? "end" : "circle").phase, "lost");
+      continue;
+    }
+    assert.equal(claim(state, "here").slip, "met-once"); // the first meeting is never the answer
+    state = walkUntil(walkRooms(state, "back"), "same", (s) => s.justMet);
+    assert.equal(claim(state, "here").phase, "solved");
+  }
+});
+
+test("circling hall: an answer without proof loses, even when it is right", () => {
+  for (let stage = 0; stage < 3; stage++) {
+    const state = createPathState(stage);
+    assert.equal(claim(state, "circle").slip, "unproven");
+    assert.equal(claim(state, "end").slip, "unproven");
+  }
+  // Walking side by side the whole way proves nothing about a circle
+  const lockstep = walkUntil(createPathState(0), "same", () => false);
+  assert.equal(claim(lockstep, "circle").slip, "unproven");
+});
+
+test("circling hall: luck does not find the beginning in the dark", () => {
+  const names = ["same", "double", "back"];
+  let wins = 0;
+  for (let run = 0; run < 20000; run++) {
+    let state = createPathState(STAGE_COUNT - 1);
+    // Presses at random, and points at the room on some meeting
+    while (state.phase === "walking") {
+      state = state.justMet && Math.random() < 0.5 ? claim(state, "here") : walkRooms(state, names[Math.floor(Math.random() * 3)]);
+    }
+    if (state.phase === "solved") wins++;
+  }
+  assert.ok(wins / 20000 < 0.01, `${wins} of 20000`);
+});
+
+test("circling hall: walking on without going back runs out of oil", () => {
+  const state = walkUntil(createPathState(STAGE_COUNT - 1), "double", () => false);
+  assert.equal(state.slip, "dark");
+});
+
+/** Plays from the current word and the top of the pile alone. */
+const settleArgument = (state) => {
+  while (state.phase === "arguing") {
+    const word = currentWord(state);
+    const top = state.pile.at(-1);
+    if (!word) state = top === undefined ? agree(state) : stop(state);
+    else if (!word.isAnswer) state = put(state);
+    else state = word.kind === top ? take(state) : stop(state);
+  }
+  return state;
+};
+
+test("last words: comparing each answer with the top of the pile always settles it", () => {
+  for (let run = 0; run < 4000; run++) {
+    assert.equal(settleArgument(createArgument(run % ARGUMENT_COUNT)).phase, "settled");
+  }
+});
+
+test("last words: the crossed answer always has its own question waiting deeper", () => {
+  for (let run = 0; run < 500; run++) {
+    const { words, index, pile } = settleArgument(createArgument(1));
+    assert.ok(pile.includes(words[index].kind));
+    assert.notEqual(pile.at(-1), words[index].kind);
+  }
+});
+
+test("last words: luck does not settle the last argument", () => {
+  const moves = [put, take, stop, agree];
+  let random = 0;
+  let trusting = 0;
+  for (let run = 0; run < 10000; run++) {
+    let state = createArgument(ARGUMENT_COUNT - 1);
+    while (state.phase === "arguing") state = moves[Math.floor(Math.random() * 4)](state);
+    if (state.phase === "settled") random++;
+
+    // Knows a question from an answer, but never looks at the pile
+    state = createArgument(ARGUMENT_COUNT - 1);
+    while (state.phase === "arguing") {
+      const word = currentWord(state);
+      state = !word ? agree(state) : word.isAnswer ? take(state) : put(state);
+    }
+    if (state.phase === "settled") trusting++;
+  }
+  assert.ok(random < 100, `random: ${random}`);
+  assert.ok(trusting < 3000, `trusting: ${trusting}`); // right only when nothing is wrong
+});
+
+test("last words: every kind of slip is explained", () => {
+  const ask = (...kinds) => ({ ...createArgument(0), words: kinds.map(([kind, isAnswer]) => ({ kind, isAnswer })) });
+  const Q = (kind) => [kind, false];
+  const A = (kind) => [kind, true];
+  const cases = [
+    [put(ask(A(0))), "put-answer"], [take(ask(Q(0))), "take-question"], [take(ask(A(0))), "nobody-asked"],
+    [take(put(put(ask(Q(0), Q(1), A(0))))), "wrong-answer"], [stop(ask()), "all-answered"], [stop(ask(Q(0))), "only-asking"],
+    [stop(put(ask(Q(0), A(0)))), "it-fits"], [agree(put(ask(Q(0)))), "still-waiting"],
+  ];
+  for (const [state, slip] of cases) {
+    assert.equal(state.slip, slip);
+    assert.ok(explainArgument(state).length > 20);
+  }
 });

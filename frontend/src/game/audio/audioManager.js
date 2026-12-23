@@ -54,6 +54,16 @@ const TRACKS = {
     chords: [[40, 52, 55, 62], [41, 53, 57, 60], [38, 50, 57, 62], [40, 52, 59, 64]],
     melody: [64, 65, 69, 71, 76],
   },
+  circling: {
+    chordSeconds: 4, wave: "triangle", pluckChance: 0.5,
+    chords: [[45, 57, 60, 64], [43, 55, 59, 62], [41, 53, 57, 60], [43, 55, 59, 62]],
+    melody: [69, 72, 76, 72, 67],
+  },
+  arguing: {
+    chordSeconds: 3.5, wave: "triangle", pluckChance: 0.6,
+    chords: [[38, 50, 53, 57], [39, 51, 55, 58], [36, 48, 52, 55], [38, 50, 53, 60]],
+    melody: [62, 63, 65, 69, 70],
+  },
 };
 
 // [midi note, start seconds, length seconds, wave]

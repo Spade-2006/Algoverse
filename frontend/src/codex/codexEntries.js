@@ -7,6 +7,8 @@ import { SLIDING_WINDOW_SOLUTIONS } from "../challenges/sliding-window/solutions
 import { PREFIX_SUM_SOLUTIONS } from "../challenges/prefix-sum/solutions";
 import { ANSWER_SEARCH_SOLUTIONS } from "../challenges/answer-search/solutions";
 import { LINKED_LIST_SOLUTIONS } from "../challenges/linked-list/solutions";
+import { FAST_SLOW_SOLUTIONS } from "../challenges/fast-slow/solutions";
+import { STACK_SOLUTIONS } from "../challenges/stack/solutions";
 import { KADANE_SOLUTIONS } from "../challenges/kadane/solutions";
 
 /**
@@ -308,8 +310,87 @@ export const CODEX_REGIONS = [
         },
         code: LINKED_LIST_SOLUTIONS,
       },
-      { id: "fast-slow", quest: "The Circling Hall", isUnlocked: () => false },
-      { id: "stack", quest: "The Hall of Last Words", isUnlocked: () => false },
+      {
+        id: "fast-slow",
+        title: "Fast and Slow Pointers",
+        quest: "The Circling Hall",
+        isUnlocked: (p) => !!(p.fastSlowUnlocked || p.quest7Solved),
+        memory: "The Echo walked two rooms for each of mine. When it came up behind me, I knew we were going in circles. I was the tortoise. I have been told it is very well thought of.",
+        idea: "Move two pointers along a list, one twice as fast. If the list ends, the fast one gets there first. If it circles, the gap closes by one with every step, so they must meet. Then put one back at the start and move both one step at a time: they meet again where the circle begins.",
+        useWhen: [
+          "You must find out whether a linked list circles, and where.",
+          "You want the middle of a list in one pass: slow is there when fast reaches the end.",
+          "Each value leads to exactly one other, so following them must repeat in the end.",
+        ],
+        steps: [
+          "Start slow and fast at the first node.",
+          "Move slow one step and fast two. If fast runs out of nodes, there is no circle.",
+          "If they land on the same node, there is one. Stop there.",
+          "Put slow back at the first node, and leave fast where it is.",
+          "Move both one step at a time. The node where they meet is where the circle begins.",
+        ],
+        pitfalls: [
+          "Checking only fast before moving it two steps: fast.next may be empty too.",
+          "Returning the first meeting place. It is on the circle, but it is not usually the beginning.",
+          "Comparing values instead of nodes: two nodes may hold the same value.",
+          "Comparing the two before the first move, when they always match.",
+        ],
+        time: "O(n)",
+        space: "O(1)",
+        trace: {
+          caption: "1 → 2 → 3 → 4 → 5, and 5 leads back to 3",
+          values: [1, 2, 3, 4, 5],
+          rows: [
+            { marks: { 1: "slow", 2: "fast" }, out: [], note: "One step and two steps." },
+            { marks: { 2: "slow", 4: "fast" }, out: [], note: "Again. Fast is about to go around." },
+            { marks: { 3: "both" }, out: [], note: "Fast went 5 → 3 → 4 and met slow. There is a circle." },
+            { marks: { 0: "slow", 3: "fast" }, out: [], note: "Slow goes back to the start. From now on, one step each." },
+            { marks: { 1: "slow", 4: "fast" }, out: [], note: "One step each." },
+            { marks: { 2: "both" }, out: [], note: "They meet at 3: the circle begins here." },
+          ],
+        },
+        code: FAST_SLOW_SOLUTIONS,
+      },
+      {
+        id: "stack",
+        title: "Stack",
+        quest: "The Hall of Last Words",
+        isUnlocked: (p) => !!(p.stackUnlocked || p.quest8Solved),
+        memory: "Every question went on top of the pile, and every answer took the top one off. I never had to look underneath. The argument was about a bucket.",
+        idea: "A stack is a pile: you add to the top, and you take from the top. The last thing in is the first thing out. That suits anything that must be finished in reverse order, like questions inside questions.",
+        useWhen: [
+          "Things open and close inside each other: brackets, tags, nested calls.",
+          "You must come back to the most recent unfinished thing first.",
+          "You need to undo steps, newest first.",
+        ],
+        steps: [
+          "Start with an empty pile and read the words in order.",
+          "A question (an opening bracket) goes on top.",
+          "An answer (a closing bracket) must fit the one on top. If it does, take that one off.",
+          "If it doesn't fit, or the pile is empty, the answer is false.",
+          "At the end, it is true only if the pile is empty.",
+        ],
+        pitfalls: [
+          "Taking from an empty pile: an answer can come before any question.",
+          "Forgetting to check that the pile is empty at the end.",
+          "Counting each kind instead of keeping a pile: ([)] has the right counts and is still wrong.",
+          "Crossing out one pair at a time from the text, which is O(n²).",
+        ],
+        time: "O(n)",
+        space: "O(n)",
+        trace: {
+          caption: "Reading ( [ ] { ) — the crossed-out words are finished",
+          values: ["(", "[", "]", "{", ")"],
+          rows: [
+            { marks: { 0: "here" }, out: [], note: "A question. Pile: (" },
+            { marks: { 0: "pile", 1: "here" }, out: [], note: "Another. Pile: ( [" },
+            { marks: { 0: "pile", 1: "top", 2: "here" }, out: [], note: "] fits the top, [. Take it off. Pile: (" },
+            { marks: { 0: "pile", 3: "here" }, out: [1, 2], note: "A question. Pile: ( {" },
+            { marks: { 0: "pile", 3: "top", 4: "here" }, out: [1, 2], note: ") does not fit {. It fits (, but that is not on top. False." },
+          ],
+        },
+        code: STACK_SOLUTIONS,
+      },
       { id: "queue", quest: "The Waiting Hall", isUnlocked: () => false },
     ],
   },

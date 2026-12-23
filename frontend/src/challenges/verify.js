@@ -24,6 +24,12 @@ export function generateStrikes(length, count) {
   });
 }
 
+/** Questions to a given depth and then every answer, for a speed test. */
+export function nestWords(depth) {
+  const nested = (marks) => Array.from({ length: depth }, (_, i) => marks[i % 3]);
+  return nested("([{").join("") + nested(")]}").reverse().join("");
+}
+
 const sameList = (received, expected) =>
   Array.isArray(received) && received.length === expected.length && received.every((value, i) => value === expected[i]);
 
@@ -97,6 +103,15 @@ const VERIFIERS = {
   "linked-list": ({ values, length }, received) => {
     const turned = [...(values ?? generateValues(length))].reverse();
     return sameList(received, values ? turned : summarise(turned));
+  },
+
+  "fast-slow": ({ loopAt }, received) => received === loopAt,
+
+  "stack": ({ words, depth }, received) => {
+    const asks = { ")": "(", "]": "[", "}": "{" };
+    const pile = [];
+    const isSettled = [...(words ?? nestWords(depth))].every((word) => (asks[word] ? pile.pop() === asks[word] : pile.push(word)));
+    return received === (isSettled && pile.length === 0);
   },
 
   "kadane": ({ strengths, length, shift }, received) => {

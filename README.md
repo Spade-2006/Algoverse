@@ -173,6 +173,32 @@ The Code Trial asks for `reverseChain(head)`. One of its tests is a chain of 300
 
 ---
 
+## 🌀 Quest VII — The Circling Hall
+
+Every room looks the same, and marks on the floor are wiped. The echo offers to come along, and it walks twice as fast.
+
+The Hero must find out whether each path ends or circles, and then where the circle begins. The only thing to see is whether the echo is in the same room.
+
+- An answer counts only when the walk has proved it. A lucky guess is still a guess.
+- The last path is in the dark, with just enough oil for the method.
+
+The Code Trial asks for `circleStart(head)`. One of its tests is a path of 300,000 rooms.
+
+---
+
+## 🎭 Quest VIII — The Hall of Last Words
+
+Masks have argued for four hundred years about whose turn it is to fetch the water, and nobody remembers who asked what.
+
+The Hero hears each word once. A question goes on top of a pile, and an answer must fit the one on top. If it does not, the argument went wrong at that word.
+
+- The wrong answer always fits someone, just not the last one who asked.
+- In the dark, only the top of the pile can be seen. That turns out to be enough.
+
+The Code Trial asks for `isAnswered(words)`. One of its tests is an argument 300,000 questions deep.
+
+---
+
 ## 📜 Ancient Codex
 
 Algorithms discovered during the journey are permanently recorded inside the **Ancient Codex**.
@@ -278,8 +304,14 @@ Progression can include:
        ▼
 🏛️ TEMPLE OF ECHOES
        │
-       └── 🗿 Hall of Whispers
-               └── Linked List
+       ├── 🗿 Hall of Whispers
+       │       └── Linked List
+       │
+       ├── 🌀 Circling Hall
+       │       └── Fast & Slow Pointers
+       │
+       └── 🎭 Hall of Last Words
+               └── Stack
 ```
 
 ---
@@ -294,7 +326,9 @@ Progression can include:
 | 🗿 Titan-Breaker Siege | Binary Search on Answer |
 | ⚔️ Fallen Army | Kadane's Algorithm |
 | 🗿 Hall of Whispers | Linked List |
-| Temple of Echoes, next | Fast & Slow Pointers, Stack, Queue |
+| 🌀 Circling Hall | Fast & Slow Pointers |
+| 🎭 Hall of Last Words | Stack |
+| Temple of Echoes, next | Queue, Monotonic Stack |
 
 Each concept is designed to be introduced through **gameplay first**, followed by its coding challenge.
 
@@ -433,7 +467,9 @@ The detailed plan, including the design of the next quest, is in [docs/ROADMAP.m
 - [x] Binary Search quest
 - [x] Kadane's Algorithm quest
 - [x] Temple of Echoes, and the Linked List quest
-- [ ] Fast & Slow Pointers, Stack and Queue quests
+- [x] Fast & Slow Pointers quest
+- [x] Stack quest
+- [ ] Queue and Monotonic Stack quests
 - [ ] More regions
 - [ ] More enemies and puzzles
 - [ ] Expanded progression system
