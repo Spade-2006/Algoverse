@@ -1,50 +1,77 @@
-# ⚔️ Algoverse
+<div align="center">
 
-> **Learn Data Structures & Algorithms by living through them.**
+# ⚔️ AlgoVerse
 
-Algoverse is an RPG-based educational game that transforms Data Structures & Algorithms from traditional coding problems into interactive quests, puzzles, exploration, and story-driven challenges.
+### Learn Data Structures & Algorithms by living through them.
 
-Instead of simply reading about an algorithm, the player first encounters the problem inside the game world, understands the underlying idea through gameplay, and then implements the algorithm in an integrated coding trial.
+**An RPG-based educational game where algorithms become quests, puzzles, and challenges.**
+
+<br>
+
+![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
+![Phaser](https://img.shields.io/badge/Phaser-1E1E1E?style=for-the-badge&logo=phaser&logoColor=white)
+![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)
+![Node.js](https://img.shields.io/badge/Node.js-339933?style=for-the-badge&logo=node.js&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-646CFF?style=for-the-badge&logo=vite&logoColor=white)
+
+<br>
+
+🚧 **Currently in active development**
+
+</div>
 
 ---
 
-## 🎮 The Core Idea
+## 🎮 What is AlgoVerse?
 
-Traditional DSA learning often follows:
+AlgoVerse is an **RPG-based educational game** that transforms Data Structures & Algorithms from traditional coding problems into:
+
+- ⚔️ Quests
+- 🧩 Interactive puzzles
+- 🗺️ Exploration
+- 📜 Story-driven challenges
+- 💻 Coding trials
+- 🏆 Progression systems
+
+Instead of simply reading about an algorithm, the player **experiences the problem first**, discovers the underlying pattern through gameplay, and then implements the algorithm in an integrated coding trial.
+
+### The Traditional Loop
 
 **Learn Algorithm → Solve Problem → Repeat**
 
-Algoverse changes the loop to:
+### The AlgoVerse Loop
 
 **Explore → Encounter Problem → Discover Pattern → Solve Physically → Code the Algorithm → Unlock Progress**
 
-Algorithms are integrated directly into the world and storyline rather than presented as isolated coding exercises.
+> **What if learning an algorithm felt like discovering a power instead of memorizing a solution?**
 
 ---
 
-## 🗺️ The World
+## 🌎 The World
 
 ### 🏰 The Dungeon
 
-The player's journey begins inside an ancient dungeon under the guidance of the Grandmaster.
+The player's journey begins inside an ancient dungeon under the guidance of the **Grandmaster**.
 
-The Dungeon introduces the player to Algoverse's core gameplay systems and the first algorithmic trials.
+The Dungeon introduces AlgoVerse's core gameplay systems and the first algorithmic trials.
 
-The player must complete both physical and coding challenges before the Dungeon gate recognizes their progress and allows them to enter the outside world.
+Players must complete both physical and coding challenges before the Dungeon gate recognizes their progress and allows them to enter the outside world.
+
+---
 
 ### 🌿 Plains of Origins
 
-After escaping the Dungeon, the player reaches the first major open region:
+After escaping the Dungeon, the Hero reaches the first major open region:
 
 **The Plains of Origins**
 
 The region contains multiple algorithm-based quest areas connected through exploration and story progression.
 
-The first completed quest introduces the **Two Pointer technique** through the mysterious Soul-Bind Pillars.
+The first completed quest introduces the **Two Pointer technique** through the mysterious **Soul-Bind Pillars**.
 
 ---
 
-## ⚡ Quest I — Disarming the Soul-Bind Pillars
+## ⚔️ Quest I — Disarming the Soul-Bind Pillars
 
 A magical resonance field prevents the Hero from progressing deeper into the Plains.
 
@@ -52,7 +79,7 @@ Two ancient pillars maintain the barrier using rune stones containing sorted har
 
 The Hero must find two frequencies whose combined resonance matches the target frequency.
 
-### Physical Trial
+### 🧩 Physical Trial
 
 The player interacts with the rune system using two pointers:
 
@@ -61,19 +88,19 @@ The player interacts with the rune system using two pointers:
 - The pointers move inward based on the current sum.
 - The correct pair destabilizes the Soul-Bind Pillars.
 
-This allows the player to understand the Two Pointer technique visually before writing any code.
+This allows the player to understand the **Two Pointer technique visually** before writing any code.
 
-### Code Trial
+### 💻 Code Trial
 
 After solving the physical puzzle, the Grandmaster asks the Hero to encode what they learned.
 
 The player implements:
 
-```text
+```javascript
 findResonancePair(frequencies, target)
 ```
 
-The solution is executed against multiple test cases using Algoverse's integrated code execution system.
+The solution is executed against multiple test cases using AlgoVerse's integrated code execution system.
 
 Only after successfully passing the coding trial is the algorithm considered mastered.
 
@@ -87,39 +114,65 @@ The Codex acts as the player's growing DSA reference book.
 
 Unlocked concepts can contain:
 
-- Concept explanation
-- Core intuition
-- Algorithm steps
-- Complexity analysis
-- Reference implementation
+- 📖 Concept explanation
+- 💡 Core intuition
+- 🧭 Algorithm steps
+- ⏱️ Complexity analysis
+- 💻 Reference implementation
 
-The Codex grows alongside the player's progression through Algoverse.
+The Codex grows alongside the player's progression through AlgoVerse.
 
 ---
 
 ## 💻 Integrated Coding Trials
 
-Algoverse contains an in-game coding environment where players implement the algorithms encountered during quests.
+AlgoVerse contains an in-game coding environment where players implement the algorithms encountered during quests.
 
-The system supports multiple programming languages and evaluates submissions using test cases.
+The system connects:
 
-Current coding-trial architecture includes:
+**Gameplay → Understanding → Implementation**
+
+### Current Coding-Trial Architecture
 
 - Starter code templates
 - Language selection
 - Code execution
-- Visible and hidden test cases
+- Visible test cases
+- Hidden test cases
 - Runtime feedback
-- Success/failure states
+- Success / failure states
 - Quest progression integration
+
+```text
+                 QUEST
+                   │
+                   ▼
+           Physical Puzzle
+                   │
+                   ▼
+            Learn Pattern
+                   │
+                   ▼
+            Coding Terminal
+                   │
+                   ▼
+            Submit Solution
+                   │
+          ┌────────┴────────┐
+          ▼                 ▼
+       Passed             Failed
+          │                 │
+          ▼                 ▼
+     Unlock Quest        Try Again
+```
 
 ---
 
 ## 💾 Save & Continue
 
-Algoverse includes persistent progression.
+AlgoVerse includes persistent progression so players can continue their journey without restarting completed content.
 
-The game can preserve progression such as:
+Progression can include:
 
 - Story progress
 - Completed trials
@@ -127,66 +180,121 @@ The game can preserve progression such as:
 - Unlocked Codex entries
 - Region progression
 
-Players can continue their journey without restarting completed content.
+---
+
+## 🗺️ Current Game Progression
+
+```text
+🏰 THE DUNGEON
+       │
+       ▼
+🌿 PLAINS OF ORIGINS
+       │
+       ├── ⚔️ Soul-Bind Pillars
+       │       └── Two Pointers
+       │
+       ├── 🌫️ Crimson Mist Corridor
+       │       └── Sliding Window
+       │
+       ├── 💥 Artillery Strike Zones
+       │       └── Prefix Sum
+       │
+       ├── 🗿 Titan-Breaker Siege
+       │       └── Binary Search on Answer
+       │
+       └── ⚔️ Fallen Army
+               └── Kadane's Algorithm
+```
+
+---
+
+## 🧠 Planned DSA Challenges
+
+| Quest | Concept |
+|---|---|
+| ⚔️ Soul-Bind Pillars | Two Pointers |
+| 🌫️ Crimson Mist Corridor | Sliding Window |
+| 💥 Artillery Strike Zones | Prefix Sum |
+| 🗿 Titan-Breaker Siege | Binary Search on Answer |
+| ⚔️ Fallen Army | Kadane's Algorithm |
+
+Each concept is designed to be introduced through **gameplay first**, followed by its coding challenge.
 
 ---
 
 ## 🛠️ Tech Stack
 
-### Frontend
+### 🎨 Frontend
+
 - React
 - JavaScript
 - Phaser
 - Vite
-- HTML/CSS
+- HTML / CSS
 
-### Backend
+### ⚙️ Backend
+
 - Node.js (built-in HTTP server, no framework)
 
-### Game Development
+### 🎮 Game Development
+
 - Phaser Tilemap System
 - Tiled Map Editor
-- TMX / JSON tilemaps
-- Custom pixel-art assets
+- TMX / JSON Tilemaps
+- Custom Pixel-Art Assets
 
-### Code Execution
+### 💻 Code Execution
+
 - Multi-language execution pipeline
 - Automated test-case evaluation
-- Runtime and timeout handling
+- Runtime handling
+- Timeout handling
 
-### Development
+### 🔧 Development
+
 - Git
 - GitHub
 - ESLint
 
 ---
 
-## 🚀 Getting Started
+## 🏗️ Architecture
 
-Requires Node.js 22 or newer.
-
-1. Install the frontend: `npm --prefix frontend install`
-2. Copy `.env.example` to `.env` and point `CODE_EXECUTION_URL` at your code execution service. Self-hosted [Judge0](https://github.com/judge0/judge0) is the default.
-3. Start the backend: `npm run backend`
-4. In a second terminal, start the game: `npm run frontend`
-
-Without an execution service, only JavaScript solutions can be run (in the browser).
-
-Run the tests with `npm test`.
+```text
+                    ALGOVERSE
+                        │
+        ┌───────────────┴───────────────┐
+        │                               │
+        ▼                               ▼
+   React + Phaser                     Node.js
+        │                               │
+        │                         Backend Services
+        │                               │
+        ▼                               ▼
+   Game Engine                    Code Execution
+        │                               │
+        ├── Scenes                      ├── Languages
+        ├── Player                      ├── Test Cases
+        ├── Quests                      ├── Runtime
+        ├── Dialogue                    └── Results
+        ├── Codex
+        └── Progression
+```
 
 ---
 
-## 🏗️ Project Structure
+## 📁 Project Structure
 
 ```text
-Algoverse/
+AlgoVerse/
 │
-├── assets/             # Shared game assets
-├── backend/            # API and code-execution services
+├── assets/                 # Shared game assets
+├── backend/                # API and code-execution services
+│
 ├── docs/
-│   └── game-design/    # Game design documentation
+│   └── game-design/        # Game design documentation
 │
-├── frontend/           # React + Phaser game client
+├── frontend/               # React + Phaser game client
 │   └── src/
 │       └── game/
 │           └── scenes/
@@ -198,68 +306,158 @@ Algoverse/
 
 ---
 
-## 🚧 Current Development Status
+## 📸 Screenshots
 
-Algoverse is currently under active development.
-
-### Implemented
-
-- RPG game foundation
-- Main menu and game flow
-- Dungeon environment
-- Story/dialogue system
-- Player movement and collision
-- Code Terminal
-- Algorithm coding trials
-- Save & Continue system
-- Ancient Codex
-- Plains of Origins map
-- Barrier and region progression
-- Soul-Bind Pillars storyline
-- Two Pointer physical puzzle
-- Two Pointer coding challenge
-- Quest-based Codex unlocking
-
-### In Development
-
-The Plains of Origins will continue expanding with additional DSA quests and progression toward its final encounter.
+Screenshots will be added as the game continues to evolve.
 
 ---
 
-## 🧠 Planned Plains of Origins Challenges
+## 🚧 Development Status
 
-The region is designed around several algorithmic techniques:
+### ✅ Implemented
 
-| Quest | Concept |
-|---|---|
-| Soul-Bind Pillars | Two Pointers |
-| Crimson Mist Corridor | Sliding Window |
-| Artillery Strike Zones | Prefix Sum |
-| Titan-Breaker Siege | Binary Search on Answer |
-| Fallen Army | Kadane's Algorithm |
+- [x] RPG game foundation
+- [x] Main menu and game flow
+- [x] Dungeon environment
+- [x] Story / dialogue system
+- [x] Player movement and collision
+- [x] Code Terminal
+- [x] Algorithm coding trials
+- [x] Save & Continue system
+- [x] Ancient Codex
+- [x] Plains of Origins map
+- [x] Barrier and region progression
+- [x] Soul-Bind Pillars storyline
+- [x] Two Pointer physical puzzle
+- [x] Two Pointer coding challenge
+- [x] Quest-based Codex unlocking
 
-Each concept is designed to be introduced through gameplay before its coding challenge.
+### 🔨 Currently In Development
+
+The **Plains of Origins** is being expanded with additional DSA quests, challenges, and progression toward its final encounter.
+
+---
+
+## 🗺️ Roadmap
+
+- [x] Core RPG foundation
+- [x] Dungeon
+- [x] Plains of Origins
+- [x] First DSA quest
+- [x] Two Pointer physical puzzle
+- [x] Integrated coding trial
+- [x] Ancient Codex
+- [x] Save & Continue
+- [ ] Sliding Window quest
+- [ ] Prefix Sum quest
+- [ ] Binary Search quest
+- [ ] Kadane's Algorithm quest
+- [ ] More regions
+- [ ] More enemies and puzzles
+- [ ] Expanded progression system
+- [ ] More programming languages
+- [ ] Final Plains of Origins encounter
+
+---
+
+## 🚀 Getting Started
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/Spade-2006/AlgoVerse.git
+```
+
+### 2. Enter the project
+
+```bash
+cd AlgoVerse
+```
+
+### 3. Install dependencies
+
+Requires Node.js 22 or newer.
+
+```bash
+npm --prefix frontend install
+```
+
+### 4. Configure code execution
+
+Copy `.env.example` to `.env` and point `CODE_EXECUTION_URL` at your code execution service. Self-hosted [Judge0](https://github.com/judge0/judge0) is the default.
+
+Without an execution service, only JavaScript solutions can be run (in the browser).
+
+### 5. Start the backend
+
+```bash
+npm run backend
+```
+
+### 6. Start the game in a second terminal
+
+```bash
+npm run frontend
+```
+
+### Run the tests
+
+```bash
+npm test
+```
 
 ---
 
 ## 🎯 Vision
 
-Algoverse explores a simple idea:
+AlgoVerse is built around one simple idea:
 
 > **What if learning an algorithm felt like discovering a power instead of memorizing a solution?**
 
-The long-term goal is to build a world where DSA concepts become locations, enemies, puzzles, abilities, and memories from the player's journey.
+The long-term vision is to create a world where DSA concepts become:
+
+```text
+Algorithms
+    ↓
+Abilities
+    ↓
+Puzzles
+    ↓
+Enemies
+    ↓
+Quests
+    ↓
+World Mechanics
+    ↓
+Memories
+```
+
+The goal isn't simply to make DSA more entertaining.
+
+It is to make the **intuition behind algorithms something players experience and remember.**
 
 ---
 
 ## 👨‍💻 Developer
 
-Developed by **Satyansh**
+**Satyansh Acharya**
 
 B.Tech Computer Science & Engineering
+
+[![GitHub](https://img.shields.io/badge/GitHub-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Spade-2006)
 
 ---
 
 ## 📄 License
 
-This project is licensed under the MIT License.
+This project is licensed under the **MIT License**.
+
+---
+
+<div align="center">
+
+### ⚔️ Explore. Learn. Solve. Conquer.
+
+**AlgoVerse — Where Algorithms Become Adventures.**
+
+</div>
