@@ -6,6 +6,7 @@ import { TWO_POINTERS_SOLUTIONS } from "../challenges/two-pointers/solutions";
 import { SLIDING_WINDOW_SOLUTIONS } from "../challenges/sliding-window/solutions";
 import { PREFIX_SUM_SOLUTIONS } from "../challenges/prefix-sum/solutions";
 import { ANSWER_SEARCH_SOLUTIONS } from "../challenges/answer-search/solutions";
+import { KADANE_SOLUTIONS } from "../challenges/kadane/solutions";
 
 /**
  * Everything the Ancient Codex can hold. To add a quest, fill in its entry here
@@ -218,7 +219,47 @@ export const CODEX_REGIONS = [
         },
         code: ANSWER_SEARCH_SOLUTIONS,
       },
-      { id: "kadane", quest: "The Fallen Army", isUnlocked: () => false },
+      {
+        id: "kadane",
+        title: "Kadane's Algorithm",
+        quest: "The Fallen Army",
+        isUnlocked: (p) => !!(p.kadaneUnlocked || p.quest5Solved),
+        memory: "I carried two numbers past three hundred years of soldiers: the line I had, and the best one so far.",
+        idea: "Walk the list once. At each value, either add it to the run you have or start a new run with it. A run below zero can only hold the next value back, so let it go. Remember the best run you have seen.",
+        useWhen: [
+          "The question asks for the greatest total of an unbroken run.",
+          "Some values are negative. If none are, the whole list is the answer.",
+          "The run can be any length. If its length is fixed, use a Sliding Window.",
+        ],
+        steps: [
+          "Start both the current run and the best run at the first value.",
+          "At the next value, drop the current run if it is below zero.",
+          "Add the value to the current run.",
+          "If the current run beats the best, remember it.",
+          "After the last value, the best run is the answer.",
+        ],
+        pitfalls: [
+          "Starting the best at 0 is wrong when every value is negative.",
+          "Dropping a run because the next value is negative: only the run's own total matters.",
+          "Returning the current run at the end instead of the best one.",
+          "Forgetting to compare after every value, including the last.",
+        ],
+        time: "O(n)",
+        space: "O(1)",
+        trace: {
+          caption: "The strongest line in -3, 4, -1, 5, -7, 2",
+          values: [-3, 4, -1, 5, -7, 2],
+          rows: [
+            { marks: { 0: "new" }, out: [], note: "The first line is -3. Best: -3." },
+            { marks: { 1: "new" }, out: [0], note: "-3 is below zero, so start again. Line 4. Best: 4." },
+            { marks: { 1: "start", 2: "keep" }, out: [0], note: "Line 3. Weaker, but still worth keeping. Best: 4." },
+            { marks: { 1: "start", 3: "keep" }, out: [0], note: "Line 8. Best: 8." },
+            { marks: { 1: "start", 4: "keep" }, out: [0], note: "Line 1. Still above zero. Best: 8." },
+            { marks: { 1: "start", 5: "keep" }, out: [0], note: "Line 3. The end. The answer is 8." },
+          ],
+        },
+        code: KADANE_SOLUTIONS,
+      },
     ],
   },
   { id: "temple", name: "Temple of Echoes", isKnown: () => false, entries: [] },

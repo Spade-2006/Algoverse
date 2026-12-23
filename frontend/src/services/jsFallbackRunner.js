@@ -54,6 +54,13 @@ const INPUT_GENERATORS = {
     const stones = Array.from({ length: randomInt(1, 15) }, () => randomInt(1, 40));
     return { stones, shots: randomInt(1, stones.length) };
   },
+  "kadane": (i) => {
+    // One long rank that trying every line can't finish in time
+    if (i === 0) return { strengths: generateValues(300_000, 48) };
+    // Then one where everyone is tired: the answer is below zero
+    const strongest = i === 1 ? -1 : 50;
+    return { strengths: Array.from({ length: randomInt(1, 20) }, () => randomInt(-50, strongest)) };
+  },
 };
 
 function runInWorker(sourceCode, functionName, inputs) {

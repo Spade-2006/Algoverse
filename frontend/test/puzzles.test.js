@@ -12,6 +12,7 @@ import {
 import {
   createWall, assignShots, countShots, knownRange, testStrength, submitCount, fire,
 } from "../src/game/puzzles/siegeWall.js";
+import { RANK_COUNT, createRank, strongestLines, chooseLine, marchOn, explainMistake } from "../src/game/puzzles/fallenArmy.js";
 
 const isSorted = (marks) => {
   const known = marks.map((m, i) => [m, i]).filter(([m]) => m !== null);
@@ -254,4 +255,80 @@ test("siege: a stone too heavy to move needs no counting, and repeats cost nothi
   assert.deepEqual(tested.tested, [{ strength: 3, isEnough: false }]);
   assert.equal(testStrength(tested, 3), tested);
   assert.equal(testStrength(wall, 16), wall);
+});
+
+/** Walks a rank. Both choices see only what the player can: this soldier, their line and the banner. */
+const command = (state, isKept, isPlanting) => {
+  while (state.phase === "choose" || state.phase === "banner") {
+    state = state.phase === "choose"
+      ? chooseLine(state, isKept(state.line, state.strengths[state.index]))
+      : marchOn(state, isPlanting(state.line, state.banner?.strength ?? -Infinity, state));
+  }
+  return state;
+};
+const isHelpful = (line) => line > 0;
+const isBest = (line, best) => line > best;
+
+test("army: carrying the line and the best one always holds the rank", () => {
+  for (let run = 0; run < 3000; run++) {
+    const state = command(createRank(run % RANK_COUNT), isHelpful, isBest);
+    assert.equal(state.phase, "held");
+    assert.equal(state.slip, null);
+  }
+});
+
+test("army: every shortcut fails on the first two ranks", () => {
+  const shortcuts = {
+    "never letting go": [() => true, isBest],
+    "starting again at every weak soldier": [(_, soldier) => soldier > 0, isBest],
+    "standing alone": [() => false, isBest],
+    "planting on the last line": [isHelpful, () => true],
+    "planting whenever the line grows": [isHelpful, (_line, _best, s) => s.strengths[s.index] > 0],
+    "planting once": [isHelpful, (line, best) => best === -Infinity && line > 0],
+  };
+  for (const [name, [isKept, isPlanting]] of Object.entries(shortcuts)) {
+    let held = 0;
+    for (let run = 0; run < 1000; run++) {
+      if (command(createRank(run % 2), isKept, isPlanting).phase === "held") held++;
+    }
+    // Planting once can be right by luck, when the line then never beats itself
+    assert.ok(held === 0 || (name === "planting once" && held < 200), `${name}: ${held} of 1000`);
+  }
+});
+
+test("army: guessing rarely holds a rank", () => {
+  const toss = () => Math.random() < 0.5;
+  for (const [rank, limit] of [[0, 150], [1, 100], [2, 350]]) {
+    let held = 0;
+    for (let run = 0; run < 1000; run++) if (command(createRank(rank), toss, toss).phase === "held") held++;
+    assert.ok(held < limit, `rank ${rank + 1}: ${held} of 1000`);
+  }
+});
+
+test("army: in the last rank everyone is weak, and someone must still be chosen", () => {
+  for (let run = 0; run < 500; run++) {
+    const rank = createRank(2);
+    assert.ok(rank.strengths.every((s) => s < 0));
+    assert.equal(strongestLines(rank.strengths)[0].strength, Math.max(...rank.strengths));
+    const nobody = command(rank, isHelpful, (line) => line > 0);
+    assert.equal(nobody.phase, "lost");
+    assert.equal(nobody.banner, null);
+    assert.match(explainMistake(nobody), /nowhere/);
+  }
+});
+
+test("army: a lost rank always has a reason, and each kind is named", () => {
+  const toss = () => Math.random() < 0.5;
+  for (let run = 0; run < 3000; run++) {
+    const state = command(createRank(run % RANK_COUNT), toss, toss);
+    if (state.phase !== "lost") continue;
+    assert.ok(!state.banner || state.slip);
+    assert.ok(!/undefined|NaN|Infinity/.test(explainMistake(state)));
+  }
+  const rank = { ...createRank(0), strengths: [-3, 4, -1, 5, -7, 2], line: -3 };
+  const kind = (...args) => command(rank, ...args).slip.kind;
+  assert.equal(kind(() => true, isBest), "dragged");
+  assert.equal(kind((line, soldier) => line > 0 && soldier > 0, isBest), "dropped");
+  assert.equal(kind(isHelpful, () => true), "lowered");
+  assert.equal(kind(isHelpful, () => false), "missed");
 });

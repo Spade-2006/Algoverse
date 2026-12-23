@@ -7,9 +7,10 @@ import { isCorrectAnswer } from "../../frontend/src/challenges/verify.js";
 import { SLIDING_WINDOW_SOLUTIONS } from "../../frontend/src/challenges/sliding-window/solutions.js";
 import { PREFIX_SUM_SOLUTIONS } from "../../frontend/src/challenges/prefix-sum/solutions.js";
 import { ANSWER_SEARCH_SOLUTIONS } from "../../frontend/src/challenges/answer-search/solutions.js";
+import { KADANE_SOLUTIONS } from "../../frontend/src/challenges/kadane/solutions.js";
 
 const readJson = (path) => JSON.parse(fs.readFileSync(new URL(path, import.meta.url), "utf8"));
-const IDS = ["binary-search", "two-pointers", "sliding-window", "prefix-sum", "answer-search"];
+const IDS = ["binary-search", "two-pointers", "sliding-window", "prefix-sum", "answer-search", "kadane"];
 
 test("every stored expected answer satisfies the verifier", () => {
   for (const id of IDS) {
@@ -104,4 +105,30 @@ test("answer search: only the weakest strength is accepted", () => {
   assert.ok(isCorrectAnswer("answer-search", input, 8));
   assert.ok(!isCorrectAnswer("answer-search", input, 7));
   assert.ok(!isCorrectAnswer("answer-search", input, 9));
+});
+
+test("kadane: the reference passes every test, and trying every line is too slow", () => {
+  assertOnlyFastPasses("kadane", KADANE_SOLUTIONS.javascript, `function strongestLine(a) {
+    let best = -Infinity;
+    for (let s = 0; s < a.length; s++) {
+      let t = 0;
+      for (let e = s; e < a.length; e++) {
+        t += a[e];
+        if (t > best) best = t;
+      }
+    }
+    return best;
+  }`);
+});
+
+test("kadane: an empty line is not an answer", () => {
+  assert.ok(isCorrectAnswer("kadane", { strengths: [-6, -2, -5] }, -2));
+  assert.ok(!isCorrectAnswer("kadane", { strengths: [-6, -2, -5] }, 0));
+});
+
+test("a challenge without a second value calls the function with the array alone", () => {
+  for (const lang of ["cpp", "java"]) {
+    const out = buildHarness(lang, "", [{ input: { strengths: [1, -2] } }], "kadane", "tag");
+    assert.ok(out.includes("strongestLine(arr)") && !out.includes("target"), lang);
+  }
 });

@@ -11,8 +11,8 @@ const isInt = (v) => typeof v === "number" && Number.isInteger(v);
  * or in a Java array literal. The backend harnesses build the same array inside
  * the submitted program, so this formula must match theirs.
  */
-export function generateValues(length) {
-  return Array.from({ length }, (_, i) => ((i % 1009) * (i % 1013)) % 97);
+export function generateValues(length, shift = 0) {
+  return Array.from({ length }, (_, i) => ((i % 1009) * (i % 1013)) % 97 - shift);
 }
 
 /** Strikes for a speed test. The backend harnesses use the same formula. */
@@ -91,6 +91,16 @@ const VERIFIERS = {
     const heaviest = weights.reduce((max, weight) => Math.max(max, weight), 0);
     return isInt(received) && received >= heaviest && countShots(received) <= shots
       && (received === heaviest || countShots(received - 1) > shots);
+  },
+
+  "kadane": ({ strengths, length, shift }, received) => {
+    let line = -Infinity;
+    let best = -Infinity;
+    (strengths ?? generateValues(length, shift)).forEach((strength) => {
+      line = Math.max(line, 0) + strength;
+      best = Math.max(best, line);
+    });
+    return received === best;
   },
 };
 

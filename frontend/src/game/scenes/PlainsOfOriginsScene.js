@@ -19,6 +19,7 @@ import {
 import { MistCorridorQuest } from "../quests/mistCorridorQuest";
 import { ArtilleryQuest } from "../quests/artilleryQuest";
 import { SiegeQuest } from "../quests/siegeQuest";
+import { ArmyQuest } from "../quests/armyQuest";
 
 // ─── Directional row mapping ──────────────────────────────────────────────────
 const DIRECTIONS = {
@@ -579,7 +580,7 @@ export default class PlainsOfOriginsScene extends Phaser.Scene {
       this.fKey     = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.F);
 
       // In story order: each one opens when the one before it is solved
-      this.quests = [MistCorridorQuest, ArtilleryQuest, SiegeQuest]
+      this.quests = [MistCorridorQuest, ArtilleryQuest, SiegeQuest, ArmyQuest]
         .map((Quest) => new Quest(this, map, savedProgress));
       this.quests.forEach((quest, i) => {
         if (i === 0 || this.quests[i - 1].isSolved) quest.open(true);

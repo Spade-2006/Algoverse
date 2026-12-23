@@ -8,6 +8,8 @@ import prefixSumMeta from "./prefix-sum/challenge.json";
 import prefixSumTests from "./prefix-sum/tests/tests.json";
 import answerSearchMeta from "./answer-search/challenge.json";
 import answerSearchTests from "./answer-search/tests/tests.json";
+import kadaneMeta from "./kadane/challenge.json";
+import kadaneTests from "./kadane/tests/tests.json";
 
 const CHALLENGE_REGISTRY = {
   "binary-search": {
@@ -58,6 +60,16 @@ const CHALLENGE_REGISTRY = {
       java: `static int weakestStrength(int[] stones, int shots) {\n    // Write your Binary Search on Answer solution here\n    \n}`,
       python: `def weakestStrength(stones, shots):\n    # Write your Binary Search on Answer solution here\n    pass`,
       javascript: `function weakestStrength(stones, shots) {\n    // Write your Binary Search on Answer solution here\n    \n}`,
+    },
+  },
+  "kadane": {
+    meta: kadaneMeta,
+    tests: kadaneTests,
+    starters: {
+      cpp: `int strongestLine(const vector<int>& strengths) {\n    // Write your Kadane's Algorithm solution here\n    \n}`,
+      java: `static int strongestLine(int[] strengths) {\n    // Write your Kadane's Algorithm solution here\n    \n}`,
+      python: `def strongestLine(strengths):\n    # Write your Kadane's Algorithm solution here\n    pass`,
+      javascript: `function strongestLine(strengths) {\n    // Write your Kadane's Algorithm solution here\n    \n}`,
     },
   },
 };

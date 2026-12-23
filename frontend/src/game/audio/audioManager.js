@@ -39,6 +39,11 @@ const TRACKS = {
     chords: [[36, 48, 55, 60], [34, 46, 53, 58], [41, 48, 56, 60], [31, 43, 50, 59]],
     melody: [60, 63, 65, 67, 70],
   },
+  army: {
+    chordSeconds: 7, wave: "triangle", pluckChance: 0.22,
+    chords: [[38, 50, 57, 65], [34, 46, 53, 62], [41, 48, 57, 60], [36, 48, 55, 64]],
+    melody: [62, 65, 67, 69, 72],
+  },
 };
 
 // [midi note, start seconds, length seconds, wave]

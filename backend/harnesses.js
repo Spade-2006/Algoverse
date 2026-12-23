@@ -44,6 +44,10 @@ export function buildHarness(language, playerCode, allTests, challengeId, tag) {
     const renamed = inputs.map(({ stones, length, shots }) => ({ arr: stones, length, target: shots }));
     return ARRAY_AND_NUMBER_HARNESSES[language](playerCode, renamed, tag, "weakestStrength");
   }
+  if (challengeId === "kadane") {
+    const renamed = inputs.map(({ strengths, length, shift }) => ({ arr: strengths, length, shift }));
+    return ARRAY_AND_NUMBER_HARNESSES[language](playerCode, renamed, tag, "strongestLine");
+  }
   if (challengeId === "prefix-sum") return PREFIX_SUM_HARNESSES[language](playerCode, inputs, tag);
   switch (language) {
     case "cpp":
@@ -61,11 +65,14 @@ export function buildHarness(language, playerCode, allTests, challengeId, tag) {
 
 // ─────────────────────────────────────────────────────────────────────────────
 // (int[] arr, int target) -> int HARNESSES
-// Used by Binary Search (search), Sliding Window (findCalmestStretch) and Binary
-// Search on Answer (weakestStrength).
+// Used by Binary Search (search), Sliding Window (findCalmestStretch), Binary
+// Search on Answer (weakestStrength) and Kadane's Algorithm (strongestLine).
+// A test without a `target` calls the function with the array alone.
 // A test with `length` instead of `arr` builds its array inside the program,
 // using the same formula as generateValues in frontend/src/challenges/verify.js.
 // ─────────────────────────────────────────────────────────────────────────────
+
+const argumentsFor = ({ target }) => (target === undefined ? "arr" : "arr, target");
 
 const ARRAY_AND_NUMBER_HARNESSES = {
   cpp: buildCppHarness,
@@ -81,10 +88,10 @@ function buildCppHarness(playerCode, tests, tag, fn = "search") {
     testCode += `    {\n`;
     testCode += t.arr
       ? `        std::vector<int> arr = { ${t.arr.join(", ")} };\n`
-      : `        std::vector<int> arr(${t.length});\n        for (int i = 0; i < ${t.length}; ++i) arr[i] = ((i % 1009) * (i % 1013)) % 97;\n`;
-    testCode += `        int target = ${t.target};\n`;
+      : `        std::vector<int> arr(${t.length});\n        for (int i = 0; i < ${t.length}; ++i) arr[i] = ((i % 1009) * (i % 1013)) % 97 - ${t.shift ?? 0};\n`;
+    if (t.target !== undefined) testCode += `        int target = ${t.target};\n`;
     testCode += `        try {\n`;
-    testCode += `            int res = ${callee}(arr, target);\n`;
+    testCode += `            int res = ${callee}(${argumentsFor(t)});\n`;
     testCode += `            std::cout << "[ALGOVERSE_TEST_RESULT:${tag}:${i}] " << res << "\\n";\n`;
     testCode += `        } catch (...) {\n`;
     testCode += `            std::cout << "[ALGOVERSE_TEST_RESULT:${tag}:${i}] EXCEPTION\\n";\n`;
@@ -116,9 +123,9 @@ function buildJavaHarness(playerCode, tests, tag, fn = "search") {
     testCode += `        try {\n`;
     testCode += t.arr
       ? `            int[] arr = new int[]{ ${t.arr.join(", ")} };\n`
-      : `            int[] arr = new int[${t.length}];\n            for (int i = 0; i < ${t.length}; i++) arr[i] = ((i % 1009) * (i % 1013)) % 97;\n`;
-    testCode += `            int target = ${t.target};\n`;
-    testCode += `            int res = ${receiver}.${fn}(arr, target);\n`;
+      : `            int[] arr = new int[${t.length}];\n            for (int i = 0; i < ${t.length}; i++) arr[i] = ((i % 1009) * (i % 1013)) % 97 - ${t.shift ?? 0};\n`;
+    if (t.target !== undefined) testCode += `            int target = ${t.target};\n`;
+    testCode += `            int res = ${receiver}.${fn}(${argumentsFor(t)});\n`;
     testCode += `            System.out.println("[ALGOVERSE_TEST_RESULT:${tag}:${i}] " + res);\n`;
     testCode += `        } catch (Exception e) {\n`;
     testCode += `            System.out.println("[ALGOVERSE_TEST_RESULT:${tag}:${i}] EXCEPTION");\n`;
@@ -154,12 +161,12 @@ def _run_harness():
     tests = json.loads('''${jsonTests}''')
     for i, test in enumerate(tests):
         try:
-            arr = test["arr"] if "arr" in test else [((i % 1009) * (i % 1013)) % 97 for i in range(test["length"])]
-            target = test["target"]
+            arr = test["arr"] if "arr" in test else [((i % 1009) * (i % 1013)) % 97 - test.get("shift", 0) for i in range(test["length"])]
+            args = [arr, test["target"]] if "target" in test else [arr]
             if "${fn}" in globals():
-                res = ${fn}(arr, target)
+                res = ${fn}(*args)
             elif "Solution" in globals():
-                res = Solution().${fn}(arr, target)
+                res = Solution().${fn}(*args)
             else:
                 res = -1
             print(f"[ALGOVERSE_TEST_RESULT:${tag}:{i}] {res}")
@@ -181,13 +188,14 @@ function _runHarness() {
   const tests = ${jsonTests};
   tests.forEach((test, i) => {
     try {
-      const arr = test.arr || Array.from({ length: test.length }, (_, i) => ((i % 1009) * (i % 1013)) % 97);
+      const arr = test.arr || Array.from({ length: test.length }, (_, i) => ((i % 1009) * (i % 1013)) % 97 - (test.shift || 0));
+      const args = "target" in test ? [arr, test.target] : [arr];
       let res;
       if (typeof ${fn} === "function") {
-        res = ${fn}(arr, test.target);
+        res = ${fn}(...args);
       } else if (typeof Solution === "function") {
         const sol = new Solution();
-        res = sol.${fn}(arr, test.target);
+        res = sol.${fn}(...args);
       } else {
         res = -1;
       }

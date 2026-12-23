@@ -70,3 +70,12 @@ test("siege progress survives a save from an earlier region", () => {
   assert.deepEqual(progression.quest4Data, { wall: 1, hasReadNames: false });
   SaveManager.deleteSave();
 });
+
+test("army progress survives a save from an earlier region", () => {
+  SaveManager.saveGame({ quest5PhysicalSolved: true, quest5Data: { rank: 2, hasSeenEnding: false } });
+  SaveManager.saveGame({ gateUnlocked: true });
+  const { progression } = SaveManager.loadGame();
+  assert.equal(progression.quest5PhysicalSolved, true);
+  assert.deepEqual(progression.quest5Data, { rank: 2, hasSeenEnding: false });
+  SaveManager.deleteSave();
+});

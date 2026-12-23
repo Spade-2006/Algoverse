@@ -10,7 +10,7 @@ the Soul-Bind Pillars (called `quest1` in the code and "Quest I" in the README).
 | 2 (built) | Quest 3: The Crimson Mist Corridor | Sliding Window |
 | 3 (built) | Quest 4: The Artillery Strike Zones | Prefix Sum |
 | 4 (built) | Quest 5: The Titan-Breaker Siege | Binary Search on Answer |
-| 5 | Quest 6: The Fallen Army, and an ending for the Plains | Kadane's Algorithm |
+| 5 (built) | Quest 6: The Fallen Army, and an ending for the Plains | Kadane's Algorithm |
 | 6 | Public release | |
 
 ## The rule every quest follows
@@ -19,7 +19,7 @@ The puzzle must be winnable by the algorithm and not by luck or brute force.
 Quest 1 does this with four looks at fifteen stones. Quest 2 does it by hiding
 the sum on the second pillar. Quest 3 does it by never showing the whole ward at
 once. Quest 4 does it by allowing two looks per strike. Quest 5 does it by allowing just
-enough tests to halve the range. A quest is ready for the Code Trial only when a
+enough tests to halve the range. Quest 6 does it by hiding every soldier but one. A quest is ready for the Code Trial only when a
 test proves both halves: the right method always wins, and guessing does not.
 
 ## Phase 2: The Crimson Mist Corridor (built)
@@ -64,11 +64,19 @@ The east of the Plains, through the gate at the end of the artillery road.
 - **Story:** the wall guards a list of the people who first worked out each method.
   One name is worn away after "Grand...". The last row is an army that marched north.
 
-## Phase 5: The Fallen Army (next, and last in the Plains)
+## Phase 5: The Fallen Army (built, and last in the Plains)
 
-Teaches Kadane's Algorithm: find the strongest unbroken line of soldiers, some of
-whom weaken it. One pass, and the player must choose when to abandon a line and
-start again. It goes in the north, and ends the region.
+The north of the Plains, across the river from the garden behind the wall.
+
+- **Rules:** `frontend/src/game/puzzles/fallenArmy.js`
+- **Quest and dialogue:** `armyQuest.js` and `armyDialogue.js` in
+  `frontend/src/game/quests/`
+- **Map:** the "Fallen Army" object layer
+- **Art:** the project has no soldiers, so they are drawn in code from a small grid
+  of letters at the top of `armyQuest.js`.
+- **Story:** someone left the last rank long ago and walked south. The Grandmaster
+  changes the subject. The road north leads to the Temple of Echoes, which is not
+  built: a title card says so.
 
 ## How the two of them talk
 
@@ -82,7 +90,6 @@ The map is 90 × 60 tiles. A full-size quest uses about 32 × 18.
 
 | Empty area | Columns, rows | Size | Fits |
 |---|---|---|---|
-| North, east of the ruins | 25–59, 0–27 | 35 × 28 | Two full-size quests, or one very large |
 | Hills behind the artillery field | 45–66, 30–41 | 22 × 12 | One small quest |
 | North-east corners | 62–76 and 79–89, 0–7 | 15 × 8 and 11 × 8 | Secrets or scenery |
 

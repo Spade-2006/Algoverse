@@ -146,6 +146,20 @@ The Code Trial asks for `weakestStrength(stones, shots)`. One of its tests is a 
 
 ---
 
+## ⚔️ Quest V — The Fallen Army
+
+North of the wall, an army is still holding back the mist. It was told to stand until relieved, and nobody came.
+
+The Hero walks past each rank once and must plant the only banner on its strongest unbroken line. At each soldier: keep the line, or start a new one?
+
+- The first rank shows every number and adds up the line.
+- The second shows one soldier at a time. The Hero must carry two numbers: this line, and the best one so far.
+- In the last rank everyone is tired, and someone must still be chosen.
+
+The Code Trial asks for `strongestLine(strengths)`. One of its tests is a rank of 300,000 soldiers. Relieving the army ends the Plains of Origins.
+
+---
+
 ## 📜 Ancient Codex
 
 Algorithms discovered during the journey are permanently recorded inside the **Ancient Codex**.
@@ -395,8 +409,8 @@ The detailed plan, including the design of the next quest, is in [docs/ROADMAP.m
 - [x] Save & Continue
 - [x] Sliding Window quest
 - [x] Prefix Sum quest
-- [ ] Binary Search quest
-- [ ] Kadane's Algorithm quest
+- [x] Binary Search quest
+- [x] Kadane's Algorithm quest
 - [ ] More regions
 - [ ] More enemies and puzzles
 - [ ] Expanded progression system

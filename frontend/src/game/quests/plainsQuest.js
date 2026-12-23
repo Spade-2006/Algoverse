@@ -127,12 +127,12 @@ export class PlainsQuest {
 
   // ─── Panel ───────────────────────────────────────────────────────────────
   createPanel() {
-    const text = (size, color) => this.scene.add.text(0, 0, "", { fontFamily: FONT, fontSize: size, color, align: "center" })
+    const text = (size, color, font = NUMBER_FONT) => this.scene.add.text(0, 0, "", { fontFamily: font, fontStyle: font === FONT ? "" : "bold", fontSize: size, color, align: "center" })
       .setOrigin(0.5, 0).setScrollFactor(0).setDepth(5001);
     this.panel = this.scene.add.graphics().setScrollFactor(0).setDepth(5000);
-    this.panelTitle = text("9px", "#e8a0a8");
-    this.panelMain = text("18px", "#ffffff");
-    this.panelHelp = text("9px", "#7ff4ff");
+    this.panelTitle = text("14px", "#e8a0a8");
+    this.panelMain = text("26px", "#ffffff");
+    this.panelHelp = text("9px", "#7ff4ff", FONT);
   }
 
   updatePanel() {
@@ -154,8 +154,8 @@ export class PlainsQuest {
       this.panel.fillStyle(0x14060a, 0.94).fillRoundedRect(width / 2 - boxWidth / 2, top, boxWidth, PANEL_HEIGHT, 8);
       this.panel.lineStyle(2, this.panelColor, 1).strokeRoundedRect(width / 2 - boxWidth / 2, top, boxWidth, PANEL_HEIGHT, 8);
     }
-    this.panelTitle.setPosition(width / 2, top + 14);
-    this.panelMain.setPosition(width / 2, top + 36);
+    this.panelTitle.setPosition(width / 2, top + 11);
+    this.panelMain.setPosition(width / 2, top + 32);
     this.panelHelp.setPosition(width / 2, top + 70);
   }
 

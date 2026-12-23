@@ -11,6 +11,7 @@ import * as lines from "./siegeDialogue";
 const REGION = { left: 1984, right: 2880, top: 330, bottom: 1280 };
 const GATE = { x: 2464, y: 1744, width: 40, height: 96 };
 const CROSSING = { x: 2640, y: 1312, columns: [81, 82, 83], rows: [40, 41] };
+const RIVER_X = 1920; // the river's east bank, where the cliffs begin
 const MEMORIAL_Y = 560; // north of here, the hero is behind the wall
 const VIEW_WIDTH = 940; // world width that shows the whole wall
 const SCALE = { left: 2110, right: 2754, y: 706, height: 18 };
@@ -80,7 +81,7 @@ export class SiegeQuest extends PlainsQuest {
     this.wallBlock = this.addBlock((first.x + last.x) / 2, first.y - 16, last.x - first.x + 96, 36);
 
     // The cliffs on both sides, and the far end of the garden behind the wall
-    this.addBlock((REGION.left + first.x - 46) / 2, first.y - 16, first.x - 46 - REGION.left, 36);
+    this.addBlock((RIVER_X + first.x - 46) / 2, first.y - 16, first.x - 46 - RIVER_X, 36);
     this.addBlock((REGION.right + last.x + 46) / 2, first.y - 16, REGION.right - last.x - 46, 36);
     this.addBlock((REGION.left + REGION.right) / 2, REGION.top, REGION.right - REGION.left, 30);
 
