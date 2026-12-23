@@ -44,6 +44,12 @@ export const PROPS = {
   "green-tree":    { ...TREES, rect: [70, 100, 276, 342] },
   "pine":          { ...TREES, rect: [56, 456, 190, 310] },
   "cliff":         { sheet: "ts-rocks", scale: 0.8, rect: [1064, 494, 198, 204], solid: true },
+  "pillar":        { sheet: "ts-rocks", scale: 0.84, rect: [906, 496, 112, 194] },
+  "boulder-pile":  { sheet: "ts-rocks", scale: 0.6, rect: [872, 124, 140, 104], solid: true },
+  "wood-pile":     { ...DECOR, rect: [668, 336, 154, 112], solid: true },
+  "cooking-pot":   { ...DECOR, rect: [1174, 480, 140, 144], solid: true },
+  "bench":         { ...DECOR, rect: [676, 670, 134, 82], solid: true },
+  "flower-box":    { ...DECOR, rect: [844, 658, 128, 96], solid: true },
   "slab":          { sheet: "ts-rocks", scale: 0.46, rect: [46, 748, 202, 204] },
 };
 

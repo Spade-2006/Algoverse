@@ -72,6 +72,26 @@ const VERIFIERS = {
       && received.length === expected.length
       && received.every((value, i) => value === expected[i]);
   },
+
+  "answer-search": ({ stones, length, shots }, received) => {
+    const weights = stones ?? generateValues(length);
+    const countShots = (strength) => {
+      let used = 1;
+      let carried = 0;
+      weights.forEach((weight) => {
+        if (carried + weight > strength) {
+          used++;
+          carried = 0;
+        }
+        carried += weight;
+      });
+      return used;
+    };
+    // The weakest that works: it works, and one less does not
+    const heaviest = weights.reduce((max, weight) => Math.max(max, weight), 0);
+    return isInt(received) && received >= heaviest && countShots(received) <= shots
+      && (received === heaviest || countShots(received - 1) > shots);
+  },
 };
 
 export function isCorrectAnswer(challengeId, input, received) {

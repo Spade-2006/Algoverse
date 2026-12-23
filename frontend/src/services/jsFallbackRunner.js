@@ -48,6 +48,12 @@ const INPUT_GENERATORS = {
     });
     return { field, strikes };
   },
+  "answer-search": (i) => {
+    // One long wall that trying every strength can't finish in time
+    if (i === 0) return { stones: generateValues(300_000), shots: 2 };
+    const stones = Array.from({ length: randomInt(1, 15) }, () => randomInt(1, 40));
+    return { stones, shots: randomInt(1, stones.length) };
+  },
 };
 
 function runInWorker(sourceCode, functionName, inputs) {

@@ -9,6 +9,9 @@ import {
   CRATER_COUNT, MAX_NUMBER, createField, runningTotals, strikeTotal, currentStrike,
   carve, walk, look, answerStrike,
 } from "../src/game/puzzles/artilleryField.js";
+import {
+  createWall, assignShots, countShots, knownRange, testStrength, submitCount, fire,
+} from "../src/game/puzzles/siegeWall.js";
 
 const isSorted = (marks) => {
   const known = marks.map((m, i) => [m, i]).filter(([m]) => m !== null);
@@ -191,4 +194,64 @@ test("artillery: no third look, and no walking before the field is carved", () =
   let state = carveAll(field, runningTotals(field.damage));
   state = walkTo(walkTo(state, 1), 4);
   assert.deepEqual(walkTo(state, 6).looks, [1, 4]);
+});
+
+/** Plays a wall: `choose` picks each strength to test from what is known. */
+const besiege = (state, choose) => {
+  while (state.phase === "aim" && state.testsLeft > 0) {
+    const { weak, enough } = knownRange(state);
+    if (enough - weak === 1) break;
+    state = testStrength(state, choose(weak, enough));
+    if (state.phase === "count") state = submitCount(state, countShots(state.stones, state.counting));
+  }
+  return fire(state, knownRange(state).enough);
+};
+
+test("siege: halving the range always opens the wall", () => {
+  for (let run = 0; run < 2000; run++) {
+    const state = besiege(createWall(run % 2), (weak, enough) => Math.floor((weak + enough) / 2));
+    assert.equal(state.phase, "opened");
+  }
+});
+
+test("siege: trying strengths one by one rarely does", () => {
+  for (const wall of [0, 1]) {
+    let opened = 0;
+    for (let run = 0; run < 1000; run++) {
+      if (besiege(createWall(wall), (weak) => weak + 1).phase === "opened") opened++;
+      if (besiege(createWall(wall), (_, enough) => enough - 1).phase === "opened") opened++;
+    }
+    assert.ok(opened < 700, `wall ${wall + 1}: ${opened} of 2000`);
+  }
+});
+
+test("siege: a shot takes whole stones, in order", () => {
+  assert.deepEqual(assignShots([4, 3, 5, 2, 2, 6], 9), [1, 1, 2, 2, 2, 3]);
+  assert.equal(assignShots([4, 3, 5], 4), null);
+  assert.equal(countShots([4, 3, 5], 4), Infinity);
+});
+
+test("siege: each kind of slip is named", () => {
+  const wall = { ...createWall(), stones: [5, 5, 5, 5, 5, 5], shots: 3 }; // weakest: 10
+  const counting = testStrength(wall, 8);
+  assert.equal(countShots(wall.stones, 8), 6);
+  assert.equal(submitCount(counting, 4).mistake, "divided");
+  assert.equal(submitCount(counting, 5).mistake, "miscount");
+  assert.equal(submitCount(submitCount(counting, 5), 5).phase, "lost");
+
+  const seen = (...strengths) => ({ ...wall, tested: strengths.map((s) => ({ strength: s, isEnough: s >= 10 })) });
+  assert.equal(fire(seen(8, 12), 7).mistake, "known-weak");
+  assert.equal(fire(seen(8, 12), 13).mistake, "known-stronger");
+  assert.equal(fire(seen(8, 12), 9).mistake, "too-weak");
+  assert.equal(fire(seen(8, 12), 11).mistake, "too-strong");
+  assert.equal(fire(seen(5, 6, 7), 8).mistake, "one-by-one");
+  assert.equal(fire(seen(8, 12), 10).phase, "opened");
+});
+
+test("siege: a stone too heavy to move needs no counting, and repeats cost nothing", () => {
+  const wall = { ...createWall(), stones: [5, 5, 5, 5, 5, 5], shots: 3 };
+  const tested = testStrength(wall, 3);
+  assert.deepEqual(tested.tested, [{ strength: 3, isEnough: false }]);
+  assert.equal(testStrength(tested, 3), tested);
+  assert.equal(testStrength(wall, 16), wall);
 });

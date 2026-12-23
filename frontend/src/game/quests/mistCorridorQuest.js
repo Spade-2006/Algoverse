@@ -51,7 +51,7 @@ export class MistCorridorQuest extends PlainsQuest {
   createSlabs() {
     this.slabLabels = this.slabs.map(({ x, y }) => {
       addProp(this.scene, "slab", x, y + 46).setDepth(1);
-      return this.addNumber(x, y, "20px");
+      return this.addNumber(x, y, "30px");
     });
 
     this.ward = this.scene.add.rectangle(0, this.wallY, SLAB_WIDTH * WARD_SIZE - 6, 94, 0x00e5ff, 0.12)
@@ -200,13 +200,8 @@ export class MistCorridorQuest extends PlainsQuest {
     });
   }
 
-  handleTyping(event) {
-    if (!this.isActive || this.scene.isDialogueActive || this.state.phase !== "total") return;
-    if (/^[0-9]$/.test(event.key) && this.typed.length < 2) this.typed += event.key;
-    else if (event.key === "Backspace") this.typed = this.typed.slice(0, -1);
-    else return;
-    audio.sfx("select");
-    this.refresh();
+  canType() {
+    return this.state.phase === "total";
   }
 
   confirmTotal() {

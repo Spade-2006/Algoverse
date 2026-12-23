@@ -40,6 +40,10 @@ export function buildHarness(language, playerCode, allTests, challengeId, tag) {
     const renamed = inputs.map(({ mist, length, k }) => ({ arr: mist, length, target: k }));
     return ARRAY_AND_NUMBER_HARNESSES[language](playerCode, renamed, tag, "findCalmestStretch");
   }
+  if (challengeId === "answer-search") {
+    const renamed = inputs.map(({ stones, length, shots }) => ({ arr: stones, length, target: shots }));
+    return ARRAY_AND_NUMBER_HARNESSES[language](playerCode, renamed, tag, "weakestStrength");
+  }
   if (challengeId === "prefix-sum") return PREFIX_SUM_HARNESSES[language](playerCode, inputs, tag);
   switch (language) {
     case "cpp":
@@ -57,7 +61,8 @@ export function buildHarness(language, playerCode, allTests, challengeId, tag) {
 
 // ─────────────────────────────────────────────────────────────────────────────
 // (int[] arr, int target) -> int HARNESSES
-// Used by Binary Search (search) and Sliding Window (findCalmestStretch).
+// Used by Binary Search (search), Sliding Window (findCalmestStretch) and Binary
+// Search on Answer (weakestStrength).
 // A test with `length` instead of `arr` builds its array inside the program,
 // using the same formula as generateValues in frontend/src/challenges/verify.js.
 // ─────────────────────────────────────────────────────────────────────────────

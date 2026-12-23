@@ -1,95 +1,128 @@
 /**
  * Dialogue for the Crimson Mist Corridor.
  *
- * The Grandmaster's voice: short sentences. He answers the question that was
- * asked, not the one that was meant. He never praises outright and never
- * explains the method; the Hero has to say it.
+ * How these two talk, in every Plains quest:
+ * - The Grandmaster is calm and brief. He answers the question that was asked,
+ *   not the one that was meant, and mentions danger slightly too late.
+ * - The Hero complains, is right to, and works the method out alone.
+ * - The joke comes first and the rule comes last, so the rule is remembered.
  */
 const gm = (text) => ({ speaker: "Grandmaster", text });
 const hero = (text) => ({ speaker: "Hero", text });
 
 export const MIST_TOUCH = [
-  hero("What was I... why did I come over here?"),
-  gm("Step back."),
-  hero("The mist. I had a thought, and then I didn't."),
-  gm("It takes whatever is not being held."),
-  hero("Is that supposed to be comforting?"),
-  gm("No."),
+  hero("Wait. Why did I come over here?"),
+  gm("You walked into the mist."),
+  hero("No, I didn't."),
+  gm("You said that last time."),
+  hero("...Last time?"),
+  gm("And the time before."),
+  hero("What IS this stuff?"),
+  gm("It takes whatever you are not holding on to."),
+  hero("You could've put up a sign."),
+  gm("There is a sign. You liked it."),
 ];
 
 export const BRIEFING = [
-  gm("You are on the wrong side."),
-  hero("And you're on the right one. How did you get over there?"),
+  hero("You were behind me a minute ago."),
+  gm("Yes."),
+  hero("And now you're on the other side of the deadly fog."),
+  gm("Yes."),
+  hero("How did you get over there?"),
   gm("I walked."),
-  hero("Of course you did."),
-  gm("There was a village here. Then there was the memory of a village."),
-  hero("And now there's this. What happened?"),
+  hero("Great. Very helpful."),
+  gm("There was a village here, once."),
+  gm("Then there was the memory of a village."),
+  hero("And now?"),
+  gm("Now there is a very good view."),
+  hero("What happened to it?"),
   gm("Someone forgot how it was made."),
-  hero("That's all? Someone forgot?"),
-  gm("That is all it has ever taken."),
-  gm("You once asked me why AlgoVerse is dying."),
-  hero("You said you'd tell me if I was worth it."),
-  gm("Look around you."),
-  hero("..."),
-  gm("The altar holds a ward. It covers three slabs. Never two. Never four."),
-  gm("Nine slabs. Seven places it can stand. One is calmer than the rest. Cross there."),
-  hero("So I add up all seven and pick the smallest."),
-  gm("Three numbers, seven times over. The ones behind you did that."),
-  hero("Those are graves behind me."),
+  hero("That's all? Somebody forgot, and it just... went?"),
+  gm("You asked me why AlgoVerse is dying."),
+  hero("You said you'd only tell me if I was worth it."),
+  gm("You have opened one gate and one barrier. I am being generous."),
+  gm("The altar holds a ward. It covers three slabs, side by side."),
+  hero("Could it cover four?"),
+  gm("Three."),
+  hero("What if I ask nicely?"),
+  gm("Three."),
+  gm("Find the three where the mist is calmest. Cross there."),
+  hero("So I add up every group of three and take the smallest. Easy."),
+  gm("The ones behind you said that as well."),
+  hero("There's nobody behind me. Just a row of... oh."),
   gm("They were very thorough."),
 ];
 
 export const RULES = [
-  gm("The ward slides one slab at a time. Never back. What it leaves, the mist takes."),
-  gm("So do not ask what lies under it. Ask what changed."),
-  gm("And take a lantern. You have only the one. Let it stand where the mist was weakest."),
+  gm("The ward slides one slab at a time. It does not go back."),
+  hero("Why not?"),
+  gm("It has seen what is back there."),
+  gm("When it moves, do not ask what lies under it. Ask what changed."),
+  gm("And take the lantern. Leave it wherever the mist was weakest."),
+  hero("Only one lantern?"),
+  gm("There were nine. People kept forgetting to bring them back."),
 ];
 
 export const SECOND_PASS = [
-  hero("That wasn't so bad."),
-  gm("That was the edge of it."),
-  hero("There's more?"),
-  gm("The mist has noticed you. It will no longer show you what you leave behind."),
-  hero("Then I'll have to remember it."),
-  gm("Only until it leaves. Then let it go. You will find that is the harder half."),
+  hero("Ha! That wasn't so bad."),
+  gm("No. That was the edge of it."),
+  hero("...The edge."),
+  gm("The mist has noticed you now."),
+  hero("Is that good?"),
+  gm("It will stop showing you what you leave behind."),
+  hero("So that's a no."),
+  gm("Remember each slab until it leaves. Then let it go."),
 ];
 
 export const PARTED = [
-  hero("It's opening."),
+  hero("It's opening!"),
   gm("Three slabs. Walk."),
+  hero("Is it safe?"),
+  gm("Walk quickly."),
 ];
 
 export const FAR_SIDE = [
-  hero("You stood there and watched the whole thing."),
+  hero("You stood here and watched the whole thing."),
   gm("I did."),
-  hero("You could have helped."),
+  hero("You could have helped!"),
+  gm("I nodded. Twice."),
+  hero("I couldn't SEE you. There was FOG."),
   gm("How many times did you add three numbers together?"),
-  hero("Seven. No... once. At the very start."),
+  hero("Seven. No, wait... once. Right at the start."),
   gm("And after that?"),
   hero("One left, one arrived. The middle never changed, so I never touched it."),
-  gm("The others counted the middle every time. The mist was patient with them."),
-  gm("There was a name for what you did. The Sliding Window."),
-  hero("And now you want me to build it."),
-  gm("I want you to write it down. Before you forget."),
+  gm("The others counted the middle. Every time."),
+  hero("And that's why they're..."),
+  gm("Thorough. Yes."),
+  gm("Others once called it the Sliding Window."),
+  hero("Let me guess. Now I have to build it."),
+  gm("Write it down. Before you forget."),
+  hero("I'm not going to forget."),
+  gm("You liked the sign."),
 ];
 
 export const MIST_LIFTED = [
   gm("Look behind you."),
-  hero("It's gone. All of it."),
+  hero("It's gone. All of it!"),
   gm("You gave it something to remember."),
-  hero("That's what the Codex is for. It isn't a reward. It's... keeping this place alive."),
+  hero("So that's what the Codex is for. It's not a prize. It keeps this place alive."),
   gm("You are quicker than the last one."),
-  hero("The last one? What happened to the last one?"),
+  hero("What happened to the last one?"),
   gm("You walked past them."),
   hero("..."),
-  gm("There are engines in the hills to the east. They have been firing since before I had a name."),
-  hero("At what?"),
-  gm("Whatever crosses the river. Follow the road, when you have rested."),
+  hero("You really need to work on your compliments."),
+  gm("There are engines in the hills to the east. They have been firing for centuries."),
+  hero("Firing at what?"),
+  gm("Whoever takes that road."),
+  hero("And which road do I take?"),
+  gm("That road."),
 ];
 
 export const AT_REST = [
   hero("Are you ever going to tell me your name?"),
-  gm("I was hoping you would remember it."),
+  gm("I told you. By the mist."),
+  hero("...You did?"),
+  gm("You said it was a nice name."),
 ];
 
 export const wardHolds = (reason) => [gm(reason), gm("The ward holds. It will not hold twice.")];

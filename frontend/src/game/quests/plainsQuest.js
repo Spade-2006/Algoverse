@@ -1,21 +1,48 @@
 import Phaser from "phaser";
+import { audio } from "../audio/audioManager";
 import { PROPS, addProp } from "./props";
 
 const FONT = '"Press Start 2P", monospace';
+// The pixel font's 8 looks like &, and its 2 like 8, so numbers use another one
+const NUMBER_FONT = 'Consolas, "Courier New", monospace';
 const PANEL_HEIGHT = 92;
+const WALK_SPEED = 260;
+
+/** Paints a texture once and keeps it for the whole game. */
+export function ensureTexture(scene, name, width, height, paint) {
+  if (scene.textures.exists(name)) return;
+  const canvas = scene.textures.createCanvas(name, width, height);
+  paint(canvas.context);
+  canvas.refresh();
+}
+
+/** A soft round puff that fades from one colour to another. */
+export function ensurePuff(scene, name, inner, outer) {
+  ensureTexture(scene, name, 96, 96, (context) => {
+    const gradient = context.createRadialGradient(48, 48, 2, 48, 48, 48);
+    gradient.addColorStop(0, inner);
+    gradient.addColorStop(1, outer);
+    context.fillStyle = gradient;
+    context.fillRect(0, 0, 96, 96);
+  });
+}
 
 /**
  * What every quest on the Plains shares: solid scenery, the panel at the top of
- * the screen, the camera while a puzzle is open, and typing numbers.
+ * the screen, the camera while a puzzle is open, walking the hero, and typing
+ * numbers.
  *
  * A subclass sets `challengeId`, fills in `describePanel()` and `refresh()`, and
- * reports its own save flags from `getProgress()`.
+ * reports its own save flags from `getProgress()`. The scene calls `open()` once
+ * the quest before it is solved.
  */
 export class PlainsQuest {
   constructor(scene, panelColor) {
     this.scene = scene;
     this.panelColor = panelColor;
     this.isActive = false;
+    this.isOpen = false;
+    this.isWalking = false;
     this.typed = "";
 
     this.onKeyDown = (event) => this.handleTyping(event);
@@ -42,8 +69,42 @@ export class PlainsQuest {
   }
 
   addNumber(x, y, size) {
-    return this.scene.add.text(x, y, "", { fontFamily: FONT, fontSize: size, color: "#ffffff" })
+    return this.scene.add.text(x, y, "", { fontFamily: NUMBER_FONT, fontStyle: "bold", fontSize: size, color: "#ffffff" })
       .setOrigin(0.5).setDepth(y + 400).setStroke("#1a0508", 6);
+  }
+
+  open() {
+    this.isOpen = true;
+  }
+
+  blast(x, y, scale = 1) {
+    ensurePuff(this.scene, "blast-puff", "rgba(255, 214, 120, 1)", "rgba(230, 80, 20, 0)");
+    const flash = this.scene.add.image(x, y, "blast-puff").setDepth(y + 350).setScale(0.3 * scale);
+    this.scene.tweens.add({ targets: flash, scale: 1.3 * scale, alpha: 0, duration: 450, onComplete: () => flash.destroy() });
+  }
+
+  /** Walks the hero to a spot during a puzzle, and leaves them facing one way. */
+  walkHeroTo(x, feetY, facing) {
+    const { scene } = this;
+    const { player } = scene;
+    const y = player.y + feetY - player.body.bottom;
+    const distance = Phaser.Math.Distance.Between(player.x, player.y, x, y);
+
+    this.isWalking = true;
+    this.refresh();
+    player.setDepth(feetY);
+    if (distance > 4) player.anims.play(x < player.x ? "plains-walk-left" : "plains-walk-right", true);
+    scene.tweens.add({
+      targets: player, x, y,
+      duration: (distance / WALK_SPEED) * 1000,
+      onComplete: () => {
+        this.isWalking = false;
+        player.anims.stop();
+        player.setTexture(scene.idleTexture[facing]);
+        scene.lastFacing = facing;
+        this.refresh();
+      },
+    });
   }
 
   fade(target, alpha) {
@@ -96,6 +157,25 @@ export class PlainsQuest {
     this.panelTitle.setPosition(width / 2, top + 14);
     this.panelMain.setPosition(width / 2, top + 36);
     this.panelHelp.setPosition(width / 2, top + 70);
+  }
+
+  // ─── Typing ──────────────────────────────────────────────────────────────
+  /** Whether the puzzle is waiting for a number. */
+  canType() {
+    return true;
+  }
+
+  maxNumber() {
+    return 99;
+  }
+
+  handleTyping({ key }) {
+    if (!this.isActive || this.isWalking || this.scene.isDialogueActive || !this.canType()) return;
+    if (/^[0-9]$/.test(key) && this.typed.length < 2 && Number(this.typed + key) <= this.maxNumber()) this.typed += key;
+    else if (key === "Backspace") this.typed = this.typed.slice(0, -1);
+    else return;
+    audio.sfx("select");
+    this.refresh();
   }
 
   // ─── Opening and closing the puzzle ──────────────────────────────────────

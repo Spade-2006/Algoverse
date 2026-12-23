@@ -1,19 +1,19 @@
 import Phaser from "phaser";
 import { audio } from "../audio/audioManager";
 import {
-  CRATER_COUNT, PASS_COUNT, SHIELD_STRENGTH, LOOKS, MAX_NUMBER,
+  CRATER_COUNT, PASS_COUNT, SHIELD_STRENGTH, LOOKS,
   createField, currentStrike, carve, walk, look, answerStrike, explainMistake,
 } from "../puzzles/artilleryField";
 import { addProp } from "./props";
-import { PlainsQuest } from "./plainsQuest";
+import { PlainsQuest, ensurePuff, ensureTexture } from "./plainsQuest";
 import * as lines from "./artilleryDialogue";
 
 const REGION = { left: 1440, right: 2464, top: 1344, bottom: 1920 };
 const CLIFF_Y = 1440;
+const ROAD = { top: 1696, bottom: 1792 };
 const CROSSING = { x: 1408, y: 1744, columns: [43, 44], rows: [53, 54, 55] };
 const WALKWAY_Y = 1662; // where the hero's feet go during the puzzle
 const VIEW_WIDTH = 940; // world width that shows every crater and stump
-const WALK_SPEED = 260;
 const CRATER_WIDTH = 78;
 
 const Keys = Phaser.Input.Keyboard;
@@ -29,8 +29,6 @@ export class ArtilleryQuest extends PlainsQuest {
     this.isBriefed = !!saved?.quest3Discovered;
     this.isHeld = !!saved?.quest3PhysicalSolved;
     this.isSolved = !!saved?.quest3Solved;
-    this.isOpen = false;
-    this.isWalking = false;
     this.state = createField(saved?.quest3Data?.pass ?? 0);
 
     const objects = map.getObjectLayer("Artillery Field").objects;
@@ -56,7 +54,9 @@ export class ArtilleryQuest extends PlainsQuest {
   addEdges() {
     const width = REGION.right - REGION.left;
     this.addBlock(REGION.left + width / 2, CLIFF_Y - 40, width, 80);
-    this.addBlock(REGION.right, (REGION.top + REGION.bottom) / 2, 40, REGION.bottom - REGION.top);
+    // The road's own gate belongs to the next quest
+    this.addBlock(REGION.right, (REGION.top + ROAD.top) / 2, 40, ROAD.top - REGION.top);
+    this.addBlock(REGION.right, (ROAD.bottom + REGION.bottom) / 2, 40, REGION.bottom - ROAD.bottom);
   }
 
   /** A stone rises in the river once the mist has lifted. */
@@ -72,16 +72,8 @@ export class ArtilleryQuest extends PlainsQuest {
   }
 
   createTextures() {
-    const { textures } = this.scene;
-    const draw = (name, width, height, paint) => {
-      if (textures.exists(name)) return;
-      const canvas = textures.createCanvas(name, width, height);
-      paint(canvas.context);
-      canvas.refresh();
-    };
-
     // Drawn small and scaled up, to match the chunky pixels of the tiles
-    draw("crater", 26, 18, (context) => {
+    ensureTexture(this.scene, "crater", 26, 18, (context) => {
       [["#6b4a2c", 13, 9], ["#8a6238", 12, 8], ["#3a2617", 10, 6.4], ["#22150d", 8, 4.8]].forEach(([color, rx, ry]) => {
         context.fillStyle = color;
         for (let y = 0; y < 18; y++) {
@@ -91,23 +83,15 @@ export class ArtilleryQuest extends PlainsQuest {
         }
       });
     });
-    const puff = (name, inner, outer) => draw(name, 96, 96, (context) => {
-      const gradient = context.createRadialGradient(48, 48, 2, 48, 48, 48);
-      gradient.addColorStop(0, inner);
-      gradient.addColorStop(1, outer);
-      context.fillStyle = gradient;
-      context.fillRect(0, 0, 96, 96);
-    });
-    puff("smoke-puff", "rgba(128, 118, 112, 0.95)", "rgba(84, 76, 72, 0)");
-    puff("blast-puff", "rgba(255, 214, 120, 1)", "rgba(230, 80, 20, 0)");
+    ensurePuff(this.scene, "smoke-puff", "rgba(128, 118, 112, 0.95)", "rgba(84, 76, 72, 0)");
   }
 
   createCraters() {
     this.craterImages = this.craters.map(({ x, y }) =>
       this.scene.add.image(x, y, "crater").setDisplaySize(CRATER_WIDTH, 54).setDepth(2));
     this.craterNames = this.craters.map(({ x, y }, i) =>
-      this.addNumber(x, y - 42, "9px").setText(`${i + 1}`).setColor("#ffcf8a"));
-    this.craterValues = this.craters.map(({ x, y }) => this.addNumber(x, y, "18px"));
+      this.addNumber(x, y - 42, "14px").setText(`${i + 1}`).setColor("#ffcf8a"));
+    this.craterValues = this.craters.map(({ x, y }) => this.addNumber(x, y, "24px"));
 
     this.zone = this.scene.add.rectangle(0, this.craters[0].y - 6, 10, 104, 0xff8c2e, 0.12)
       .setStrokeStyle(3, 0xffa94d).setDepth(this.craters[0].y + 300);
@@ -118,7 +102,7 @@ export class ArtilleryQuest extends PlainsQuest {
 
   createStumps() {
     this.stumps.forEach(({ x, y }) => this.addScenery("stump", x, y));
-    this.stumpLabels = this.stumps.map(({ x, y }) => this.addNumber(x, y - 30, "13px"));
+    this.stumpLabels = this.stumps.map(({ x, y }) => this.addNumber(x, y - 30, "19px"));
   }
 
   createSmoke() {
@@ -135,11 +119,6 @@ export class ArtilleryQuest extends PlainsQuest {
       }
       return bank;
     });
-  }
-
-  blast(x, y, scale = 1) {
-    const flash = this.scene.add.image(x, y, "blast-puff").setDepth(y + 350).setScale(0.3 * scale);
-    this.scene.tweens.add({ targets: flash, scale: 1.3 * scale, alpha: 0, duration: 450, onComplete: () => flash.destroy() });
   }
 
   dropShell(x, y, delay, scale) {
@@ -239,27 +218,7 @@ export class ArtilleryQuest extends PlainsQuest {
 
   /** Walks the hero to the stump the rules say they stand at. */
   walkToStump() {
-    const { scene } = this;
-    const { player } = scene;
-    const x = this.stumps[this.state.position].x;
-    const y = player.y + WALKWAY_Y - player.body.bottom;
-    const distance = Phaser.Math.Distance.Between(player.x, player.y, x, y);
-
-    this.isWalking = true;
-    this.refresh();
-    player.setDepth(WALKWAY_Y);
-    if (distance > 4) player.anims.play(x < player.x ? "plains-walk-left" : "plains-walk-right", true);
-    scene.tweens.add({
-      targets: player, x, y,
-      duration: (distance / WALK_SPEED) * 1000,
-      onComplete: () => {
-        this.isWalking = false;
-        player.anims.stop();
-        player.setTexture(scene.idleTexture.up);
-        scene.lastFacing = "up";
-        this.refresh();
-      },
-    });
+    this.walkHeroTo(this.stumps[this.state.position].x, WALKWAY_Y, "up");
   }
 
   talkToGrandmaster() {
@@ -286,15 +245,6 @@ export class ArtilleryQuest extends PlainsQuest {
         scene.startDialogue(lines.RULES);
       });
     }
-  }
-
-  handleTyping({ key }) {
-    if (!this.isActive || this.isWalking || this.scene.isDialogueActive) return;
-    if (/^[0-9]$/.test(key) && Number(this.typed + key) <= MAX_NUMBER && this.typed.length < 2) this.typed += key;
-    else if (key === "Backspace") this.typed = this.typed.slice(0, -1);
-    else return;
-    audio.sfx("select");
-    this.refresh();
   }
 
   confirm() {
@@ -375,7 +325,7 @@ export class ArtilleryQuest extends PlainsQuest {
   }
 
   isInRegion(feetX, feetY) {
-    return feetX > REGION.left && feetY > REGION.top;
+    return feetX > REGION.left && feetX < REGION.right && feetY > REGION.top;
   }
 
   musicAt(feetX, feetY) {

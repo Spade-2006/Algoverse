@@ -6,9 +6,10 @@ import { buildHarness } from "../harnesses.js";
 import { isCorrectAnswer } from "../../frontend/src/challenges/verify.js";
 import { SLIDING_WINDOW_SOLUTIONS } from "../../frontend/src/challenges/sliding-window/solutions.js";
 import { PREFIX_SUM_SOLUTIONS } from "../../frontend/src/challenges/prefix-sum/solutions.js";
+import { ANSWER_SEARCH_SOLUTIONS } from "../../frontend/src/challenges/answer-search/solutions.js";
 
 const readJson = (path) => JSON.parse(fs.readFileSync(new URL(path, import.meta.url), "utf8"));
-const IDS = ["binary-search", "two-pointers", "sliding-window", "prefix-sum"];
+const IDS = ["binary-search", "two-pointers", "sliding-window", "prefix-sum", "answer-search"];
 
 test("every stored expected answer satisfies the verifier", () => {
   for (const id of IDS) {
@@ -82,4 +83,25 @@ test("prefix sum: the reference passes every test, and walking again is too slow
       return t;
     });
   }`);
+});
+
+test("answer search: the reference passes every test, and trying every strength is too slow", () => {
+  assertOnlyFastPasses("answer-search", ANSWER_SEARCH_SOLUTIONS.javascript, `function weakestStrength(stones, shots) {
+    for (let strength = Math.max(...stones.slice(0, 1000)); ; strength++) {
+      let used = 1, carried = 0;
+      for (const w of stones) {
+        if (w > strength) { used = Infinity; break; }
+        if (carried + w > strength) { used++; carried = 0; if (used > shots) break; }
+        carried += w;
+      }
+      if (used <= shots) return strength;
+    }
+  }`);
+});
+
+test("answer search: only the weakest strength is accepted", () => {
+  const input = { stones: [4, 3, 5, 2, 2, 6], shots: 3 };
+  assert.ok(isCorrectAnswer("answer-search", input, 8));
+  assert.ok(!isCorrectAnswer("answer-search", input, 7));
+  assert.ok(!isCorrectAnswer("answer-search", input, 9));
 });

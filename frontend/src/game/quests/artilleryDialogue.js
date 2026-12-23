@@ -1,86 +1,120 @@
 /**
- * Dialogue for the Artillery Strike Zones. The Grandmaster's voice is described
+ * Dialogue for the Artillery Strike Zones. How the two of them talk is described
  * in mistDialogue.js.
  */
 const gm = (text) => ({ speaker: "Grandmaster", text });
 const hero = (text) => ({ speaker: "Hero", text });
 
 export const BRIEFING = [
-  hero("You're standing in the middle of a battlefield."),
-  gm("I am standing between two craters. It is not the same thing."),
-  hero("How do you know the next one won't land on you?"),
-  gm("I counted."),
-  hero("Who's firing?"),
-  gm("No one. Not for a very long time."),
-  hero("Then what are they firing at?"),
-  gm("They were built to guard this realm. They were told: stop whatever does not belong."),
+  hero("Why are you standing in the middle of a battlefield?!"),
+  gm("It is quite safe here."),
+  hero("There are CRATERS."),
+  gm("Yes. And I am between them."),
+  hero("Who's even shooting at us?"),
+  gm("No one."),
+  hero("Well, no one has excellent aim."),
+  gm("The engines were built to guard this realm. They were told to stop whatever does not belong."),
   hero("And who belongs?"),
-  gm("The ones who built them. The ones no one remembers."),
-  hero("...So now it's everybody."),
-  gm("Yes."),
+  gm("The ones who built them."),
+  hero("Where are they?"),
+  gm("Forgotten."),
+  hero("So now it just shoots everybody."),
+  gm("It is very fair, in that way."),
+  hero("Then why hasn't it hit you?"),
+  gm("I counted."),
+  hero("You counted. That's your whole plan? Counting?"),
+  gm("It is about to be yours."),
 ];
 
 export const RULES = [
-  gm("Eight craters. Walk past them once. Each will tell you what it cost. Then the smoke comes, and none of them will tell you again."),
-  gm("There was an orchard here. Nine stumps are left. You may carve one number on each."),
+  gm("Eight craters. Walk past them once. Each will tell you what it cost."),
+  gm("Then the smoke comes, and they stop talking."),
+  hero("I know the feeling."),
+  gm("There was an orchard here. Nine stumps are left. Carve one number on each."),
   hero("Which number?"),
   gm("The one you will wish you had carved."),
-  gm("The engines name where a strike begins, and where it ends. Never what lies between."),
-  gm("You will have time to look at two stumps. Then raise the shield. As strong as the strike. No more. No less."),
-  hero("This first stump comes before any crater. Nothing has happened here yet."),
+  hero("That's not an answer."),
+  gm("No. It is a warning."),
+  gm("Each strike has a beginning and an end. The engines will tell you both, and nothing about the middle."),
+  gm("You may look at two stumps. Then raise the shield, exactly as strong as the strike."),
+  hero("What if I make it stronger? Just to be safe?"),
+  gm("It explodes."),
+  hero("WHY would anyone build it like that?"),
+  gm("They were very precise people."),
+  hero("Fine. This first stump is before any crater, though. Nothing's happened yet."),
   gm("Then you know what to carve."),
 ];
 
 export const SMOKE = [
   hero("I can't see the craters any more."),
-  gm("You will not need them. Or you will, and it is too late."),
+  gm("I did mention the smoke."),
+  hero("You did. I'm a little shocked, honestly."),
 ];
 
 export const SECOND_PASS = [
-  hero("The first one minus... no. The last one minus the one before. Every time."),
+  hero("The last stump, minus the one just before the strike. It works every time!"),
   gm("You sound surprised."),
-  hero("They named three strikes, and I never went back to the field."),
-  gm("Walk it again. Some of this ground has begun to heal. It will give back."),
+  hero("I'm standing in a field being shot at by nobody. I'm allowed to be surprised."),
+  gm("Walk it again. Some of this ground has begun to heal. It gives back."),
   hero("So the number can go down?"),
   gm("Does that change what you carve?"),
+  hero("...No?"),
+  gm("Then why do you look worried?"),
+  hero("This is just my face now."),
 ];
 
 export const HELD = [
-  hero("They've stopped."),
-  gm("They are listening. Come here."),
+  hero("They stopped. Did we win?"),
+  gm("They are reloading."),
+  hero("WHAT?"),
+  gm("Slowly. Come here."),
 ];
 
 export const LESSON = [
-  hero("Seven strikes. Two looks each. It didn't matter how wide they were."),
-  gm("What did you carve?"),
+  hero("Seven strikes, two looks each. It didn't matter how wide they were."),
+  gm("And what did you carve?"),
   hero("Not what each crater cost. Everything it had cost so far."),
   gm("And the ground between two stumps?"),
-  hero("The later one minus the earlier one. The rest cancels out."),
-  gm("The others ran back into the field for every strike."),
+  hero("The later one minus the earlier one. Everything before that cancels out."),
+  gm("The others ran back into the field, to count again. For every strike."),
   hero("How far did they get?"),
-  gm("You walked around them."),
-  gm("It was called Prefix Sum. One walk, and then no strike is too wide."),
-  hero("And the engines? How do we tell them to stop?"),
-  gm("They will stop for anyone who still knows how they counted. Write it down."),
+  gm("You have been stepping around them."),
+  hero("I thought those were ROCKS."),
+  gm("Some are."),
+  gm("Others once called it Prefix Sum."),
+  hero("And how do we get the engines to stop?"),
+  gm("They will stop for anyone who still counts the way their makers did."),
+  hero("So I write it down."),
+  gm("Before they finish reloading."),
 ];
 
 export const SILENCE = [
-  hero("It's quiet."),
-  gm("It has not been quiet here since before I had a name."),
-  hero("They recognised us?"),
-  gm("They recognised the method. It was their makers' own."),
-  hero("So the people are gone. But something they worked out is still here."),
-  gm("Now you know what a Codex is for."),
-  gm("Beyond that fence is the wall they were guarding. It has never been broken."),
-  hero("Let me guess. We need to break it."),
+  hero("It's... quiet."),
+  gm("It has not been quiet here for three hundred years."),
+  hero("What do we do now?"),
+  gm("Enjoy it."),
+  hero("..."),
+  gm("That is enough."),
+  hero("They stopped because they recognised us?"),
+  gm("They recognised the method. It belonged to their makers."),
+  hero("So the people are gone, but something they worked out is still here."),
+  gm("Now you know why I make you write things down."),
+  hero("I thought you just enjoyed watching me type."),
+  gm("That too."),
+  gm("The gate at the end of the road has opened. Beyond it is the wall these engines were guarding."),
+  hero("A wall. That was guarded by cannons. That shoot everyone."),
+  gm("It has never been broken."),
+  hero("And you want me to break it."),
   gm("Gently."),
 ];
 
 export const AT_REST = [
   hero("What did you count, before I got here?"),
   gm("Everyone who crossed the river."),
-  hero("And how many was that?"),
-  gm("Up to you?"),
+  hero("How many was that?"),
+  gm("Including you?"),
+  hero("Yes."),
+  gm("One."),
 ];
 
 export const shieldCracks = (reason) => [gm(reason), gm("The shield cracked. It will not crack twice.")];

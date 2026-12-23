@@ -5,6 +5,7 @@ import binarySearchJs from "../challenges/binary-search/solutions/solution.js?ra
 import { TWO_POINTERS_SOLUTIONS } from "../challenges/two-pointers/solutions";
 import { SLIDING_WINDOW_SOLUTIONS } from "../challenges/sliding-window/solutions";
 import { PREFIX_SUM_SOLUTIONS } from "../challenges/prefix-sum/solutions";
+import { ANSWER_SEARCH_SOLUTIONS } from "../challenges/answer-search/solutions";
 
 /**
  * Everything the Ancient Codex can hold. To add a quest, fill in its entry here
@@ -178,7 +179,45 @@ export const CODEX_REGIONS = [
         },
         code: PREFIX_SUM_SOLUTIONS,
       },
-      { id: "answer-search", quest: "The Titan-Breaker Siege", isUnlocked: () => false },
+      {
+        id: "answer-search",
+        title: "Binary Search on Answer",
+        quest: "The Titan-Breaker Siege",
+        isUnlocked: (p) => !!(p.answerSearchUnlocked || p.quest4Solved),
+        memory: "I never worked the answer out. I kept asking, 'Is this one enough?', and threw half away each time.",
+        idea: "Some answers are hard to find but easy to check. If every answer above some point works and every answer below it fails, halve the range of possible answers until only that point is left.",
+        useWhen: [
+          "The question asks for the smallest value that is enough, or the largest that still fits.",
+          "You can check one candidate quickly.",
+          "Once a value works, every larger one works too (or every smaller one).",
+        ],
+        steps: [
+          "Set low to the smallest possible answer and high to one that surely works.",
+          "Write a check: is this candidate enough?",
+          "Test the middle. If it is enough, move high to the middle.",
+          "If it is not, move low to one past the middle.",
+          "When low meets high, that is the answer.",
+        ],
+        pitfalls: [
+          "Starting low below the heaviest stone: no shot could ever move it.",
+          "Setting high to middle - 1 when it was enough can throw the answer away.",
+          "Dividing the total by the shots is not the answer: stones can't be split.",
+          "Without a clean point where 'no' turns into 'yes', halving does not work.",
+        ],
+        time: "O(n log s)",
+        space: "O(1)",
+        trace: {
+          caption: "Stones 4, 3, 5, 2, 2, 6 in 3 shots. Which strength?",
+          values: [6, 7, 8, 9, 10, 11, 12],
+          rows: [
+            { marks: { 3: "test" }, out: [4, 5, 6], note: "9 takes 3 shots. Enough, so anything stronger goes." },
+            { marks: { 1: "test" }, out: [0, 4, 5, 6], note: "7 takes 4 shots. Not enough, so 6 goes as well." },
+            { marks: { 2: "test" }, out: [0, 1, 4, 5, 6], note: "8 takes 3 shots. Enough." },
+            { marks: { 2: "best" }, out: [0, 1, 3, 4, 5, 6], note: "Nothing weaker is left. The answer is 8." },
+          ],
+        },
+        code: ANSWER_SEARCH_SOLUTIONS,
+      },
       { id: "kadane", quest: "The Fallen Army", isUnlocked: () => false },
     ],
   },

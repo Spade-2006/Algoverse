@@ -18,6 +18,7 @@ import {
 } from "../puzzles/resonancePuzzle";
 import { MistCorridorQuest } from "../quests/mistCorridorQuest";
 import { ArtilleryQuest } from "../quests/artilleryQuest";
+import { SiegeQuest } from "../quests/siegeQuest";
 
 // ─── Directional row mapping ──────────────────────────────────────────────────
 const DIRECTIONS = {
@@ -577,10 +578,12 @@ export default class PlainsOfOriginsScene extends Phaser.Scene {
       this.qKey     = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.Q);
       this.fKey     = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.F);
 
-      this.mistQuest = new MistCorridorQuest(this, map, savedProgress);
-      this.artilleryQuest = new ArtilleryQuest(this, map, savedProgress);
-      this.quests = [this.mistQuest, this.artilleryQuest];
-      if (this.mistQuest.isSolved) this.artilleryQuest.open(true);
+      // In story order: each one opens when the one before it is solved
+      this.quests = [MistCorridorQuest, ArtilleryQuest, SiegeQuest]
+        .map((Quest) => new Quest(this, map, savedProgress));
+      this.quests.forEach((quest, i) => {
+        if (i === 0 || this.quests[i - 1].isSolved) quest.open(true);
+      });
 
       this.lastFacing  = "down";
       this.currentAnim = null;
@@ -1259,8 +1262,7 @@ export default class PlainsOfOriginsScene extends Phaser.Scene {
         quest1Solved:                 !!this.quest1State?.solved,
         twoPointersUnlocked:          !!this.quest1State?.solved,
         quest1Data:                   this.quest1State || null,
-        ...this.mistQuest.getProgress(),
-        ...this.artilleryQuest.getProgress(),
+        ...Object.assign({}, ...this.quests.map((quest) => quest.getProgress())),
       },
       world: {
         scene: "PlainsOfOriginsScene",
@@ -1271,13 +1273,14 @@ export default class PlainsOfOriginsScene extends Phaser.Scene {
 
   /** Returns true while a quest's puzzle holds the hero still. */
   updateQuests(feetX, feetY) {
-    const { mistQuest, artilleryQuest } = this;
     audio.playMusic(this.quests.map((quest) => quest.musicAt(feetX, feetY)).find(Boolean) ?? "plains");
 
-    if (mistQuest.update(feetX, feetY)) return true;
-    if (!mistQuest.isSolved) return false;
-    if (!artilleryQuest.isOpen) artilleryQuest.open();
-    return artilleryQuest.update(feetX, feetY);
+    for (const quest of this.quests) {
+      if (!quest.isOpen) quest.open();
+      if (quest.update(feetX, feetY)) return true;
+      if (!quest.isSolved) return false;
+    }
+    return false;
   }
 
   stopPlayer() {

@@ -1,0 +1,8 @@
+{
+  "_note": "Visible examples only. Hidden tests live in backend/challenges and must never be imported by the frontend.",
+  "visible": [
+    { "id": "visible-1", "name": "Six stones, three shots", "input": {"stones":[4,3,5,2,2,6],"shots":3}, "expected": 8 },
+    { "id": "visible-2", "name": "One shot takes everything", "input": {"stones":[2,7,1],"shots":1}, "expected": 10 },
+    { "id": "visible-3", "name": "More shots than stones", "input": {"stones":[3,8,5],"shots":5}, "expected": 8 }
+  ]
+}

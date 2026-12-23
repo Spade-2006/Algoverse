@@ -133,6 +133,19 @@ The Code Trial asks for `strikeDamage(field, strikes)`. One of its tests is a fi
 
 ---
 
+## 🏰 Quest IV — The Titan-Breaker Siege
+
+Behind the engines stands the wall they were guarding, and a catapult that has never met a titan.
+
+The Hero must find the weakest strength that clears a row of stones in the shots allowed. Too weak and the wall stands. Too strong and it lands on whatever is behind it.
+
+- The first wall shows its weights. The Hero counts the shots for each strength by hand.
+- The second wall hides them: 64 strengths, 6 tests, and only "enough" or "too weak" for an answer.
+
+The Code Trial asks for `weakestStrength(stones, shots)`. One of its tests is a wall of 300,000 stones.
+
+---
+
 ## 📜 Ancient Codex
 
 Algorithms discovered during the journey are permanently recorded inside the **Ancient Codex**.
