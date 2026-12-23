@@ -23,20 +23,17 @@ export const createGameConfig = (parentElement, initialSaveData = null) => ({
     roundPixels: true,
   },
   backgroundColor: "#080a10",
-  scene: [DungeonScene, PlainsOfOriginsScene],
+  // Scenes are added in postBoot so only the one we want starts, exactly once.
+  scene: [],
   callbacks: {
     postBoot: (game) => {
-      if (initialSaveData) {
-        const targetSceneKey = initialSaveData.world?.scene || "DungeonScene";
+      game.scene.add("DungeonScene", DungeonScene);
+      game.scene.add("PlainsOfOriginsScene", PlainsOfOriginsScene);
 
-        if (targetSceneKey === "PlainsOfOriginsScene") {
-          game.scene.stop("DungeonScene");
-          game.scene.start("PlainsOfOriginsScene", { initialSaveData, isContinueLoad: true });
-        } else {
-          game.scene.stop("DungeonScene");
-          game.scene.start("DungeonScene", { initialSaveData, isContinueLoad: true });
-        }
-      }
+      const startKey = initialSaveData?.world?.scene === "PlainsOfOriginsScene"
+        ? "PlainsOfOriginsScene"
+        : "DungeonScene";
+      game.scene.start(startKey, initialSaveData ? { initialSaveData } : {});
     },
   },
 });

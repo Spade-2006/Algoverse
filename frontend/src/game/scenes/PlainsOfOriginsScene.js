@@ -71,12 +71,6 @@ const DISCOVERY_DIALOGUE = [
   { speaker: "Grandmaster", text: "...Then I suggest you learn quickly." },
 ];
 
-const SUCCESS_DIALOGUE = [
-  { speaker: "Grandmaster", text: "Well done. Two frequencies in harmony, and the binding breaks." },
-  { speaker: "Hero", text: "The barrier's gone! The path into Plains of Origins is open." },
-  { speaker: "Grandmaster", text: "Remember what this taught you. A sorted path narrows from both ends." },
-];
-
 const PHYSICAL_SUCCESS_DIALOGUE = [
   { speaker: "Grandmaster", text: "Brilliant! Your physical intuition aligned the rune frequencies." },
   { speaker: "Grandmaster", text: "Yet physical alignment is only half the bond. To unseal the ancient barrier, you must encode the Two Pointer algorithm into the ruin's terminal." },
@@ -97,8 +91,14 @@ function generateQuest1Data() {
     set.add(val);
   }
   const frequencies = Array.from(set).sort((a, b) => a - b);
-  // Pick indices 1 & 5 to guarantee a valid solvable target pair
-  const target = frequencies[1] + frequencies[5];
+  // Any pair is reachable within the move limit. The outermost pair is excluded
+  // because the pointers already start there.
+  let left, right;
+  do {
+    left  = Math.floor(Math.random() * 6);
+    right = left + 1 + Math.floor(Math.random() * (6 - left));
+  } while (left === 0 && right === 6);
+  const target = frequencies[left] + frequencies[right];
 
   return {
     discovered: false,
@@ -213,6 +213,7 @@ export default class PlainsOfOriginsScene extends Phaser.Scene {
     this.quest1PuzzleActive  = false;
     this.quest1State         = null;
     this.isEncounterActive   = false;
+    this.isCodeTrialOpen     = false;
     this.isDialogueActive    = false;
     this.currentDialogue     = [];
     this.currentDialogueIdx  = 0;
@@ -284,9 +285,16 @@ export default class PlainsOfOriginsScene extends Phaser.Scene {
         this.quest1State = generateQuest1Data();
       }
 
-      if (this.initSaveData?.progression?.quest1Solved || this.initSaveData?.progression?.twoPointersUnlocked) {
+      const savedProgress = this.initSaveData?.progression;
+      // quest1Data.solved also covers saves made before quest1Solved was persisted
+      if (savedProgress?.quest1Solved || savedProgress?.twoPointersUnlocked || savedProgress?.quest1Data?.solved) {
         // Quest complete — restore solved state fully
         this.quest1State.solved     = true;
+        this.quest1State.discovered = true;
+        this.quest1PuzzleActive     = false;
+        this.physicalPuzzleSolved   = true;
+      } else if (savedProgress?.quest1PhysicalSolved) {
+        // Runes aligned, code trial still to do — go straight to the terminal
         this.quest1State.discovered = true;
         this.quest1PuzzleActive     = false;
         this.physicalPuzzleSolved   = true;
@@ -569,6 +577,9 @@ export default class PlainsOfOriginsScene extends Phaser.Scene {
       this.cameras.main.setZoom(1.23);
       this.cameras.main.startFollow(this.player, true, 0.12, 0.12);
 
+      this.layoutUI();
+      this.scale.on("resize", this.layoutUI, this);
+
       // ── Trigger Original Plains Introductory Title Card Event ───────────────
       if (!this.hasSeenPlainsIntro) {
         this.hasSeenPlainsIntro = true;
@@ -587,14 +598,20 @@ export default class PlainsOfOriginsScene extends Phaser.Scene {
       gameEvents.on("code-trial-passed", handleCodeTrialPassed);
 
       const handleReactCloseCodeTrial = () => {
-        // React overlay closed
+        this.isCodeTrialOpen = false;
       };
       gameEvents.on("close-code-trial", handleReactCloseCodeTrial);
 
-      this.events.once("shutdown", () => {
+      // Runs on "destroy" too: quitting destroys the game without a "shutdown"
+      const cleanup = () => {
+        this.events.off("shutdown", cleanup);
+        this.events.off("destroy", cleanup);
         gameEvents.off("code-trial-passed", handleCodeTrialPassed);
         gameEvents.off("close-code-trial", handleReactCloseCodeTrial);
-      });
+        this.scale.off("resize", this.layoutUI, this);
+      };
+      this.events.once("shutdown", cleanup);
+      this.events.once("destroy", cleanup);
 
       window.dispatchEvent(new CustomEvent("algoverse:plains-arrived"));
       this.triggerAutosave();
@@ -653,22 +670,13 @@ export default class PlainsOfOriginsScene extends Phaser.Scene {
   }
 
   createDialogueUI() {
-    const { width: camW, height: camH } = this.scale;
-    const boxW = Math.min(640, camW - 40);
-    const boxH = 125;
-    const boxX = (camW - boxW) / 2;
-    const boxY = camH - boxH - 45;
-
+    // Screen positions are set in layoutUI()
     this.dialogueBoxGraphics = this.add.graphics();
-    this.dialogueBoxGraphics.fillStyle(0x0d0f17, 0.92);
-    this.dialogueBoxGraphics.fillRoundedRect(boxX, boxY, boxW, boxH, 8);
-    this.dialogueBoxGraphics.lineStyle(2, 0x00e5ff, 0.7);
-    this.dialogueBoxGraphics.strokeRoundedRect(boxX, boxY, boxW, boxH, 8);
     this.dialogueBoxGraphics.setScrollFactor(0);
     this.dialogueBoxGraphics.setDepth(2000);
     this.dialogueBoxGraphics.setVisible(false);
 
-    this.dialogueSpeakerUI = this.add.text(boxX + 16, boxY + 10, "", {
+    this.dialogueSpeakerUI = this.add.text(0, 0, "", {
       fontFamily: '"Press Start 2P", monospace',
       fontSize: "11px",
       color: "#f0e0a0",
@@ -677,27 +685,27 @@ export default class PlainsOfOriginsScene extends Phaser.Scene {
     this.dialogueSpeakerUI.setDepth(2001);
     this.dialogueSpeakerUI.setVisible(false);
 
-    this.dialogueTextUI = this.add.text(boxX + 16, boxY + 32, "", {
+    this.dialogueTextUI = this.add.text(0, 0, "", {
       fontFamily: '"Press Start 2P", monospace',
       fontSize: "9px",
       color: "#e8dfc4",
-      wordWrap: { width: boxW - 32 },
       lineSpacing: 4,
     });
     this.dialogueTextUI.setScrollFactor(0);
     this.dialogueTextUI.setDepth(2001);
     this.dialogueTextUI.setVisible(false);
 
-    this.dialogueIndicatorUI = this.add.text(boxX + boxW - 240, boxY + boxH - 16, "ENTER  Continue        SPACE  Skip", {
+    this.dialogueIndicatorUI = this.add.text(0, 0, "ENTER  Continue        SPACE  Skip", {
       fontFamily: '"Press Start 2P", monospace',
       fontSize: "8px",
       color: "#00e5ff",
     });
+    this.dialogueIndicatorUI.setOrigin(1, 0);
     this.dialogueIndicatorUI.setScrollFactor(0);
     this.dialogueIndicatorUI.setDepth(2001);
     this.dialogueIndicatorUI.setVisible(false);
 
-    this.promptTextUI = this.add.text(camW / 2, camH - 120, "[E] Inspect the strange barrier", {
+    this.promptTextUI = this.add.text(0, 0, "[E] Inspect the strange barrier", {
       fontFamily: '"Press Start 2P", monospace',
       fontSize: "10px",
       color: "#00e5ff",
@@ -738,6 +746,35 @@ export default class PlainsOfOriginsScene extends Phaser.Scene {
     this.controlsCardUI.setVisible(false);
   }
 
+  // Camera zoom also scales fixed UI around the screen centre, so UI must stay
+  // inside the visible area (screen size / zoom), not the raw screen size.
+  layoutUI() {
+    const { width, height } = this.scale;
+    const zoom    = this.cameras.main.zoom || 1;
+    const visW    = width / zoom;
+    const visH    = height / zoom;
+    const centerX = width / 2;
+    const bottom  = height / 2 + visH / 2;
+
+    const boxW = Math.min(640, visW - 40);
+    const boxH = 125;
+    const boxX = centerX - boxW / 2;
+    const boxY = bottom - boxH - 20;
+
+    this.dialogueBoxGraphics.clear();
+    this.dialogueBoxGraphics.fillStyle(0x0d0f17, 0.92);
+    this.dialogueBoxGraphics.fillRoundedRect(boxX, boxY, boxW, boxH, 8);
+    this.dialogueBoxGraphics.lineStyle(2, 0x00e5ff, 0.7);
+    this.dialogueBoxGraphics.strokeRoundedRect(boxX, boxY, boxW, boxH, 8);
+
+    this.dialogueSpeakerUI.setPosition(boxX + 16, boxY + 10);
+    this.dialogueTextUI.setPosition(boxX + 16, boxY + 32);
+    this.dialogueTextUI.setWordWrapWidth(boxW - 32);
+    this.dialogueIndicatorUI.setPosition(boxX + boxW - 16, boxY + boxH - 16);
+
+    this.promptTextUI.setPosition(centerX, bottom - 60);
+  }
+
   updateObjectiveCard() {
     if (!this.objectiveCardUI) return;
 
@@ -758,17 +795,17 @@ export default class PlainsOfOriginsScene extends Phaser.Scene {
       return;
     }
 
-    const { target } = this.quest1State;
+    const { target, movesRemaining } = this.quest1State;
 
     // Display Required Frequency on the upper portion of the stone structure
     this.objectiveCardUI.setPosition(centerX, centerY - 18);
-    this.objectiveCardUI.setText(`REQUIRED FREQUENCY: ${target}`);
+    this.objectiveCardUI.setText(`REQUIRED FREQUENCY: ${target}    MOVES: ${movesRemaining}`);
     this.objectiveCardUI.setVisible(true);
 
     // Display Controls on the lower portion of the stone structure
     if (this.controlsCardUI) {
       this.controlsCardUI.setPosition(centerX, centerY + 18);
-      this.controlsCardUI.setText("[A/D] Move Left/Right    [ENTER] Activate");
+      this.controlsCardUI.setText("[A] Move L inward  [D] Move R inward  [ENTER] Activate");
       this.controlsCardUI.setVisible(true);
     }
   }
@@ -922,6 +959,7 @@ export default class PlainsOfOriginsScene extends Phaser.Scene {
     this.physicalPuzzleSolved = true;
     this.quest1PuzzleActive   = false;
     this.updateRuneLabels();
+    this.triggerAutosave();
 
     // Visual resonance pulse from runes to obelisks
     this.cameras.main.flash(500, 0, 229, 255);
@@ -946,9 +984,12 @@ export default class PlainsOfOriginsScene extends Phaser.Scene {
     });
 
     // Play dialogue acknowledging physical success, then open Code Trial terminal
-    this.startDialogue(PHYSICAL_SUCCESS_DIALOGUE, () => {
-      gameEvents.emit("open-code-trial", { challengeId: "two-pointers" });
-    });
+    this.startDialogue(PHYSICAL_SUCCESS_DIALOGUE, () => this.openCodeTerminal());
+  }
+
+  openCodeTerminal() {
+    this.isCodeTrialOpen = true;
+    gameEvents.emit("open-code-trial", { challengeId: "two-pointers" });
   }
 
   handleCodeTrialSuccess() {
@@ -956,6 +997,7 @@ export default class PlainsOfOriginsScene extends Phaser.Scene {
     this.quest1State.solved = true;
     this.quest1PuzzleActive = false;
     this.updateRuneLabels();
+    this.triggerAutosave(); // save now, not after the closing dialogue
 
     // Close code trial overlay
     this.time.delayedCall(800, () => {
@@ -1143,8 +1185,10 @@ export default class PlainsOfOriginsScene extends Phaser.Scene {
   }
 
   triggerAutosave() {
-    const pX = this.player && this.player.body ? this.player.body.center.x : (this.player ? this.player.x : null);
-    const pY = this.player && this.player.body ? this.player.body.center.y : (this.player ? this.player.y : null);
+    // Save the sprite position, since that's what create() restores. The physics
+    // body sits at the feet, so saving its centre would shift the player each load.
+    const pX = this.player ? this.player.x : null;
+    const pY = this.player ? this.player.y : null;
 
     gameEvents.emit("autosave", {
       progression: {
@@ -1159,8 +1203,9 @@ export default class PlainsOfOriginsScene extends Phaser.Scene {
         hasSeenPlainsIntro:           !!this.hasSeenPlainsIntro,
         hasInspectedBarrier:          !!this.hasInspectedBarrier,
         quest1Discovered:             !!this.quest1State?.discovered,
-        quest1PuzzleActive:           !!this.quest1PuzzleActive,
+        quest1PhysicalSolved:         !!this.physicalPuzzleSolved,
         quest1Solved:                 !!this.quest1State?.solved,
+        twoPointersUnlocked:          !!this.quest1State?.solved,
         quest1Data:                   this.quest1State || null,
       },
       world: {
@@ -1168,6 +1213,16 @@ export default class PlainsOfOriginsScene extends Phaser.Scene {
         player: { x: pX, y: pY },
       },
     });
+  }
+
+  stopPlayer() {
+    const { player } = this;
+    if (player.body) player.body.setVelocity(0, 0);
+    if (this.currentAnim) {
+      player.anims.stop();
+      player.setTexture(this.idleTexture[this.lastFacing]);
+      this.currentAnim = null;
+    }
   }
 
   update() {
@@ -1186,14 +1241,9 @@ export default class PlainsOfOriginsScene extends Phaser.Scene {
     const { player, cursors, wasd } = this;
     if (!player) return;
 
-    // Freeze player movement during dialogue
-    if (this.isEncounterActive || this.isDialogueActive) {
-      if (player.body) player.body.setVelocity(0, 0);
-      if (this.currentAnim) {
-        player.anims.stop();
-        player.setTexture(this.idleTexture[this.lastFacing]);
-        this.currentAnim = null;
-      }
+    // Freeze player movement during dialogue and while coding
+    if (this.isEncounterActive || this.isDialogueActive || this.isCodeTrialOpen) {
+      this.stopPlayer();
       return;
     }
 
@@ -1259,7 +1309,7 @@ export default class PlainsOfOriginsScene extends Phaser.Scene {
           }
           if (Phaser.Input.Keyboard.JustDown(this.eKey)) {
             if (this.promptTextUI) this.promptTextUI.setVisible(false);
-            gameEvents.emit("open-code-trial", { challengeId: "two-pointers" });
+            this.openCodeTerminal();
             return;
           }
         } else {
@@ -1294,8 +1344,11 @@ export default class PlainsOfOriginsScene extends Phaser.Scene {
         this.moveRightPointer();
       } else if (Phaser.Input.Keyboard.JustDown(this.enterKey) || Phaser.Input.Keyboard.JustDown(this.eKey)) {
         this.confirmActivationAttempt();
-        return;
       }
+
+      // A/D and the arrows drive the pointers here, so the hero stands still
+      this.stopPlayer();
+      return;
     } else {
       if (this.promptTextUI) this.promptTextUI.setVisible(false);
     }
@@ -1304,7 +1357,7 @@ export default class PlainsOfOriginsScene extends Phaser.Scene {
     if (player.body) {
       player.setDepth(player.body.center.y);
     } else {
-      player.y;
+      player.setDepth(player.y);
     }
 
     // Movement controls

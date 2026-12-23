@@ -1,0 +1,117 @@
+import { isCorrectAnswer } from "../challenges/verify";
+
+/**
+ * Runs JavaScript submissions in the browser when the execution service is
+ * unavailable. Code runs in a Web Worker so an infinite loop can be stopped
+ * instead of freezing the game, and random extra inputs stop hardcoded answers
+ * from passing.
+ */
+
+const TIME_LIMIT_MS = 3000;
+const RANDOM_TEST_COUNT = 8;
+
+const randomInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+
+function randomSortedArray(length) {
+  const values = new Set();
+  while (values.size < length) values.add(randomInt(-200, 200));
+  return [...values].sort((a, b) => a - b);
+}
+
+const INPUT_GENERATORS = {
+  "binary-search": (i) => {
+    const arr = randomSortedArray(randomInt(2, 20));
+    // Alternate between present targets and (almost always) absent ones.
+    const target = i % 2 === 0 ? arr[randomInt(0, arr.length - 1)] : randomInt(-200, 200);
+    return { arr, target };
+  },
+  "two-pointers": (i) => {
+    const frequencies = randomSortedArray(randomInt(4, 15));
+    const left = randomInt(0, frequencies.length - 2);
+    const right = randomInt(left + 1, frequencies.length - 1);
+    const target = i % 4 === 3 ? 1000 : frequencies[left] + frequencies[right];
+    return { frequencies, target };
+  },
+};
+
+function runInWorker(sourceCode, functionName, inputs) {
+  const program = `
+${sourceCode}
+;(() => {
+  const inputs = ${JSON.stringify(inputs)};
+  const call = typeof ${functionName} === "function"
+    ? ${functionName}
+    : (...args) => new Solution().${functionName}(...args);
+  const results = inputs.map((input) => {
+    try {
+      return { value: JSON.stringify(call(...Object.values(input))) };
+    } catch (err) {
+      return { error: String(err && err.message || err) };
+    }
+  });
+  self.postMessage(results);
+})();
+`;
+
+  const url = URL.createObjectURL(new Blob([program], { type: "text/javascript" }));
+  const worker = new Worker(url);
+
+  return new Promise((resolve) => {
+    const finish = (outcome) => {
+      clearTimeout(timer);
+      worker.terminate();
+      URL.revokeObjectURL(url);
+      resolve(outcome);
+    };
+    const timer = setTimeout(() => finish({ timedOut: true }), TIME_LIMIT_MS);
+    worker.onmessage = (e) => finish({ results: e.data });
+    worker.onerror = (e) => {
+      e.preventDefault();
+      finish({ error: e.message || "Your code could not be run." });
+    };
+  });
+}
+
+export async function runJsFallback(challenge, sourceCode) {
+  const generate = INPUT_GENERATORS[challenge.id];
+  const randomInputs = Array.from({ length: RANDOM_TEST_COUNT }, (_, i) => generate(i));
+  const inputs = [...challenge.visibleTests.map((t) => t.input), ...randomInputs];
+
+  const outcome = await runInWorker(sourceCode, challenge.functionName, inputs);
+
+  if (outcome.timedOut) {
+    return {
+      isConfigured: true,
+      status: "TIME_LIMIT_EXCEEDED",
+      errorTitle: "TIME LIMIT EXCEEDED",
+      errorMessage: "Execution exceeded time limits.",
+    };
+  }
+  if (outcome.error || !Array.isArray(outcome.results)) {
+    return {
+      isConfigured: true,
+      status: "RUNTIME_ERROR",
+      errorTitle: "EXECUTION ERROR",
+      errorMessage: outcome.error || "Your code did not finish normally.",
+    };
+  }
+
+  const graded = inputs.map((input, i) => {
+    const { value, error } = outcome.results[i] || {};
+    const received = value === undefined ? undefined : JSON.parse(value);
+    return {
+      received: error ?? received ?? "undefined",
+      passed: error === undefined && isCorrectAnswer(challenge.id, input, received),
+    };
+  });
+
+  const visibleCount = challenge.visibleTests.length;
+  const allPassed = graded.every((r) => r.passed);
+  return {
+    isConfigured: true,
+    status: allPassed ? "ALL_PASSED" : "TESTS_FAILED",
+    allPassed,
+    visibleResults: challenge.visibleTests.map((t, i) => ({ ...t, ...graded[i] })),
+    hiddenResults: graded.slice(visibleCount).map((r, i) => ({ id: `random-${i + 1}`, passed: r.passed })),
+  };
+}

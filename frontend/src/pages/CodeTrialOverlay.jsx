@@ -1,16 +1,28 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { getChallengeById } from "../challenges";
 import { gameEvents } from "../game/events/gameEvents";
+import { runJsFallback } from "../services/jsFallbackRunner";
+import { SaveManager } from "../services/saveManager";
+
+const ERROR_STATUSES = ["COMPILATION_ERROR", "RUNTIME_ERROR", "TIME_LIMIT_EXCEEDED", "EXECUTION_ERROR"];
 
 export default function CodeTrialOverlay({ challengeId = "binary-search", onClose }) {
   const challenge = useMemo(() => getChallengeById(challengeId), [challengeId]);
 
   const [selectedLanguage, setSelectedLanguage] = useState("cpp");
-  const [drafts, setDrafts] = useState(() => ({ ...challenge.starterTemplates }));
+  const [drafts, setDrafts] = useState(() => ({
+    ...challenge.starterTemplates,
+    ...SaveManager.loadDrafts(challenge.id),
+  }));
   const [isRunning, setIsRunning] = useState(false);
   const [executionResult, setExecutionResult] = useState(null);
 
   const textareaRef = useRef(null);
+
+  // Keep unfinished code when the panel closes
+  useEffect(() => {
+    SaveManager.saveDrafts(challenge.id, drafts);
+  }, [challenge.id, drafts]);
 
   // Focus editor on mount / language switch
   useEffect(() => {
@@ -76,51 +88,45 @@ export default function CodeTrialOverlay({ challengeId = "binary-search", onClos
     setExecutionResult(null);
   };
 
-  const runJsClientFallback = (sourceCode) => {
+  const requestExecution = async (sourceCode) => {
+    let response;
     try {
-      const visibleResults = challenge.visibleTests.map((t) => {
-        let recVal;
-        let passVal;
-        try {
-          const inputData = t.input.frequencies || t.input.arr;
-          const fn = Function(
-            "frequencies",
-            "arr",
-            "target",
-            `${sourceCode}\n if (typeof findResonancePair === "function") return findResonancePair(frequencies || arr, target); if (typeof Solution === "function" && new Solution().findResonancePair) return new Solution().findResonancePair(frequencies || arr, target); if (typeof search === "function") return search(arr || frequencies, target); return -1;`
-          );
-          recVal = fn(inputData, inputData, t.input.target);
-          passVal = JSON.stringify(recVal) === JSON.stringify(t.expected);
-        } catch (e) {
-          recVal = e.message;
-          passVal = false;
-        }
-        return {
-          id: t.id,
-          name: t.name,
-          input: t.input,
-          expected: t.expected,
-          received: recVal,
-          passed: passVal,
-        };
+      response = await fetch("/api/code/run", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          challengeId: challenge.id,
+          language: selectedLanguage,
+          sourceCode,
+        }),
       });
-
-      const allPassed = visibleResults.length > 0 && visibleResults.every((r) => r.passed);
+    } catch (err) {
       return {
-        isConfigured: true,
-        status: allPassed ? "ALL_PASSED" : "TESTS_FAILED",
-        allPassed,
-        visibleResults,
-        hiddenResults: [],
-      };
-    } catch (e) {
-      return {
+        serviceUnavailable: true,
         isConfigured: true,
         status: "RUNTIME_ERROR",
-        errorTitle: "EXECUTION ERROR",
-        errorMessage: e.message,
+        errorTitle: "CONNECTION ERROR",
+        errorMessage: `Failed to connect to execution endpoint: ${err.message}`,
       };
     }
+
+    const data = await response.json().catch(() => null);
+
+    if (!response.ok || !data) {
+      return {
+        // 5xx is what the dev proxy returns when the backend isn't running
+        serviceUnavailable: response.status >= 500,
+        isConfigured: true,
+        status: "RUNTIME_ERROR",
+        errorTitle: "API ERROR",
+        errorMessage: data?.error || `HTTP ${response.status}: ${response.statusText}`,
+      };
+    }
+
+    return {
+      ...data,
+      serviceUnavailable: !data.isConfigured || data.status === "EXECUTION_ERROR",
+    };
   };
 
   const handleRunTests = async () => {
@@ -132,58 +138,21 @@ export default function CodeTrialOverlay({ challengeId = "binary-search", onClos
     const sourceCode = drafts[selectedLanguage];
 
     try {
-      const response = await fetch("/api/code/run", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          challengeId: challenge.id,
-          language: selectedLanguage,
-          sourceCode,
-        }),
-      });
-
-      if (!response.ok) {
-        // Fallback for JS client-side evaluation if backend API is unreachable or returned error
-        if (selectedLanguage === "javascript") {
-          const fallbackRes = runJsClientFallback(sourceCode);
-          setExecutionResult(fallbackRes);
-          if (fallbackRes.allPassed) {
-            gameEvents.emit("code-trial-passed", { challengeId: challenge.id });
-          }
-          return;
-        }
-
-        const errorData = await response.json().catch(() => ({}));
-        setExecutionResult({
-          isConfigured: true,
-          status: "RUNTIME_ERROR",
-          errorTitle: "API ERROR",
-          errorMessage: errorData.error || `HTTP ${response.status}: ${response.statusText}`,
-        });
-        return;
+      let result = await requestExecution(sourceCode);
+      if (result.serviceUnavailable && selectedLanguage === "javascript") {
+        result = await runJsFallback(challenge, sourceCode);
       }
 
-      const data = await response.json();
-      setExecutionResult(data);
-
-      if (data && data.allPassed) {
+      setExecutionResult(result);
+      if (result.allPassed) {
         gameEvents.emit("code-trial-passed", { challengeId: challenge.id });
       }
     } catch (err) {
-      if (selectedLanguage === "javascript") {
-        const fallbackRes = runJsClientFallback(sourceCode);
-        setExecutionResult(fallbackRes);
-        if (fallbackRes.allPassed) {
-          gameEvents.emit("code-trial-passed", { challengeId: challenge.id });
-        }
-        return;
-      }
-
       setExecutionResult({
         isConfigured: true,
         status: "RUNTIME_ERROR",
-        errorTitle: "CONNECTION ERROR",
-        errorMessage: `Failed to connect to execution endpoint: ${err.message}`,
+        errorTitle: "EXECUTION ERROR",
+        errorMessage: err.message,
       });
     } finally {
       setIsRunning(false);
@@ -261,7 +230,7 @@ export default function CodeTrialOverlay({ challengeId = "binary-search", onClos
                 <p className="code-trial-result-card__title">⚠️ SERVICE NOT CONFIGURED</p>
                 <p className="code-trial-result-card__msg">{executionResult.message || "Code execution service is not configured."}</p>
               </div>
-            ) : executionResult.status === "COMPILATION_ERROR" || executionResult.status === "RUNTIME_ERROR" || executionResult.status === "TIME_LIMIT_EXCEEDED" ? (
+            ) : ERROR_STATUSES.includes(executionResult.status) ? (
               <div className="code-trial-result-card code-trial-result-card--error">
                 <p className="code-trial-result-card__title">❌ {executionResult.errorTitle || executionResult.status}</p>
                 <pre className="code-trial-result-card__pre">{executionResult.errorMessage}</pre>

@@ -538,6 +538,8 @@ export default class DungeonScene extends Phaser.Scene {
     });
 
     // Keydown-C: Code Trial Interaction
+    // Captured so the keypress isn't also typed into the editor it opens
+    this.input.keyboard.addCapture("C");
     this.input.keyboard.on("keydown-C", () => {
       if (this.binaryCodeTrialReady && !this.isDialogueActive && !this.isCodeTrialOpen) {
         this.openCodeTrialPlaceholder();
@@ -597,6 +599,7 @@ export default class DungeonScene extends Phaser.Scene {
     const handleCodeTrialPassed = ({ challengeId } = {}) => {
       if (challengeId === "binary-search" && !this.binaryCodeTrialCompleted) {
         this.binaryCodeTrialCompleted = true;
+        this.binaryCodeTrialReady = false;
         this.triggerAutosave();
 
         // Close the overlay first (brief delay for the success banner to be seen)
@@ -622,17 +625,20 @@ export default class DungeonScene extends Phaser.Scene {
     };
     gameEvents.on("request-save", handleRequestSave);
 
-    // Cleanup event listeners when scene shuts down
-    this.events.once("shutdown", () => {
+    // Cleanup when the scene shuts down or the whole game is destroyed (Phaser
+    // emits only "destroy" then). gameEvents outlives the game, so listeners left
+    // behind would run against a dead scene in the next session.
+    const cleanup = () => {
+      this.events.off("shutdown", cleanup);
+      this.events.off("destroy", cleanup);
+      this.isTransitioningToPlains = false;
       gameEvents.off("close-code-trial", handleReactCloseCodeTrial);
       gameEvents.off("code-trial-passed", handleCodeTrialPassed);
       gameEvents.off("request-save", handleRequestSave);
-      this.input.keyboard.off("keydown-C");
-      this.input.keyboard.off("keydown-E");
-      this.input.keyboard.off("keydown-ENTER");
-      this.input.keyboard.off("keydown-SPACE");
-      this.input.keyboard.off("keydown-ESC");
-    });
+      // Phaser removes this scene's own keyboard listeners itself
+    };
+    this.events.once("shutdown", cleanup);
+    this.events.once("destroy", cleanup);
 
     // ── Create UI Elements ───────────────────────────────────────────────────
     this.createInteractionUI();
@@ -664,11 +670,16 @@ export default class DungeonScene extends Phaser.Scene {
       if (this.binaryPhysicalTrialCompleted) {
         this.trialSuccess = true;
         this.trialActive = false;
-        this.binaryCodeTrialReady = true;
+        this.binaryCodeTrialReady = !this.binaryCodeTrialCompleted;
       }
 
-      if (this.gateUnlocked) {
+      if (this.gateUnlocked || this.grandmasterPostTrialDone) {
         this.unlockGate({ silent: true });
+      } else if (this.binaryCodeTrialCompleted) {
+        // The game was closed between passing the trial and the gate opening
+        this.time.delayedCall(1200, () => {
+          this.startGrandmasterPostTrialDialogue();
+        });
       }
     }
   }
@@ -721,10 +732,7 @@ export default class DungeonScene extends Phaser.Scene {
             { speaker: "Grandmaster", text: "What waits beyond it is yours to discover." },
           ]);
         } else if (this.binaryCodeTrialCompleted) {
-          // In case they talk again mid-post-trial sequence
-          this.startDialogue([
-            { speaker: "Grandmaster", text: "Your code has already spoken for you." },
-          ]);
+          this.startGrandmasterPostTrialDialogue();
         } else if (this.trialSuccess) {
           this.showMessage("The stone answers.");
         } else if (this.trialActive) {
@@ -1096,7 +1104,7 @@ export default class DungeonScene extends Phaser.Scene {
   // ── Post-Code-Trial: Grandmaster acknowledges + unlocks gate ─────────────
 
   startGrandmasterPostTrialDialogue() {
-    if (this.grandmasterPostTrialDone) return;
+    if (this.grandmasterPostTrialDone || this.isPostCodeTrialConversation) return;
     this.startDialogue(GRANDMASTER_POST_CODE_TRIAL_DIALOGUE, { isPostCodeTrial: true });
   }
 
@@ -1134,8 +1142,10 @@ export default class DungeonScene extends Phaser.Scene {
   }
 
   triggerAutosave() {
-    const pX = this.player && this.player.body ? this.player.body.center.x : (this.player ? this.player.x : null);
-    const pY = this.player && this.player.body ? this.player.body.center.y : (this.player ? this.player.y : null);
+    // Save the sprite position, since that's what create() restores. The physics
+    // body sits at the feet, so saving its centre would shift the player each load.
+    const pX = this.player ? this.player.x : null;
+    const pY = this.player ? this.player.y : null;
 
     const progression = {
       hasTriggeredSealedGate:       this.hasTriggeredSealedGate,
@@ -1179,7 +1189,9 @@ export default class DungeonScene extends Phaser.Scene {
     this.cameras.main.fadeOut(800, 0, 0, 0);
     this.cameras.main.once("camerafadeoutcomplete", () => {
       gameEvents.emit("progression-update", { plainsDiscovered: true });
-      this.scene.start("PlainsOfOriginsScene");
+      // Carry over saved progression, but not the Dungeon player position
+      const progression = this.initSaveData?.progression;
+      this.scene.start("PlainsOfOriginsScene", progression ? { initialSaveData: { progression } } : {});
     });
   }
 

@@ -49,6 +49,8 @@ function GameScreen({
   const [saveToastMessage, setSaveToastMessage] = useState(null);
 
   const toastTimerRef = useRef(null);
+  const pausedScenesRef = useRef([]);
+  const lastSaveResultRef = useRef(null);
 
   // Initialize Phaser Game ONCE on component mount
   useEffect(() => {
@@ -68,6 +70,9 @@ function GameScreen({
       setIsCodeTrialOpen(true);
     };
 
+    // Scenes close the overlay themselves once a trial is passed
+    const handleCloseCodeTrialEvent = () => setIsCodeTrialOpen(false);
+
     // Progression state sync listener
     const handleProgressionUpdate = (updates) => {
       if (onProgressionUpdateRef.current) {
@@ -78,13 +83,14 @@ function GameScreen({
     // Autosave listener from Phaser scenes
     const handleAutosave = (data) => {
       if (!data) return;
-      SaveManager.saveGame(data.progression, data.world);
+      lastSaveResultRef.current = SaveManager.saveGame(data.progression, data.world);
       if (onProgressionUpdateRef.current && data.progression) {
         onProgressionUpdateRef.current(data.progression);
       }
     };
 
     gameEvents.on("open-code-trial", handleOpenCodeTrial);
+    gameEvents.on("close-code-trial", handleCloseCodeTrialEvent);
     gameEvents.on("progression-update", handleProgressionUpdate);
     gameEvents.on("autosave", handleAutosave);
 
@@ -95,6 +101,7 @@ function GameScreen({
 
     return () => {
       gameEvents.off("open-code-trial", handleOpenCodeTrial);
+      gameEvents.off("close-code-trial", handleCloseCodeTrialEvent);
       gameEvents.off("progression-update", handleProgressionUpdate);
       gameEvents.off("autosave", handleAutosave);
       window.removeEventListener("algoverse:plains-arrived", handlePlainsArrived);
@@ -106,45 +113,50 @@ function GameScreen({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // While an overlay is open the keyboard belongs to it. Otherwise Phaser keeps
+  // reacting to keys and blocks Enter/Space from activating overlay buttons.
+  const isOverlayOpen = isCodeTrialOpen || isPauseMenuOpen || isCodexOpen || isSettingsOpen;
+  useEffect(() => {
+    const game = gameInstanceRef.current;
+    if (!game?.input?.keyboard) return;
+    game.input.keyboard.enabled = !isOverlayOpen;
+    if (isOverlayOpen) {
+      game.scene.getScenes(true).forEach((s) => s.input.keyboard?.resetKeys());
+    }
+  }, [isOverlayOpen]);
+
   // Global ESC Key Handler for Pause Menu
-  // ESC ONLY opens/closes Pause Menu. ESC NEVER skips story, dialogue, or cutscenes.
+  // ESC opens the Pause Menu here; PauseMenu itself handles ESC to close. ESC NEVER skips story, dialogue, or cutscenes.
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (e.key !== "Escape") return;
 
-      // Do NOT open pause menu if active overlays (Code Trial, Codex, Settings) are open (they handle ESC to close panel)
-      if (isCodeTrialOpen || isCodexOpen || isSettingsOpen) {
+      // Open overlays handle ESC themselves
+      if (isOverlayOpen) {
         return;
       }
 
       // Ignore ESC temporarily if a critical world transition is actively fading
       const game = gameInstanceRef.current;
-      if (game) {
-        const dungeon = game.scene.getScene("DungeonScene");
-        if (dungeon && dungeon.isTransitioningToPlains) {
-          return;
-        }
+      if (!game) return;
+      const runningScenes = game.scene.scenes.filter((s) => s.sys.isActive());
+      if (runningScenes.length === 0 || runningScenes.some((s) => s.isTransitioningToPlains)) {
+        return;
       }
 
       e.preventDefault();
       e.stopPropagation();
 
-      setIsPauseMenuOpen((prev) => {
-        const next = !prev;
-        if (gameInstanceRef.current) {
-          if (next) {
-            gameInstanceRef.current.scene.scenes.forEach((s) => s.scene.pause());
-          } else {
-            gameInstanceRef.current.scene.scenes.forEach((s) => s.scene.resume());
-          }
-        }
-        return next;
-      });
+      // Remember which scenes we paused: resuming any other scene would wake
+      // one that was never started or has already shut down.
+      runningScenes.forEach((s) => s.scene.pause());
+      pausedScenesRef.current = runningScenes;
+      setIsPauseMenuOpen(true);
     };
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isCodeTrialOpen, isCodexOpen, isSettingsOpen]);
+  }, [isOverlayOpen]);
 
   const handleCloseCodeTrial = () => {
     setIsCodeTrialOpen(false);
@@ -153,9 +165,8 @@ function GameScreen({
 
   const handleResumeGame = () => {
     setIsPauseMenuOpen(false);
-    if (gameInstanceRef.current) {
-      gameInstanceRef.current.scene.scenes.forEach((s) => s.scene.resume());
-    }
+    pausedScenesRef.current.forEach((s) => s.scene.resume());
+    pausedScenesRef.current = [];
   };
 
   const showSaveToast = (msg) => {
@@ -167,32 +178,18 @@ function GameScreen({
   };
 
   const handleManualSave = () => {
-    let activeSceneKey = "DungeonScene";
-    let playerPos = { x: null, y: null };
+    // The paused scene holds the up-to-date progression and position, so let it
+    // write the save through the same path as an autosave.
+    lastSaveResultRef.current = null;
+    pausedScenesRef.current.forEach((s) => s.triggerAutosave?.());
 
-    if (gameInstanceRef.current) {
-      const activeScene = gameInstanceRef.current.scene.scenes.find((s) => s.scene.settings.active);
-      if (activeScene) {
-        activeSceneKey = activeScene.scene.key;
-        if (activeScene.player) {
-          playerPos = {
-            x: activeScene.player.body ? activeScene.player.body.center.x : activeScene.player.x,
-            y: activeScene.player.body ? activeScene.player.body.center.y : activeScene.player.y,
-          };
-        }
-      }
-    }
-
-    const res = SaveManager.saveGame(progressionState, { scene: activeSceneKey, player: playerPos });
-    if (res.success) {
-      showSaveToast("PROGRESS SAVED");
-    } else {
-      showSaveToast("SAVE FAILED");
-    }
+    const saved = !!lastSaveResultRef.current?.success;
+    showSaveToast(saved ? "PROGRESS SAVED" : "SAVE FAILED");
+    return saved;
   };
 
   const handleSaveAndQuit = () => {
-    handleManualSave();
+    if (!handleManualSave()) return; // stay in the game rather than lose progress
     if (gameInstanceRef.current) {
       gameInstanceRef.current.destroy(true);
       gameInstanceRef.current = null;

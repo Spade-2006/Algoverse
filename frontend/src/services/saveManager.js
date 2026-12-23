@@ -6,6 +6,25 @@
 
 const SAVE_KEY = "algoverse_save_v1";
 const SETTINGS_KEY = "algoverse_settings_v1";
+const DRAFTS_KEY = "algoverse_code_drafts_v1";
+
+// Every progression flag that is persisted. A flag missing here is lost on reload.
+const PROGRESSION_FLAGS = [
+  "hasTriggeredSealedGate",
+  "hasCompletedGrandmasterIntro",
+  "hasCompletedBriefing",
+  "binaryPhysicalTrialCompleted",
+  "binaryCodeTrialCompleted",
+  "grandmasterPostTrialDone",
+  "gateUnlocked",
+  "plainsDiscovered",
+  "hasSeenPlainsIntro",
+  "hasInspectedBarrier",
+  "quest1Discovered",
+  "quest1PhysicalSolved",
+  "quest1Solved",
+  "twoPointersUnlocked",
+];
 
 export const DEFAULT_SETTINGS = {
   masterVolume: 70,
@@ -16,6 +35,8 @@ export const DEFAULT_SETTINGS = {
 export const SaveManager = {
   /**
    * Save game progression and world state.
+   * Flags a scene doesn't report keep their previously saved value, so saving in
+   * one region never erases progress made in another.
    *
    * @param {Object} progressionState - High-level game progression flags
    * @param {Object} worldState - World data (scene key, player position)
@@ -23,21 +44,15 @@ export const SaveManager = {
    */
   saveGame(progressionState = {}, worldState = {}) {
     try {
+      const merged = { ...this.loadGame()?.progression, ...progressionState };
+
       const saveData = {
         version: 1,
         savedAt: Date.now(),
 
         progression: {
-          hasTriggeredSealedGate:       !!progressionState.hasTriggeredSealedGate,
-          hasCompletedGrandmasterIntro: !!progressionState.hasCompletedGrandmasterIntro,
-          hasCompletedBriefing:         !!progressionState.hasCompletedBriefing,
-          binaryPhysicalTrialCompleted: !!progressionState.binaryPhysicalTrialCompleted,
-          binaryCodeTrialCompleted:     !!progressionState.binaryCodeTrialCompleted,
-          grandmasterPostTrialDone:     !!progressionState.grandmasterPostTrialDone,
-          gateUnlocked:                 !!progressionState.gateUnlocked,
-          plainsDiscovered:             !!progressionState.plainsDiscovered,
-          quest1Discovered:             !!progressionState.quest1Discovered,
-          quest1Data:                   progressionState.quest1Data || null,
+          ...Object.fromEntries(PROGRESSION_FLAGS.map((flag) => [flag, !!merged[flag]])),
+          quest1Data: merged.quest1Data || null,
         },
 
         world: {
@@ -108,6 +123,7 @@ export const SaveManager = {
   deleteSave() {
     try {
       localStorage.removeItem(SAVE_KEY);
+      localStorage.removeItem(DRAFTS_KEY);
       return true;
     } catch (err) {
       console.error("[SaveManager] Error deleting save data:", err);
@@ -128,6 +144,35 @@ export const SaveManager = {
       scene: data.world.scene,
       progression: data.progression,
     };
+  },
+
+  /**
+   * Load unfinished code for a challenge.
+   *
+   * @param {string} challengeId
+   * @returns {Object} Map of language id to source code
+   */
+  loadDrafts(challengeId) {
+    try {
+      return JSON.parse(localStorage.getItem(DRAFTS_KEY))?.[challengeId] || {};
+    } catch {
+      return {};
+    }
+  },
+
+  /**
+   * Keep unfinished code so closing the editor never loses it.
+   *
+   * @param {string} challengeId
+   * @param {Object} drafts - Map of language id to source code
+   */
+  saveDrafts(challengeId, drafts) {
+    try {
+      const all = JSON.parse(localStorage.getItem(DRAFTS_KEY)) || {};
+      localStorage.setItem(DRAFTS_KEY, JSON.stringify({ ...all, [challengeId]: drafts }));
+    } catch (err) {
+      console.error("[SaveManager] Error saving code drafts:", err);
+    }
   },
 
   /**

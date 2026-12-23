@@ -141,8 +141,7 @@ Players can continue their journey without restarting completed content.
 - HTML/CSS
 
 ### Backend
-- Node.js
-- Express
+- Node.js (built-in HTTP server, no framework)
 
 ### Game Development
 - Phaser Tilemap System
@@ -159,6 +158,21 @@ Players can continue their journey without restarting completed content.
 - Git
 - GitHub
 - ESLint
+
+---
+
+## 🚀 Getting Started
+
+Requires Node.js 22 or newer.
+
+1. Install the frontend: `npm --prefix frontend install`
+2. Copy `.env.example` to `.env` and point `CODE_EXECUTION_URL` at your code execution service. Self-hosted [Judge0](https://github.com/judge0/judge0) is the default.
+3. Start the backend: `npm run backend`
+4. In a second terminal, start the game: `npm run frontend`
+
+Without an execution service, only JavaScript solutions can be run (in the browser).
+
+Run the tests with `npm test`.
 
 ---
 

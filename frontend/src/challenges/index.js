@@ -45,7 +45,7 @@ export function getChallengeById(challengeId = "binary-search") {
     timeComplexity: challenge.meta.timeComplexity,
     spaceComplexity: challenge.meta.spaceComplexity,
     notes: challenge.meta.notes,
-    // EXPOSE ONLY VISIBLE TESTS (hidden tests are omitted for security)
+    // Hidden tests live in backend/challenges and never reach the browser
     visibleTests: challenge.tests.visible.map((t) => ({
       id: t.id,
       name: t.name,
