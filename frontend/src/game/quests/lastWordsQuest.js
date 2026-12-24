@@ -59,6 +59,7 @@ const textureOf = ({ kind, isAnswer }) => `mask-${kind}-${isAnswer ? "answer" : 
 export class LastWordsQuest extends RegionQuest {
   constructor(scene, map, saved) {
     super(scene, 0xc9a3ff);
+    this.rules = lines.RULES;
     this.challengeId = "stack";
     this.isBriefed = !!saved?.quest8Discovered;
     this.isSettled = !!saved?.quest8PhysicalSolved;
@@ -237,9 +238,8 @@ export class LastWordsQuest extends RegionQuest {
   loseArgument() {
     const { state } = this;
     this.refresh();
-    audio.sfx("wrong");
-    this.scene.cameras.main.shake(300, 0.004);
-    this.scene.startDialogue(lines.lost(explainMistake(state)), () => this.startArgument(state.stage));
+    const reason = explainMistake(state);
+    this.handleLoss(reason, lines.lost(reason), () => this.startArgument(state.stage));
   }
 
   finishArgument() {

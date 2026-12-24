@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CODEX_REGIONS } from "../codex/codexEntries";
 import { SaveManager } from "../services/saveManager";
+import CodeTrialOverlay from "./CodeTrialOverlay";
 
 const LANGUAGES = [
   { id: "cpp", label: "C++" },
@@ -70,7 +71,7 @@ function List({ items, ordered = false }) {
   return <Tag>{items.map((item) => <li key={item}>{item}</li>)}</Tag>;
 }
 
-function EntryPage({ entry, ownSolution }) {
+function EntryPage({ entry, ownSolution, onPractice }) {
   return (
     <article className="codex-entry" aria-labelledby="codex-entry-title">
       <p className="codex-entry__quest">{entry.quest}</p>
@@ -93,6 +94,9 @@ function EntryPage({ entry, ownSolution }) {
       <List items={entry.pitfalls} />
       <h4>Code</h4>
       <CodeSection entry={entry} ownSolution={ownSolution} />
+      <button type="button" className="codex-entry__practice" onClick={onPractice}>
+        {ownSolution ? "Take the Code Trial again" : "Take the Code Trial yourself"}
+      </button>
     </article>
   );
 }
@@ -109,13 +113,20 @@ function EntryPage({ entry, ownSolution }) {
  *   progressionState – progression flags from an active game session, if any
  */
 function AncientCodex({ onBack, progressionState }) {
-  const { progression, solutions } = useMemo(() => {
+  const progression = useMemo(() => {
     const merged = { ...SaveManager.loadGame()?.progression };
     for (const [flag, value] of Object.entries(progressionState || {})) {
       if (value) merged[flag] = value;
     }
-    return { progression: merged, solutions: SaveManager.loadSolutions() };
+    return merged;
   }, [progressionState]);
+  const [solutions, setSolutions] = useState(() => SaveManager.loadSolutions());
+  const [isPractising, setIsPractising] = useState(false);
+
+  const closePractice = useCallback(() => {
+    setSolutions(SaveManager.loadSolutions());
+    setIsPractising(false);
+  }, []);
 
   const allEntries = CODEX_REGIONS.flatMap((region) => region.entries);
   const unlocked = allEntries.filter((entry) => entry.isUnlocked(progression));
@@ -138,6 +149,7 @@ function AncientCodex({ onBack, progressionState }) {
   }, [selectedId]);
 
   useEffect(() => {
+    if (isPractising) return undefined; // the keys belong to the trial
     const handleKeyDown = (event) => {
       if (event.key === "Escape") {
         event.preventDefault();
@@ -157,7 +169,7 @@ function AncientCodex({ onBack, progressionState }) {
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [onBack]);
+  }, [isPractising, onBack]);
 
   return (
     <div className="codex-backdrop">
@@ -212,7 +224,12 @@ function AncientCodex({ onBack, progressionState }) {
 
         <div className="codex-book__page codex-book__page--right" ref={pageRef}>
           {selected ? (
-            <EntryPage key={selected.id} entry={selected} ownSolution={solutions[selected.id]} />
+            <EntryPage
+              key={`${selected.id}-${solutions[selected.id]?.code ?? ""}`}
+              entry={selected}
+              ownSolution={solutions[selected.id]}
+              onPractice={() => setIsPractising(true)}
+            />
           ) : (
             <div className="codex-empty">
               <p aria-hidden="true">✦</p>
@@ -222,6 +239,8 @@ function AncientCodex({ onBack, progressionState }) {
           )}
         </div>
       </div>
+
+      {isPractising && <CodeTrialOverlay challengeId={selected.id} onClose={closePractice} isPractice />}
     </div>
   );
 }

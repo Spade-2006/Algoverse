@@ -1,8 +1,8 @@
 import Phaser from "phaser";
 import { audio } from "../audio/audioManager";
 import {
-  WALL_COUNT, assignShots, countShots, createWall, knownRange,
-  testStrength, submitCount, fire, explainMistake,
+  WALL_COUNT, assignShots, countShots, createWall, cupOf, knownRange,
+  testStrength, loadStone, throwLoad, fire, explainMistake,
 } from "../puzzles/siegeWall";
 import { addProp } from "./props";
 import { RegionQuest } from "./regionQuest";
@@ -18,6 +18,7 @@ const SCALE = { left: 2110, right: 2754, y: 706, height: 18 };
 const SHOT_COLORS = ["#7ff4ff", "#ffcf8a", "#c9a3ff", "#9dffa0"];
 
 const Keys = Phaser.Input.Keyboard;
+const AIM_REPEAT_MS = 130; // while [A] or [D] is held
 
 /**
  * Plains of Origins, Quest 4: a wall, a catapult, and the weakest strength that
@@ -27,6 +28,8 @@ const Keys = Phaser.Input.Keyboard;
 export class SiegeQuest extends RegionQuest {
   constructor(scene, map, saved) {
     super(scene, 0x8a93a8);
+    this.rules = lines.RULES;
+    this.chances = null; // the rules forgive some mistakes themselves
     this.challengeId = "answer-search";
     this.isBriefed = !!saved?.quest4Discovered;
     this.isLoosened = !!saved?.quest4PhysicalSolved;
@@ -34,6 +37,7 @@ export class SiegeQuest extends RegionQuest {
     this.hasReadNames = !!saved?.quest4Data?.hasReadNames;
     this.isFiring = false;
     this.state = createWall(saved?.quest4Data?.wall ?? 0);
+    this.aim = this.state.top; // the only strength that is known to be enough
 
     const objects = map.getObjectLayer("Titan-Breaker Siege").objects;
     const find = (name) => objects.find((o) => o.name === name);
@@ -150,36 +154,44 @@ export class SiegeQuest extends RegionQuest {
 
   // ─── Drawing the state ───────────────────────────────────────────────────
   describePanel() {
-    const { wall, stones, shots, top, testsLeft, phase, counting, chances } = this.state;
+    const { wall, stones, shots, top, testsLeft, phase, loading, loads, chances } = this.state;
     const title = `WALL ${wall + 1} OF ${WALL_COUNT}     ${stones.length} STONES     ${shots} SHOTS ALLOWED`;
 
     if (this.isFiring) return [title, "...", "The Titan-Breaker is thinking"];
-    if (phase === "count") {
+    if (phase === "load") {
+      const { next, carried } = cupOf(this.state);
       return [
-        `${title}     COUNTS LEFT ${chances}`,
-        `Strength ${counting}: how many shots? ${this.typed}_`,
-        "Fill each shot from the left     [ENTER] Confirm     [Q] Leave",
+        `WALL ${wall + 1} OF ${WALL_COUNT}     SHOT ${loads.length} OF THE TEST     SLIPS LEFT ${chances - 1}`,
+        `In the cup: ${carried} of ${loading}. Next stone: ${stones[next]}`,
+        "[D] Load it     [F] Full. Throw it     [Q] Leave",
       ];
     }
+    const { weak, enough } = knownRange(this.state);
+    let known = "";
+    if (this.aim <= weak) known = ": too weak";
+    else if (this.aim >= enough) known = ": enough";
     return [
       `${title}     TESTS LEFT ${testsLeft}`,
-      `Strength: ${this.typed}_`,
-      `Type 1 to ${top}     ${testsLeft > 0 ? "[ENTER] Test     " : ""}[F] Fire for real     [Q] Leave`,
+      `Strength ${this.aim} of ${top}${known}`,
+      `[A] [D] Aim     ${testsLeft > 0 && !known ? "[ENTER] Test it     " : ""}[F] Fire for real     [Q] Leave`,
     ];
   }
 
   refresh() {
-    const { stones, wall, tested } = this.state;
+    const { stones, wall, tested, phase, loads } = this.state;
     const isWeightShown = wall === 0 || this.isLoosened;
     const lastTest = tested.at(-1);
-    const shots = this.isActive && wall === 0 && lastTest ? assignShots(stones, lastTest.strength) : null;
+    const isLoading = phase === "load";
+    const nextStone = isLoading ? cupOf(this.state).next : null;
+    const loaded = isLoading ? stones.map((_, i) => loads.findIndex((load) => load.includes(i)) + 1 || null) : null;
+    const shots = loaded ?? (this.isActive && wall === 0 && lastTest ? assignShots(stones, lastTest.strength) : null);
 
     this.places.forEach((_, i) => {
       const isStanding = i < stones.length;
-      this.stones[i].setTint(isStanding ? 0xffffff : 0x8b8b96);
+      this.stones[i].setTint(!isStanding ? 0x8b8b96 : this.isActive && i === nextStone ? 0xffe08a : 0xffffff);
       this.weightLabels[i].setVisible(this.isActive && isStanding).setText(isWeightShown ? `${stones[i]}` : "?");
-      this.shotLabels[i].setVisible(this.isActive && isStanding && !!shots && !this.isFiring);
-      if (shots && isStanding) this.shotLabels[i].setText(`shot ${shots[i]}`).setColor(SHOT_COLORS[(shots[i] - 1) % SHOT_COLORS.length]);
+      this.shotLabels[i].setVisible(this.isActive && isStanding && !!shots?.[i] && (isLoading || !this.isFiring));
+      if (shots?.[i] && isStanding) this.shotLabels[i].setText(`shot ${shots[i]}`).setColor(SHOT_COLORS[(shots[i] - 1) % SHOT_COLORS.length]);
     });
     this.drawScale();
 
@@ -201,6 +213,11 @@ export class SiegeQuest extends RegionQuest {
     for (let strength = 1; strength <= top; strength++) {
       const color = strength <= weak ? 0xa8394a : strength >= enough ? 0x3f9a5a : 0xe6d9ae;
       this.scaleBar.fillStyle(color, 1).fillRect(left + (strength - 1) * step + 1, y, step - 2, height);
+    }
+    if (this.state.phase === "aim") {
+      const x = middleOf(this.aim);
+      this.scaleBar.fillStyle(0x14060a, 1).fillTriangle(x - 14, y - 24, x + 14, y - 24, x, y + 1);
+      this.scaleBar.fillStyle(0x7ff4ff, 1).fillTriangle(x - 9, y - 21, x + 9, y - 21, x, y - 4);
     }
     tested.forEach(({ strength }) => {
       this.scaleBar.fillStyle(0xffffff, 1).fillRect(middleOf(strength) - 2, y - 4, 4, height + 8);
@@ -261,34 +278,35 @@ export class SiegeQuest extends RegionQuest {
     });
   }
 
-  canType() {
-    return !this.isFiring;
+  isBusy() {
+    return super.isBusy() || this.isFiring;
   }
 
-  maxNumber() {
-    return this.state.phase === "count" ? 99 : this.state.top;
+  aimAt(strength) {
+    const aim = Phaser.Math.Clamp(strength, 1, this.state.top);
+    if (aim === this.aim) return;
+    this.aim = aim;
+    audio.sfx("move");
+    this.refresh();
   }
 
-  takeTyped() {
-    const number = Number(this.typed);
-    this.typed = "";
-    return number;
+  /** A click on the ruler aims there. */
+  handleClick(x, y) {
+    const { left, right, y: top, height } = SCALE;
+    if (this.isBusy() || this.state.phase !== "aim") return;
+    if (x < left || x >= right || y < top - 40 || y > top + height + 40) return;
+    this.aimAt(Math.floor(((x - left) / (right - left)) * this.state.top) + 1);
   }
 
-  confirm() {
-    if (this.typed === "") return;
-    if (this.state.phase === "count") this.confirmCount(this.takeTyped());
-    else this.confirmTest(this.takeTyped());
-  }
-
-  confirmTest(strength) {
+  testAim() {
+    const strength = this.aim;
     const next = testStrength(this.state, strength);
     if (next === this.state) {
       audio.sfx("wrong"); // already known, or no tests left
       this.refresh();
       return;
     }
-    if (next.phase === "count") {
+    if (next.phase === "load") {
       this.state = next;
       audio.sfx("select");
       this.refresh();
@@ -307,29 +325,39 @@ export class SiegeQuest extends RegionQuest {
     });
   }
 
-  confirmCount(count) {
-    const { counting } = this.state;
-    const next = submitCount(this.state, count);
-    if (!next.mistake) {
-      this.showTest(next, this.groupStones(counting));
+  /** Loading a stone, or throwing the ones in the cup. */
+  load(move) {
+    const before = this.state;
+    const next = move(before);
+    if (next === before) return;
+    if (next.mistake) {
+      this.state = next;
+      this.refresh();
+      audio.sfx("wrong");
+      const reason = explainMistake(next);
+      if (next.phase === "lost") this.scene.startDialogue(lines.lostLoad(reason), () => this.startWall(next.wall));
+      else this.scene.startDialogue(lines.misloaded(reason));
+      return;
+    }
+    if (next.phase === "aim") {
+      this.showTest(next, [next.loads.at(-1)]); // the last stone was loaded
+      return;
+    }
+    if (next.loads.length > before.loads.length) {
+      this.playShots([before.loads.at(-1)], () => {
+        this.state = next;
+        this.refresh();
+      });
       return;
     }
     this.state = next;
+    audio.sfx("move");
     this.refresh();
-    audio.sfx("wrong");
-    const reason = explainMistake(next);
-    if (next.phase === "lost") this.scene.startDialogue(lines.lostCount(reason), () => this.startWall(next.wall));
-    else this.scene.startDialogue(lines.miscounted(reason));
   }
 
   fireForReal() {
-    if (this.typed === "" || this.state.phase !== "aim") return;
-    const strength = this.takeTyped();
+    const strength = this.aim;
     const next = fire(this.state, strength);
-    if (next === this.state) {
-      this.refresh();
-      return;
-    }
 
     // Out of shots, the catapult stops, however many the wall still needs
     const groups = this.groupStones(strength).slice(0, this.state.shots);
@@ -349,7 +377,7 @@ export class SiegeQuest extends RegionQuest {
 
   startWall(wall) {
     this.state = createWall(wall);
-    this.typed = "";
+    this.aim = this.state.top;
     this.refresh();
   }
 
@@ -417,11 +445,19 @@ export class SiegeQuest extends RegionQuest {
   }
 
   readPuzzleKeys() {
-    if (this.isWalking || this.isFiring) return;
-    const { enterKey, qKey, fKey } = this.scene;
-    if (Keys.JustDown(qKey)) this.closePuzzle();
-    else if (Keys.JustDown(enterKey)) this.confirm();
-    else if (Keys.JustDown(fKey)) this.fireForReal();
+    if (this.isBusy()) return;
+    const { enterKey, qKey, fKey, wasd, cursors, input } = this.scene;
+    const isPressed = (...keys) => keys.some((key) => Keys.JustDown(key));
+    const isHeld = (...keys) => keys.some((key) => input.keyboard.checkDown(key, AIM_REPEAT_MS));
+
+    if (isPressed(qKey)) this.closePuzzle();
+    else if (this.state.phase === "load") {
+      if (isPressed(wasd.right, cursors.right)) this.load(loadStone);
+      else if (isPressed(fKey)) this.load(throwLoad);
+    } else if (isHeld(wasd.left, cursors.left)) this.aimAt(this.aim - 1);
+    else if (isHeld(wasd.right, cursors.right)) this.aimAt(this.aim + 1);
+    else if (isPressed(enterKey)) this.testAim();
+    else if (isPressed(fKey)) this.fireForReal();
   }
 
   getProgress() {

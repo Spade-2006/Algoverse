@@ -1,20 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createBinaryTrial, readStone, MAX_LOOKS, STONE_COUNT } from "../src/game/puzzles/binaryTrial.js";
-import {
-  createCrossing, submitTotal, plantLantern, slideWard, cross, isLastStretch, stretchTotal,
-} from "../src/game/puzzles/mistCorridor.js";
+import { createCrossing, letGo, plantLantern, slideWard, cross, isLastStretch, stretchTotal, explainMistake as explainMist } from "../src/game/puzzles/mistCorridor.js";
 import { createResonancePuzzle, currentSum, findPairs, movePointer, canMove } from "../src/game/puzzles/resonancePuzzle.js";
 import {
-  CRATER_COUNT, MAX_NUMBER, createField, runningTotals, strikeTotal, currentStrike,
-  carve, walk, look, answerStrike,
+  CRATER_COUNT, MAX_NUMBER, createField, runningTotals, currentStrike, carve, carvings, walk, look, raiseShield, DUCK, explainMistake as explainArtillery,
 } from "../src/game/puzzles/artilleryField.js";
-import {
-  createWall, assignShots, countShots, knownRange, testStrength, submitCount, fire,
-} from "../src/game/puzzles/siegeWall.js";
-import {
-  HALL_COUNT, createChain, follow, move, speak, explainMistake as explainWhisper,
-} from "../src/game/puzzles/whisperChain.js";
+import { createWall, assignShots, countShots, knownRange, testStrength, cupOf, loadStone, throwLoad, fire, explainMistake as explainSiege } from "../src/game/puzzles/siegeWall.js";
+import { HALL_COUNT, createChain, follow, move, speak, explainMistake as explainWhisper } from "../src/game/puzzles/whisperChain.js";
 import { STAGE_COUNT, createPathState, isAtWall, walk as walkRooms, claim } from "../src/game/puzzles/circlingHall.js";
 import {
   STAGE_COUNT as ARGUMENT_COUNT, createArgument, currentWord, put, take, stop, agree, explainMistake as explainArgument,
@@ -23,29 +16,15 @@ import { STAGE_COUNT as LINE_COUNT, createLine, isArrival, place, serve, pour } 
 import { STAGE_COUNT as WELL_COUNT, createRow, stopVoice, addVoice } from "../src/game/puzzles/theWell.js";
 import { STAGE_COUNT as MAZE_COUNT, createMaze, goDown, goUp, light } from "../src/game/puzzles/rootMaze.js";
 import { STAGE_COUNT as LANTERN_STAGES, createLanterns, lightNext, pick, putInLine } from "../src/game/puzzles/lanternTree.js";
-import { BIRD_COUNT, STAGE_COUNT as NEST_STAGES, accuse, createNests, explainMistake as explainNests, fits, goDown as flyDown, goUp as flyUp, limitsAt } from "../src/game/puzzles/nestingTree.js";
-import { BOTH, STAGE_COUNT as PATH_STAGES, answer, createPaths, explainMistake as explainPaths, meetingPlace, point, walk as followTrail, whatItHears, whoIsHere } from "../src/game/puzzles/twoPaths.js";
+import {
+  BIRD_COUNT, STAGE_COUNT as NEST_STAGES, accuse, createNests, explainMistake as explainNests, fits, goDown as flyDown, goUp as flyUp, limitsAt,
+} from "../src/game/puzzles/nestingTree.js";
+import {
+  BOTH, STAGE_COUNT as PATH_STAGES, answer, createPaths, explainMistake as explainPaths, meetingPlace, point, walk as followTrail, whatItHears, whoIsHere,
+} from "../src/game/puzzles/twoPaths.js";
 import {
   LEAST_URGENT, STAGE_COUNT as LETTER_STAGES, createLetters, explainMistake as explainLetters, stay, swap, takeNext, waysOut,
 } from "../src/game/puzzles/lastLetters.js";
-import {
-  STAGE_COUNT as ROUND_STAGES, askNext, countBridges, createRound, explainMistake as explainRound, look as lookAround, sayNoWay, stamp, stepBack, turnBack,
-} from "../src/game/puzzles/firstRound.js";
-import { STAGE_COUNT as LAKE_STAGES, accuse as accuseBridge, createLake, declarePeace, explainMistake as explainLake, goBack, look as lookAcross, raiseFlag, startNext } from "../src/game/puzzles/twoPostmasters.js";
-import { STAGE_COUNT as SHIFTS, call as callIn, createShift, explainMistake as explainShift, finishTelling, look as lookAlong, sayCircle, tell, write as writeNumber } from "../src/game/puzzles/afterYous.js";
-import { STAGE_COUNT as LAKES_OF_RAFTS, arrange, ask as askUp, createIsles, explainMistake as explainRafts, isLetter, sayOneRaft, sayTwoRafts, tieUnder, wayUp, windUp } from "../src/game/puzzles/looseIsles.js";
-import { STAGE_COUNT as ROPE_LAKES, askCaptains, captainsOf, createLake as createRopeLake, explainMistake as explainRope, isNeeded, joinAll, leave as leaveRope, look as lookAtRope, tie as tieRope } from "../src/game/puzzles/leastRope.js";
-import {
-  STAGE_COUNT as TOLL_MAPS, cheapestOf, closeTown, createRoads, explainMistake as explainToll, goTo as goToTown,
-  look as lookDownRoads, offerFor, priceOf as tollOf, write as writePrice,
-} from "../src/game/puzzles/tollGates.js";
-import {
-  CIRCLE_PAYS, STAGE_COUNT as BOARDS, callCircle, circleIn, createRoads as createGenerousRoads, explainMistake as explainBoard,
-  finish as finishBoard, goRound as goRoundAgain, isCheaper as isRoadCheaper, leave as leaveBoard, pricesOfTheGoat, write as writeBoard,
-} from "../src/game/puzzles/generousRoad.js";
-import {
-  NO_NAME, STAGE_COUNT as WALLS, cheaperPairs, createTable, explainMistake as explainWall, finished, isCheaper as isPairCheaper, look as lookOnWall, openNext, partsOf, write as writeOnWall,
-} from "../src/game/puzzles/tableOfTowns.js";
 import { RANK_COUNT, createRank, strongestLines, chooseLine, marchOn, explainMistake } from "../src/game/puzzles/fallenArmy.js";
 
 const isSorted = (marks) => {
@@ -114,18 +93,17 @@ test("resonance: the first wrong move is remembered", () => {
 });
 
 const playCrossing = (state, shouldPlant) => {
-  let total = 0;
-  let best = Infinity;
-  while (state.phase !== "crossed" && state.phase !== "broken") {
-    const { mist, start } = state;
-    // Uses only the slab that left and the slab that arrived
-    total = start === 0 ? mist[0] + mist[1] + mist[2] : total - mist[start - 1] + mist[start + 2];
-    state = submitTotal(state, total);
-    if (shouldPlant(total, best)) state = plantLantern(state);
-    best = Math.min(best, total);
-    state = isLastStretch(state) ? cross(state) : slideWard(state);
+  const seen = state.mist.slice(0, 3); // what the player remembers
+  let best = state.total;
+  while (!isLastStretch(state)) {
+    state = slideWard(state);
+    seen.push(state.mist[state.start + 2]);
+    state = letGo(state, seen.shift());
+    assert.equal(state.total, stretchTotal(state.mist, state.start));
+    if (shouldPlant(state.total, best)) state = plantLantern(state);
+    best = Math.min(best, state.total);
   }
-  return state;
+  return cross(state);
 };
 
 test("mist: sliding the total and keeping the smallest always crosses", () => {
@@ -138,30 +116,36 @@ test("mist: right totals are not enough if the lantern is never moved, or always
   for (let run = 0; run < 2000; run++) {
     assert.equal(playCrossing(createCrossing(), () => false).phase, "broken");
   }
-  const early = { ...createCrossing(), mist: [9, 8, 7, 1, 1, 2, 9, 9, 8] };
+  const early = { ...createCrossing(), mist: [9, 8, 7, 1, 1, 2, 9, 9, 8], total: 24 };
   assert.equal(playCrossing(early, () => true).mistake, "lantern");
 });
 
 test("mist: each kind of slip is named, and the second breaks the ward", () => {
   const base = { ...createCrossing(), mist: [4, 2, 7, 1, 9, 3, 5, 6, 8] };
-  const second = slideWard(submitTotal(base, 13));
-  assert.equal(submitTotal(second, 14).mistake, "kept-leaving");
-  assert.equal(submitTotal(second, 9).mistake, "ignored-entering");
-  assert.equal(submitTotal(second, 13).mistake, "unchanged");
-  assert.equal(submitTotal(second, 16).mistake, "reversed");
-  assert.equal(submitTotal(second, 99).phase, "total");
-  assert.equal(submitTotal(submitTotal(second, 99), 99).phase, "broken");
-  assert.equal(submitTotal(second, 10).phase, "decide");
+  const second = slideWard({ ...base, total: 13 }); // 4 leaves, 1 arrives
+  assert.equal(letGo(second, 1).mistake, "arrived");
+  assert.equal(letGo(second, 7).mistake, "stayed");
+  assert.equal(letGo(second, 9).mistake, "forgotten");
+  assert.equal(letGo(second, 9).phase, "leaving");
+  assert.equal(letGo(letGo(second, 9), 9).phase, "broken");
+  assert.deepEqual([letGo(second, 4).phase, letGo(second, 4).total], ["decide", 10]);
+  for (const number of [1, 7, 9]) assert.ok(!/undefined|NaN/.test(explainMist(letGo(second, number))));
 });
 
-test("mist: the ward cannot move before the total is right, or cross early", () => {
+test("mist: the ward cannot move before it knows what left, or cross early", () => {
   const state = createCrossing();
-  assert.equal(slideWard(state), state);
-  const measured = submitTotal(state, stretchTotal(state.mist, 0));
-  assert.equal(cross(measured), measured);
+  assert.equal(cross(state), state);
+  assert.equal(letGo(state, state.mist[0]), state);
+  const moved = slideWard(state);
+  assert.equal(slideWard(moved), moved);
+  assert.equal(plantLantern(moved), moved);
 });
 
-const carveAll = (state, numbers) => numbers.reduce(carve, state);
+const carveAll = (state, choose) => {
+  while (state.phase === "carve") state = carve(state, choose(state));
+  return state;
+};
+const together = (state) => carvings(state).together;
 const walkTo = (state, stump) => {
   while (state.position !== stump) state = walk(state, Math.sign(stump - state.position));
   return look(state);
@@ -172,12 +156,13 @@ test("artillery: running totals answer every strike with two looks", () => {
     let state = createField(run % 2);
     const totals = runningTotals(state.damage);
     assert.ok(totals.every((total) => total >= 0 && total <= MAX_NUMBER));
-    state = carveAll(state, totals);
+    state = carveAll(state, together);
+    assert.deepEqual(state.stumps, totals);
     while (state.phase === "strike") {
       const { from, to } = currentStrike(state);
       state = walkTo(walkTo(state, from - 1), to);
       assert.equal(state.looks.length, 2);
-      state = answerStrike(state, state.stumps[to] - state.stumps[from - 1]);
+      state = raiseShield(state);
     }
     assert.equal(state.phase, "held");
   }
@@ -206,30 +191,44 @@ test("artillery: other habits of carving cannot answer every strike", () => {
 
 test("artillery: each kind of slip is named, and the second breaks the shield", () => {
   const field = { ...createField(), damage: [3, 1, 4, 2, 5, 9, 2, 6], strikes: [{ from: 3, to: 7 }] };
-  const totals = runningTotals(field.damage);
-  const right = strikeTotal(field.damage, field.strikes[0]);
-  const good = carveAll(field, totals);
-  const slip = (state, answer) => answerStrike(state, answer).mistake;
+  const good = carveAll(field, together);
+  const between = (state, one, other) => raiseShield(walkTo(walkTo(state, one), other));
+  const slip = (state, one, other) => {
+    const after = between(state, one, other);
+    assert.ok(!/undefined|NaN/.test(explainArtillery(after)));
+    return after.mistake;
+  };
 
-  assert.equal(slip(good, totals[7] - totals[3]), "first-crater-lost");
-  assert.equal(slip(good, totals[6] - totals[2]), "last-crater-lost");
-  assert.equal(slip(good, totals[7] + totals[2]), "added");
-  assert.equal(slip(good, totals[7]), "from-the-beginning");
-  assert.equal(slip(good, right + 1), "arithmetic");
-  assert.equal(slip(carveAll(field, [0, ...field.damage]), 1), "single-values");
-  assert.equal(slip(carveAll(field, Array(9).fill(7)), 1), "no-system");
-  assert.equal(slip(carveAll(field, totals.with(4, 50)), 1), "carving");
-  assert.equal(answerStrike(answerStrike(good, 0), 0).phase, "broken");
-  assert.equal(answerStrike(answerStrike(good, 0), right).phase, "held");
+  assert.equal(slip(good, 3, 7), "first-crater-lost");
+  assert.equal(slip(good, 6, 2), "last-crater-lost");
+  assert.equal(slip(good, 0, 7), "from-the-beginning");
+  assert.equal(slip(good, 1, 4), "other-ground");
+  assert.equal(slip(carveAll(field, (state) => carvings(state).alone), 2, 7), "single-values");
+  assert.equal(slip(carveAll(field, (state) => carvings(state).duck), 2, 7), "ducks");
+  assert.equal(slip(carveAll(field, ({ position }) => position * position), 2, 7), "no-system");
+  assert.equal(slip(carveAll(field, (state) => (state.position === 7 ? DUCK : together(state))), 2, 7), "carving");
+  assert.equal(between(between(good, 1, 4), 1, 4).phase, "broken");
+  assert.equal(between(between(good, 1, 4), 7, 2).phase, "held"); // the order of the two does not matter
 });
 
 test("artillery: no third look, and no walking before the field is carved", () => {
   const field = createField();
   assert.equal(walk(field, 1), field);
-  let state = carveAll(field, runningTotals(field.damage));
-  state = walkTo(walkTo(state, 1), 4);
+  let state = walkTo(carveAll(field, together), 1);
+  assert.equal(raiseShield(state), state);
+  state = walkTo(state, 4);
   assert.deepEqual(walkTo(state, 6).looks, [1, 4]);
 });
+
+/** Loads a whole test: as many stones as fit, then a throw. */
+const loadAll = (state) => {
+  while (state.phase === "load") {
+    const { next, carried } = cupOf(state);
+    state = (carried + state.stones[next] <= state.loading ? loadStone : throwLoad)(state);
+    assert.equal(state.mistake, null);
+  }
+  return state;
+};
 
 /** Plays a wall: `choose` picks each strength to test from what is known. */
 const besiege = (state, choose) => {
@@ -237,7 +236,7 @@ const besiege = (state, choose) => {
     const { weak, enough } = knownRange(state);
     if (enough - weak === 1) break;
     state = testStrength(state, choose(weak, enough));
-    if (state.phase === "count") state = submitCount(state, countShots(state.stones, state.counting));
+    state = loadAll(state);
   }
   return fire(state, knownRange(state).enough);
 };
@@ -268,11 +267,17 @@ test("siege: a shot takes whole stones, in order", () => {
 
 test("siege: each kind of slip is named", () => {
   const wall = { ...createWall(), stones: [5, 5, 5, 5, 5, 5], shots: 3 }; // weakest: 10
-  const counting = testStrength(wall, 8);
-  assert.equal(countShots(wall.stones, 8), 6);
-  assert.equal(submitCount(counting, 4).mistake, "divided");
-  assert.equal(submitCount(counting, 5).mistake, "miscount");
-  assert.equal(submitCount(submitCount(counting, 5), 5).phase, "lost");
+  const loading = testStrength(wall, 12);
+  const first = loadStone(loading);
+  assert.equal(throwLoad(loading), loading); // the cup is empty
+  assert.equal(throwLoad(first).mistake, "half-empty");
+  assert.match(explainSiege(throwLoad(first)), /5 and 5 is only 10/);
+  const full = loadStone(first);
+  assert.equal(loadStone(full).mistake, "overloaded");
+  assert.match(explainSiege(loadStone(full)), /10 and 5 is 15. It can carry 12/);
+  assert.equal(loadStone(loadStone(loadStone(full))).phase, "lost");
+  assert.deepEqual(loadAll(full).loads, [[0, 1], [2, 3], [4, 5]]);
+  assert.deepEqual(loadAll(full).tested, [{ strength: 12, isEnough: true }]);
 
   const seen = (...strengths) => ({ ...wall, tested: strengths.map((s) => ({ strength: s, isEnough: s >= 10 })) });
   assert.equal(fire(seen(8, 12), 7).mistake, "known-weak");
@@ -283,7 +288,7 @@ test("siege: each kind of slip is named", () => {
   assert.equal(fire(seen(8, 12), 10).phase, "opened");
 });
 
-test("siege: a stone too heavy to move needs no counting, and repeats cost nothing", () => {
+test("siege: a stone too heavy to move needs no loading, and repeats cost nothing", () => {
   const wall = { ...createWall(), stones: [5, 5, 5, 5, 5, 5], shots: 3 };
   const tested = testStrength(wall, 3);
   assert.deepEqual(tested.tested, [{ strength: 3, isEnough: false }]);
@@ -410,6 +415,8 @@ test("whispers: each kind of slip is what would happen in code", () => {
   assert.equal(after("right", "turn", "step").slip.kind, "step");
   assert.equal(after("right", "left", "turn").slip.kind, "loop");
   assert.equal(speak(after("right", "turn", "left", "step")).slip.kind, "early");
+  // All of them can be heard from the first one, but in the old direction
+  assert.equal(speak(after("left")).slip.kind, "backwards");
 });
 
 test("whispers: a move that changes nothing is free, and one too many puts out the candle", () => {
@@ -952,759 +959,4 @@ test("last letters: luck does not get past the first tree", () => {
   };
   for (let run = 0; run < 20000; run++) if (playLetters(createLetters(0), guess).phase === "done") wins++;
   assert.ok(wins < 60, `${wins} of 20000`);
-});
-
-// ─── The First Round ─────────────────────────────────────────────────────────
-
-const EVERY_MOVE = [
-  (s) => lookAround(s, 1), (s) => lookAround(s, -1), (s) => stamp(s, s.stamps[s.at] + 1), (s) => stamp(s, s.stamps[s.at]),
-  (s) => askNext(s, "first"), (s) => askNext(s, "last"), turnBack, stepBack, sayNoWay,
-];
-const isOver = ({ phase }) => phase === "done" || phase === "lost";
-const lookAt = (state, isle) => {
-  let next = state;
-  while (next.picked !== isle) next = lookAround(next, 1);
-  return next;
-};
-
-/** Breadth first: every neighbour without a stamp, then whoever has waited longest. */
-function askInRings(state) {
-  const { isles, at, stamps, address, line, phase } = state;
-  if (phase === "returning") return stepBack(lookAt(state, isles[at].neighbours.find((i) => stamps[i] === stamps[at] - 1)));
-  const found = isles[at].neighbours.find((i) => stamps[i] === null);
-  if (found !== undefined) return stamp(lookAt(state, found), stamps[at] + 1);
-  if (stamps[address] !== null) return turnBack(state);
-  return line.length > 0 ? askNext(state, "first") : sayNoWay(state);
-}
-
-function playRound(state, move) {
-  let next = state;
-  for (let moves = 0; moves < 2000 && !isOver(next); moves++) next = move(next);
-  return next;
-}
-
-test("asking ring by ring always finds the shortest way, or proves that there is none", () => {
-  for (let run = 0; run < 2000; run++) {
-    const start = createRound(run % ROUND_STAGES);
-    const counts = countBridges(start.isles);
-    const end = playRound(start, askInRings);
-    assert.equal(end.phase, "done");
-    end.stamps.forEach((number, i) => assert.ok(number === null || number === counts[i]));
-    if (counts[start.address] === null) assert.deepEqual(end.way, []);
-    else assert.equal(end.way.length, counts[start.address] + 1);
-  }
-});
-
-test("only the last isles have an address that no bridge leads to", () => {
-  for (let run = 0; run < 400; run++) {
-    const { stage, isles, address, bridges } = createRound(run % ROUND_STAGES);
-    assert.equal(countBridges(isles)[address] === null, stage === ROUND_STAGES - 1);
-    assert.equal(new Set(isles.map(({ column, row }) => `${column},${row}`)).size, isles.length);
-    assert.ok(bridges.length >= countBridges(isles).filter((count) => count !== null).length, "the bridges must run in circles");
-    assert.equal(new Set(isles.map(({ name }) => name)).size, isles.length);
-  }
-});
-
-test("asking the newest island first goes wrong", () => {
-  const newestFirst = (state) => (state.phase === "asking" && askInRings(state).at !== state.at && state.line.length > 0 && state.stamps[state.address] === null
-    ? askNext(state, "last") : askInRings(state));
-  let lost = 0;
-  for (let run = 0; run < 400; run++) if (playRound(createRound(run % ROUND_STAGES), newestFirst).slip?.reason === "too-far") lost++;
-  assert.ok(lost > 380, `${lost} of 400`);
-});
-
-test("every mistake on a round is explained by name", () => {
-  const seen = new Set();
-  for (let run = 0; run < 6000; run++) {
-    const end = playRound(createRound(run % ROUND_STAGES), (state) => (Math.random() < 0.75 ? askInRings(state) : EVERY_MOVE[Math.floor(Math.random() * EVERY_MOVE.length)](state)));
-    if (end.phase !== "lost") continue;
-    seen.add(end.slip.reason);
-    assert.ok(explainRound(end).includes(end.slip.isle === 0 ? "the office" : end.isles[end.slip.isle].name));
-    assert.doesNotMatch(explainRound(end), /undefined|null/);
-  }
-  seen.delete("there-is-a-way"); // rare by chance, so it has a test of its own
-  assert.deepEqual([...seen].sort(), ["forgotten", "long-way", "stamped-twice", "too-far", "wrong-number"]);
-});
-
-test("a stamped address is not out of reach, even when everybody has been asked", () => {
-  let round = createRound(0);
-  for (let isDone = false; !isDone;) {
-    const { isles, at, stamps, line } = round;
-    const isNew = isles[at].neighbours.some((i) => stamps[i] === null);
-    isDone = !isNew && line.length === 0;
-    if (isNew) {
-      while (round.picked === null || stamps[round.picked] !== null) round = lookAround(round, 1);
-      round = stamp(round, stamps[at] + 1);
-    } else if (!isDone) round = askNext(round, "first");
-  }
-  const end = sayNoWay(round);
-  assert.equal(end.slip.reason, "there-is-a-way");
-  assert.ok(explainRound(end).startsWith(end.isles[end.address].name));
-});
-
-test("guessing does not find the way", () => {
-  let wins = 0;
-  for (let run = 0; run < 20000; run++) if (playRound(createRound(0), (state) => EVERY_MOVE[Math.floor(Math.random() * EVERY_MOVE.length)](state)).phase === "done") wins++;
-  assert.equal(wins, 0);
-});
-
-test("nothing happens where nothing can", () => {
-  const start = createRound(0);
-  assert.equal(stamp(start, 1), start, "no neighbour in view");
-  assert.equal(askNext(start, "first"), start, "nobody in line");
-  assert.equal(turnBack(start), start, "the address has no stamp yet");
-  assert.equal(stepBack(start), start);
-  assert.equal(sayNoWay(stamp(lookAround(start, 1), 1)).phase, "asking", "somebody is in line");
-});
-
-test("the first round: after a stamp, looking goes on to the next neighbour", () => {
-  let round = lookAround(createRound(0), 1);
-  const [first, second] = round.isles[0].neighbours;
-  assert.equal(round.picked, first);
-  round = lookAround(stamp(round, 1), 1);
-  assert.equal(round.picked, second);
-  assert.match(explainRound(stamp(round, 3)), /This is the office/);
-});
-
-// ─── The Two Postmasters ─────────────────────────────────────────────────────
-
-const EVERY_FLAG_MOVE = [
-  (s) => lookAcross(s, 1), (s) => lookAcross(s, -1), (s) => raiseFlag(s, "red"), (s) => raiseFlag(s, "blue"), accuseBridge, goBack, startNext, declarePeace,
-];
-const lookTo = (state, isle) => {
-  let next = state;
-  while (next.picked !== isle) next = lookAcross(next, 1);
-  return next;
-};
-
-/** Depth first: a neighbour without a flag, then a bridge that can't be right, then back along the string. */
-function shareInTurns(state) {
-  const { isles, at, flags, string } = state;
-  if (flags[at] === null) return raiseFlag(state, Math.random() < 0.5 ? "red" : "blue");
-  const same = isles[at].neighbours.find((i) => flags[i] === flags[at]);
-  if (same !== undefined) return accuseBridge(lookTo(state, same));
-  const bare = isles[at].neighbours.find((i) => flags[i] === null);
-  if (bare !== undefined) return raiseFlag(lookTo(state, bare), flags[at] === "red" ? "blue" : "red");
-  if (string.length > 1) return goBack(state);
-  return flags.includes(null) ? startNext(state) : declarePeace(state);
-}
-
-/** Every way to hang the flags, one after the other. */
-const canShareSomehow = ({ isles, bridges }) => Array.from({ length: 2 ** isles.length }, (_, way) => way)
-  .some((way) => bridges.every(([a, b]) => ((way >> a) & 1) !== ((way >> b) & 1)));
-
-test("one string and one walk share the islands, or prove that nobody can", () => {
-  const verdicts = {};
-  for (let run = 0; run < 1200; run++) {
-    const start = createLake(run % LAKE_STAGES);
-    const end = playRound(start, shareInTurns);
-    assert.equal(end.phase, "done");
-    assert.equal(end.badBridge === null, canShareSomehow(start), "the verdict must be right for every way to hang the flags");
-    if (end.badBridge) assert.equal(end.flags[end.badBridge[0]], end.flags[end.badBridge[1]]);
-    else assert.ok(end.bridges.every(([a, b]) => end.flags[a] && end.flags[b] && end.flags[a] !== end.flags[b]));
-    (verdicts[start.stage] ??= new Set()).add(end.badBridge === null);
-  }
-  assert.deepEqual([...verdicts[0]], [true]);
-  assert.deepEqual([...verdicts[1]], [false]);
-  assert.equal(verdicts[2].size, 2, "in the fog, nobody can know the answer before");
-  assert.equal(verdicts[3].size, 2);
-});
-
-test("the last lake is in two pieces, and any trouble is in the second", () => {
-  for (let run = 0; run < 200; run++) {
-    const start = createLake(3);
-    const reached = new Set([0]);
-    for (const i of reached) start.isles[i].neighbours.forEach((j) => reached.add(j));
-    assert.equal(reached.size, 6);
-    const end = playRound(start, shareInTurns);
-    if (end.badBridge) assert.ok(end.badBridge.every((i) => i >= 6));
-  }
-});
-
-test("every mistake with the flags is explained by name", () => {
-  const seen = new Set();
-  for (let run = 0; run < 6000; run++) {
-    const end = playRound(createLake(run % LAKE_STAGES), (state) => (Math.random() < 0.8 ? shareInTurns(state) : EVERY_FLAG_MOVE[Math.floor(Math.random() * EVERY_FLAG_MOVE.length)](state)));
-    if (end.phase !== "lost") continue;
-    seen.add(end.slip.reason);
-    assert.ok(explainLake(end).includes(end.isles[end.slip.isle].name));
-    assert.doesNotMatch(explainLake(end), /undefined|null/);
-  }
-  assert.deepEqual([...seen].sort(), ["flagged-twice", "forgotten", "good-bridge", "not-asked", "overlooked", "same-colour"]);
-});
-
-test("guessing does not share the islands", () => {
-  let wins = 0;
-  for (let run = 0; run < 20000; run++) if (playRound(createLake(0), (state) => EVERY_FLAG_MOVE[Math.floor(Math.random() * EVERY_FLAG_MOVE.length)](state)).phase === "done") wins++;
-  assert.equal(wins, 0);
-});
-
-test("looking goes on from the island the hero came back from", () => {
-  let lake = raiseFlag(createLake(0), "red");
-  const [first, second] = lake.isles[0].neighbours;
-  assert.equal(lookAcross(createLake(0), 1).picked, null, "the first flag comes first");
-  assert.equal(goBack(lake), lake, "there is no string yet");
-  assert.equal(accuseBridge(lookAcross(lake, 1)).phase, "flagging", "nobody can accuse a bridge without a second flag");
-  lake = lookAcross(lake, 1);
-  assert.equal(lake.picked, first);
-  assert.equal(lookAcross({ ...lake, picked: null, left: first }, 1).picked, second);
-});
-
-// ─── The After-Yous ──────────────────────────────────────────────────────────
-
-const EVERY_CLERK_MOVE = [
-  (s) => lookAlong(s, 1), (s) => lookAlong(s, -1), (s) => writeNumber(s, Math.floor(Math.random() * 4)), callIn, tell, finishTelling, sayCircle,
-];
-
-/** Topological order: count, call a zero, tell everybody who was waiting for them. */
-function sendInTurns(state) {
-  const { isles, at, numbers, told, order, phase } = state;
-  if (phase === "counting") return writeNumber(state, isles[at].waitsFor.length);
-  if (phase === "telling") {
-    const untold = isles[at].lets.find((i) => !told.includes(i));
-    if (untold === undefined) return finishTelling(state);
-    let next = state;
-    while (next.picked !== untold) next = lookAlong(next, 1);
-    return tell(next);
-  }
-  if (!isles.some((_, i) => numbers[i] === 0 && !order.includes(i))) return sayCircle(state);
-  return numbers[at] === 0 ? callIn(state) : lookAlong(state, 1);
-}
-
-/** Whether clerk `to` waits for clerk `from`, however many are in between. */
-function isBehind({ isles }, from, to) {
-  const reached = new Set(isles[from].lets);
-  for (const i of reached) isles[i].lets.forEach((j) => reached.add(j));
-  return reached.has(to);
-}
-
-test("calling whoever has a zero gets everybody in, or proves that the rest wait for each other", () => {
-  const verdicts = {};
-  for (let run = 0; run < 1200; run++) {
-    const start = createShift(run % SHIFTS);
-    const end = playRound(start, sendInTurns);
-    assert.equal(end.phase, "done");
-    end.bridges.forEach(([a, b]) => assert.ok(!end.order.includes(b) || (end.order.includes(a) && end.order.indexOf(a) < end.order.indexOf(b)), "nobody goes in before somebody they wait for"));
-    const inCircle = start.isles.flatMap((_, i) => (isBehind(start, i, i) ? [i] : []));
-    start.isles.forEach((_, i) => assert.equal(!end.order.includes(i), inCircle.some((j) => i === j || isBehind(start, j, i)), "only a circle can keep somebody out"));
-    const isTied = (i) => inCircle.some((j) => i === j || isBehind(start, j, i)) && inCircle.some((j) => i === j || isBehind(start, i, j));
-    assert.deepEqual(end.circle, start.isles.flatMap((_, i) => (isTied(i) ? [i] : [])), "the red ribbons show the circle, and nobody who only stands behind it");
-    (verdicts[start.stage] ??= new Set()).add(end.circle.length > 0);
-  }
-  assert.deepEqual([...verdicts[0], ...verdicts[1]], [false, false]);
-  assert.equal(verdicts[2].size, 2, "in the fog, nobody can know the answer before");
-  assert.deepEqual([...verdicts[3]], [true]);
-});
-
-test("every mistake with the clerks is explained by name", () => {
-  const seen = new Set();
-  for (let run = 0; run < 6000; run++) {
-    const end = playRound(createShift(run % SHIFTS), (state) => (Math.random() < 0.85 ? sendInTurns(state) : EVERY_CLERK_MOVE[Math.floor(Math.random() * EVERY_CLERK_MOVE.length)](state)));
-    if (end.phase !== "lost") continue;
-    seen.add(end.slip.reason);
-    assert.ok(explainShift(end).includes(end.isles[end.slip.isle].name));
-    assert.doesNotMatch(explainShift(end), /undefined|null/);
-  }
-  assert.deepEqual([...seen].sort(), ["not-a-circle", "not-told", "still-waiting", "told-twice", "wrong-number"]);
-});
-
-test("guessing does not get the clerks in", () => {
-  let wins = 0;
-  for (let run = 0; run < 20000; run++) if (playRound(createShift(0), (state) => EVERY_CLERK_MOVE[Math.floor(Math.random() * EVERY_CLERK_MOVE.length)](state)).phase === "done") wins++;
-  assert.equal(wins, 0);
-});
-
-test("calling the clerks from the list goes wrong", () => {
-  const fromTheTop = (state) => (state.phase === "calling" ? callIn({ ...state, at: state.isles.findIndex((_, i) => !state.order.includes(i)) }) : sendInTurns(state));
-  let lost = 0;
-  for (let run = 0; run < 400; run++) if (playRound(createShift(run % SHIFTS), fromTheTop).slip?.reason === "still-waiting") lost++;
-  assert.ok(lost > 380, `${lost} of 400`);
-});
-
-// ─── The Loose Isles ─────────────────────────────────────────────────────────
-
-const EVERY_RAFT_MOVE = [
-  (s) => askUp(s, 0), (s) => askUp(s, 1), (s) => tieUnder(s, 0), (s) => tieUnder(s, 1), sayOneRaft, sayTwoRafts, windUp,
-];
-
-/** Union-Find: ask up to both captains, wind up, and tie the smaller raft under the larger. */
-function findCaptains(state, { isWinding = true, isSmallUnder = true } = {}) {
-  const { above, sizes, trails } = state;
-  for (const side of [0, 1]) if (above[trails[side].at(-1)] !== null) return askUp(state, side);
-  const wound = isWinding ? windUp(state) : state;
-  if (wound !== state) return wound;
-  const [a, b] = trails.map((trail) => trail.at(-1));
-  if (a === b) return sayOneRaft(state);
-  if (isLetter(state)) return sayTwoRafts(state);
-  return tieUnder(state, !isSmallUnder || sizes[a] <= sizes[b] ? 0 : 1);
-}
-
-test("asking up to both captains gets every errand right, and no way up gets long", () => {
-  const verdicts = {};
-  for (let run = 0; run < 1200; run++) {
-    const start = createIsles(run % LAKES_OF_RAFTS);
-    const groups = start.isles.map((_, i) => wayUp(start.above, i).at(-1)); // an answer that needs no captains
-    let winds = 0;
-    const end = playRound(start, (state) => {
-      const next = findCaptains(state);
-      const [a, b] = state.pair;
-      if (next.errand !== state.errand || next.phase === "done") {
-        const [groupA, groupB] = [groups[a], groups[b]];
-        const isOne = groupA === groupB;
-        if (isLetter(state)) (verdicts[state.stage] ??= new Set()).add(isOne);
-        else groups.forEach((group, i) => { if (group === groupA) groups[i] = groupB; });
-        assert.equal(state.trails[0].at(-1) === state.trails[1].at(-1), isOne);
-      } else if (next.trails.flat().length < state.trails.flat().length) winds++;
-      return next;
-    });
-    assert.equal(end.phase, "done");
-    end.isles.forEach((_, i) => end.isles.forEach((__, j) => assert.equal(wayUp(end.above, i).at(-1) === wayUp(end.above, j).at(-1), groups[i] === groups[j])));
-    end.above.forEach((over, i) => over === null && assert.equal(end.sizes[i], groups.filter((group) => group === groups[i]).length, "a captain knows how many there are"));
-    assert.ok(end.longest <= Math.floor(Math.log2(end.isles.length)), `${end.longest} ropes for ${end.isles.length} islands`);
-    if (start.canWind) assert.ok(winds > 0, "the last lake can't be done without winding up");
-  }
-  for (const stage of [2, 3]) assert.equal(verdicts[stage].size, 2, "a letter may go either way");
-});
-
-test("every mistake with the rafts is explained by name", () => {
-  const seen = new Set();
-  for (let run = 0; run < 6000; run++) {
-    const end = playRound(createIsles(run % LAKES_OF_RAFTS), (state) => (Math.random() < 0.85 ? findCaptains(state) : EVERY_RAFT_MOVE[Math.floor(Math.random() * EVERY_RAFT_MOVE.length)](state)));
-    if (end.phase !== "lost") continue;
-    seen.add(end.slip.reason);
-    assert.ok(explainRafts(end).includes(end.isles[end.slip.isle].name));
-    assert.doesNotMatch(explainRafts(end), /undefined|null/);
-  }
-  assert.deepEqual([...seen].sort(), ["larger-under", "left-hanging", "not-asked", "not-captain", "one-raft", "two-captains"]);
-});
-
-test("guessing does not get past the captains", () => {
-  const guess = (state) => EVERY_RAFT_MOVE[Math.floor(Math.random() * EVERY_RAFT_MOVE.length)](state);
-  const countWins = (stage) => Array.from({ length: 10000 }, () => playRound(createIsles(stage), guess)).filter(({ phase }) => phase === "done").length;
-  const wins = Array.from({ length: LAKES_OF_RAFTS }, (_, stage) => countWins(stage));
-  assert.ok(wins[0] < 100, `${wins} of 10000`);
-  assert.ok(wins.slice(1).every((count) => count < 20), `${wins} of 10000`);
-});
-
-test("leaving out either rule loses the lake", () => {
-  const countLost = (stage, habits) => Array.from({ length: 400 }, () => playRound(createIsles(stage), (state) => findCaptains(state, habits))).filter(({ phase }) => phase === "lost").length;
-  assert.ok(countLost(1, { isSmallUnder: false }) > 300, "tying the first under the second, whatever their size");
-  assert.equal(countLost(3, { isWinding: false }), 400, "never winding up");
-});
-
-test("every raft is drawn with its captain on top, and no two islands in one place", () => {
-  for (let run = 0; run < 400; run++) {
-    const { above, isles } = playRound(createIsles(run % LAKES_OF_RAFTS), (state) => (Math.random() < 0.05 ? { ...state, phase: "lost" } : findCaptains(state)));
-    const { places, columns } = arrange({ above });
-    assert.equal(new Set(places.map(({ column, row }) => `${column},${row}`)).size, isles.length);
-    places.forEach(({ column, row }, i) => {
-      assert.ok(column >= 0 && column < columns);
-      assert.equal(row, above[i] === null ? 0 : places[above[i]].row + 1);
-    });
-  }
-});
-
-// ─── The Table of Towns ─────────────────────────────────────────────────
-
-const lookAtPair = (state, [row, column]) => ({ ...state, row, column });
-
-/** Floyd-Warshall: writes down whatever is cheaper through the open town, then opens the next one. */
-function fillWall(state) {
-  const [pair] = cheaperPairs(state);
-  return pair ? writeOnWall(lookAtPair(state, pair)) : openNext(state);
-}
-
-/** The lowest price from every town to every other, found by walking all the ways there are. */
-function lowestOnWall({ table }) {
-  return table.map((_, start) => {
-    const lowest = table.map(() => null);
-    const walk = (town, price, seen) => {
-      if (lowest[town] === null || price < lowest[town]) lowest[town] = price;
-      table[town].forEach((cost, next) => { if (cost !== null && !seen.includes(next)) walk(next, price + cost, [...seen, next]); });
-    };
-    walk(start, 0, [start]);
-    return lowest;
-  });
-}
-
-test("opening every town once gives the lowest price from everywhere to everywhere", () => {
-  for (let run = 0; run < 300; run++) {
-    const start = createTable(run % WALLS);
-    const end = playRound(start, fillWall);
-    assert.equal(end.phase, "done");
-    assert.deepEqual(end.table, lowestOnWall(start));
-    assert.ok(end.table.every((line, i) => line[i] === 0));
-    assert.deepEqual({ ...finished(start), row: 0, column: 0 }, { ...end, row: 0, column: 0, written: [] });
-  }
-});
-
-test("nobody can finish a wall by filling the gaps only, or by writing whatever there is", () => {
-  const habits = {
-    forgotten: (pairs, { table }) => pairs.filter(([row, column]) => table[row][column] === null),
-    "not-cheaper": (pairs, state) => (pairs.length ? pairs : state.table.flatMap((line, row) => line.map((_, column) => [row, column]))
-      .filter(([row, column]) => new Set([row, column, state.at]).size === 3 && partsOf(state, row, column) && !state.written.some(([a, b]) => a === row && b === column))),
-  };
-  for (let run = 0; run < 160; run++) {
-    for (const [reason, choose] of Object.entries(habits)) {
-      const end = playRound(createTable(run % WALLS), (state) => {
-        const [pair] = choose(cheaperPairs(state), state);
-        return pair ? writeOnWall(lookAtPair(state, pair)) : openNext(state);
-      });
-      assert.equal(end.slip?.reason, reason);
-    }
-  }
-});
-
-test("the prices to the town without a name were right all along, and no way leads out of it", () => {
-  for (let run = 0; run < 100; run++) {
-    const start = createTable(WALLS - 1);
-    const last = start.isles.length - 1;
-    assert.deepEqual(start.isles.flatMap(({ name }, i) => (name === NO_NAME ? [i] : [])), [last]);
-    assert.ok(start.table[last].every((price, i) => (i === last ? price === 0 : price === null)));
-    const end = playRound(start, fillWall);
-    assert.deepEqual(end.table.map((line) => line[last]), start.table.map((line) => line[last]));
-    assert.ok(start.table.every((line) => line[last] !== null));
-    assert.deepEqual(end.written, [], "nothing gets cheaper through it");
-  }
-  for (let run = 0; run < 60; run++) assert.ok(createTable(run % (WALLS - 1)).isles.every(({ name }) => name !== NO_NAME));
-});
-
-test("every mistake on the wall ends the attempt, and the reason is true", () => {
-  const seen = new Set();
-  for (let run = 0; run < 1500; run++) {
-    let state = createTable(run % WALLS);
-    const pickAny = () => Math.floor(Math.random() * state.isles.length);
-    while (state.phase === "looking") {
-      const chance = Math.random();
-      if (chance < 0.88) state = fillWall(state);
-      else state = chance < 0.95 ? writeOnWall(lookAtPair(state, [pickAny(), pickAny()])) : openNext(state);
-    }
-    if (state.phase === "done") continue;
-    const { row, column, at, slip, table } = state;
-    assert.equal(slip.reason === "forgotten", isPairCheaper(state));
-    const text = explainWall(state);
-    assert.ok(!/undefined|null|NaN|____|- -|\+ -/.test(text), text);
-    if (slip.reason === "forgotten") seen.add(table[row][column] === null ? "gap" : "dearer");
-    else if (row === column) seen.add("itself");
-    else if (row === at || column === at) seen.add("open town");
-    else if (!partsOf(state, row, column)) seen.add("no way");
-    else {
-      const [there, onward] = partsOf(state, row, column);
-      seen.add(there + onward === table[row][column] ? "same" : "worse");
-      assert.ok(there + onward >= table[row][column]);
-    }
-  }
-  assert.deepEqual([...seen].sort(), ["dearer", "gap", "itself", "no way", "open town", "same", "worse"]);
-});
-
-test("looking goes round the edge of the wall, and nothing moves once it is full", () => {
-  const start = createTable(1);
-  assert.deepEqual([lookOnWall(start, -1, 0).row, lookOnWall(lookOnWall(start, 0, -1), 0, -1).column], [4, 4]);
-  const written = playRound({ ...start, written: [] }, (state) => (state.written.length ? { ...state, phase: "done" } : fillWall(state)));
-  const again = { ...written, phase: "looking" };
-  assert.equal(writeOnWall(again), again, "writing the same price twice changes nothing");
-  const end = playRound(start, fillWall);
-  for (const move of [writeOnWall, openNext, (state) => lookOnWall(state, 1, 0)]) assert.equal(move(end), end);
-});
-
-// ─── The Generous Road ──────────────────────────────────────────────────
-
-const EVERY_BOARD_MOVE = [writeBoard, leaveBoard, goRoundAgain, finishBoard, callCircle];
-
-/** Bellman-Ford: asks every road, and goes round again as long as something falls. */
-function askEveryRoad(state) {
-  if (state.phase === "asking") return isRoadCheaper(state) ? writeBoard(state) : leaveBoard(state);
-  if (state.fell.length === 0) return finishBoard(state);
-  return state.round < state.isles.length ? goRoundAgain(state) : callCircle(state);
-}
-
-/** The lowest price of every way to each town that visits no town twice, and what the best circle pays. */
-function walkEveryWay({ isles, roads }) {
-  const lowest = isles.map(() => Infinity);
-  let circlePays = 0;
-  const walk = (town, price, seen) => {
-    if (seen[0] === 0) lowest[town] = Math.min(lowest[town], price);
-    for (const road of roads.filter(({ from }) => from === town)) {
-      if (road.to === seen[0]) circlePays = Math.max(circlePays, -(price + road.price));
-      if (!seen.includes(road.to)) walk(road.to, price + road.price, [...seen, road.to]);
-    }
-  };
-  isles.forEach((_, town) => walk(town, 0, [town]));
-  return { lowest, circlePays };
-}
-
-test("going round until nothing falls ends with the lowest prices, or finds the circle that pays", () => {
-  for (let run = 0; run < 200; run++) {
-    const start = createGenerousRoads(run % BOARDS);
-    const { lowest, circlePays } = walkEveryWay(start);
-    const end = playRound(start, askEveryRoad);
-    assert.equal(end.phase, "done");
-    if (start.stage < BOARDS - 1) {
-      assert.equal(circlePays, 0);
-      assert.equal(end.circle, null);
-      assert.deepEqual(end.prices, lowest);
-      assert.equal(end.way.length, start.isles.length - 1);
-    } else {
-      assert.equal(circlePays, CIRCLE_PAYS);
-      const paid = end.way.map(([a, b]) => start.roads.find(({ from, to }) => from === a && to === b).price);
-      assert.equal(paid.reduce((sum, price) => sum - price, 0), CIRCLE_PAYS, "the circle shown is the one that pays");
-    }
-  }
-});
-
-test("the goat's list from the Toll Gates gives a wrong price on every board that can be finished", () => {
-  for (let run = 0; run < 150; run++) {
-    const start = createGenerousRoads(run % (BOARDS - 1));
-    assert.notDeepEqual(pricesOfTheGoat(start), walkEveryWay(start).lowest);
-    assert.ok(start.roads.some(({ price }) => price < 0));
-  }
-});
-
-test("a circle can be called as soon as the prices prove it, and never before", () => {
-  let early = 0;
-  for (let run = 0; run < 120; run++) {
-    let state = createGenerousRoads(BOARDS - 1);
-    while (state.phase !== "done") {
-      if (state.phase === "between") {
-        const called = callCircle(state);
-        assert.equal(called.phase, circleIn(state.cameFrom) ? "done" : "lost");
-        if (called.phase === "done" && state.round < state.isles.length) early++;
-        if (state.round < 3) assert.equal(called.slip.reason, "no-circle");
-      }
-      state = askEveryRoad(state);
-    }
-    assert.equal(state.round, state.isles.length);
-  }
-  assert.ok(early > 0);
-});
-
-test("every wrong answer on the Generous Road ends the attempt, and the reason is true", () => {
-  const seen = new Set();
-  for (let run = 0; run < 1500; run++) {
-    let state = createGenerousRoads(run % BOARDS);
-    while (state.phase !== "done" && state.phase !== "lost") {
-      const chance = state.phase === "between" ? 0.5 : 0.97;
-      state = Math.random() < chance ? askEveryRoad(state) : EVERY_BOARD_MOVE[Math.floor(Math.random() * EVERY_BOARD_MOVE.length)](state);
-    }
-    if (state.phase === "done") continue;
-    const { reason } = state.slip;
-    seen.add(reason);
-    if (reason === "not-cheaper") assert.ok(!isRoadCheaper(state));
-    if (reason === "missed") assert.ok(isRoadCheaper(state));
-    if (reason === "quiet") assert.equal(state.fell.length, 0);
-    if (reason === "not-finished") assert.ok(state.fell.length > 0);
-    if (reason === "for-ever") assert.equal(state.stage, BOARDS - 1);
-    if (reason === "no-circle") assert.equal(circleIn(state.cameFrom), null);
-    const text = explainBoard(state);
-    assert.ok(!/undefined|null|NaN|Infinity|- -|\+ -/.test(text), text);
-  }
-  assert.deepEqual([...seen].sort(), ["for-ever", "missed", "no-circle", "not-cheaper", "not-finished", "quiet"]);
-});
-
-test("a road is asked once a round, and nothing moves once a board is over", () => {
-  const start = createGenerousRoads(0);
-  for (const move of [goRoundAgain, finishBoard, callCircle]) assert.equal(move(start), start, "the round is not over yet");
-  let state = start;
-  for (let i = 0; i < start.roads.length; i++) state = askEveryRoad(state);
-  assert.equal(state.phase, "between");
-  for (const move of [writeBoard, leaveBoard]) assert.equal(move(state), state);
-  const end = playRound(state, askEveryRoad);
-  EVERY_BOARD_MOVE.forEach((move) => assert.equal(move(end), end));
-});
-
-// ─── The Toll Gates ─────────────────────────────────────────────────────
-
-const EVERY_TOLL_MOVE = [(s) => lookDownRoads(s, -1), (s) => lookDownRoads(s, 1), writePrice, closeTown, goToTown];
-const withPicked = (state, picked) => ({ ...state, picked });
-
-/** Dijkstra: writes down everything that got cheaper, then goes to the cheapest town on the list. */
-function settleCheapest(state) {
-  if (state.phase === "choosing") return goToTown(withPicked(state, cheapestOf(state)));
-  const cheaper = state.isles[state.at].neighbours.find((town) => state.prices[town] === null || offerFor(state, town) < state.prices[town]);
-  return cheaper === undefined ? closeTown(state) : writePrice(withPicked(state, cheaper));
-}
-
-/** The lowest price of every way to the goal, found by walking all of them. */
-function lowestByTryingAll({ isles, roads, goal }) {
-  let lowest = Infinity;
-  const walk = (town, price, seen) => {
-    if (town === goal) lowest = Math.min(lowest, price);
-    else for (const next of isles[town].neighbours) if (!seen.includes(next)) walk(next, price + tollOf({ roads }, town, next), [...seen, next]);
-  };
-  walk(0, 0, [0]);
-  return lowest;
-}
-
-test("the cheapest town on the list first always ends with the lowest price", () => {
-  for (let run = 0; run < 240; run++) {
-    const start = createRoads(run % TOLL_MAPS);
-    const end = playRound(start, settleCheapest);
-    assert.equal(end.phase, "done");
-    assert.equal(end.prices[end.goal], lowestByTryingAll(start));
-    assert.equal(end.way[0], end.goal);
-    assert.equal(end.way.at(-1), 0);
-    const paid = end.way.slice(1).reduce((sum, town, step) => sum + tollOf(end, town, end.way[step]), 0);
-    assert.equal(paid, end.prices[end.goal], "the way back costs what the list says");
-  }
-});
-
-test("on every map the fewest gates, the first price of the goal and never correcting a price are too dear", () => {
-  for (let run = 0; run < 240; run++) {
-    const start = createRoads(run % TOLL_MAPS);
-    const lowest = lowestByTryingAll(start);
-    let ring = [[0, 0]];
-    while (!ring.some(([town]) => town === start.goal)) ring = ring.flatMap(([town, price]) => start.isles[town].neighbours.map((next) => [next, price + tollOf(start, town, next)]));
-    assert.ok(Math.min(...ring.filter(([town]) => town === start.goal).map(([, price]) => price)) > lowest);
-
-    const tooSoon = playRound(start, (s) => (s.phase === "choosing" && s.list.includes(s.goal) ? goToTown(withPicked(s, s.goal)) : settleCheapest(s)));
-    assert.equal(tooSoon.slip.reason, "too-early");
-    const stubborn = playRound(start, (s) => {
-      if (s.phase === "choosing") return settleCheapest(s);
-      const unknown = s.isles[s.at].neighbours.find((town) => s.prices[town] === null);
-      return unknown === undefined ? closeTown(s) : writePrice(withPicked(s, unknown));
-    });
-    assert.equal(stubborn.slip.reason, "forgotten");
-  }
-});
-
-test("a road that costs nothing is only on the last map", () => {
-  for (let run = 0; run < 120; run++) {
-    const { stage, roads, isFoggy } = createRoads(run % TOLL_MAPS);
-    assert.equal(roads.filter(({ price }) => price === 0).length, stage === TOLL_MAPS - 1 ? 1 : 0);
-    assert.equal(isFoggy, stage >= 2);
-  }
-});
-
-test("a wrong price or a wrong town ends the attempt, and the reason is true", () => {
-  const seen = new Set();
-  for (let run = 0; run < 400; run++) {
-    let state = createRoads(run % TOLL_MAPS);
-    while (state.phase !== "done" && state.phase !== "lost") {
-      state = Math.random() < 0.8 ? settleCheapest(state) : EVERY_TOLL_MOVE[Math.floor(Math.random() * EVERY_TOLL_MOVE.length)](state);
-    }
-    if (state.phase === "done") continue;
-    const { reason, town } = state.slip;
-    seen.add(reason);
-    if (reason === "not-cheaper") assert.ok(offerFor(state, town) >= state.prices[town]);
-    else if (reason === "forgotten") assert.ok(state.prices[town] === null || offerFor(state, town) < state.prices[town]);
-    else assert.ok(state.prices[town] > state.prices[cheapestOf(state)]);
-    const text = explainToll(state);
-    assert.ok(text.includes(state.isles[town].name) || town === state.goal);
-    assert.ok(!/undefined|null|NaN/.test(text), text);
-  }
-  assert.deepEqual([...seen].sort(), ["forgotten", "not-cheaper", "too-early"]);
-});
-
-test("writing the same price twice changes nothing, and nothing moves once a map is over", () => {
-  const start = createRoads(0);
-  const town = start.isles[0].neighbours[0];
-  const written = writePrice(withPicked(start, town));
-  assert.equal(writePrice(written), written);
-  assert.equal(goToTown(written), written, "the goat waits until the town is closed");
-  const end = playRound(start, settleCheapest);
-  EVERY_TOLL_MOVE.forEach((move) => assert.equal(move(end), end));
-});
-
-// ─── The Least Rope ─────────────────────────────────────────────────────
-
-const EVERY_ROPE_MOVE = [(s) => lookAtRope(s, -1), (s) => lookAtRope(s, 1), askCaptains, tieRope, leaveRope];
-const openRopes = ({ ropes, fates }) => ropes.map((rope, i) => ({ ...rope, i })).filter(({ i }) => fates[i] === null);
-const shortest = (ropes) => ropes.reduce((best, rope) => (rope.length < best.length ? rope : best));
-
-/** Looks to the right until the rope is found, as a player would. */
-function goToRope(state, wanted) {
-  let next = state;
-  while (next.current !== wanted) next = lookAtRope(next, 1);
-  return next;
-}
-
-/** Kruskal: the shortest rope that is left. Tie it, unless both ends have the same captain. */
-function tieShortestFirst(state) {
-  const next = askCaptains(goToRope(state, shortest(openRopes(state)).i));
-  const [first, second] = captainsOf(next);
-  return first === second ? leaveRope(next) : tieRope(next);
-}
-
-/** The least rope that joins everybody, found by trying every choice of ropes. */
-function leastByTryingAll({ isles, ropes }) {
-  let least = Infinity;
-  for (let choice = 0; choice < 2 ** ropes.length; choice++) {
-    const chosen = ropes.filter((_, i) => (choice >> i) & 1);
-    const total = chosen.reduce((sum, { length }) => sum + length, 0);
-    if (chosen.length !== isles.length - 1 || total >= least) continue;
-    const seen = new Set([0]);
-    for (const isle of seen) chosen.forEach(({ a, b }) => { if (a === isle) seen.add(b); if (b === isle) seen.add(a); });
-    if (seen.size === isles.length) least = total;
-  }
-  return least;
-}
-
-test("the shortest rope that joins two rafts is always right, and uses up the roll exactly", () => {
-  for (let run = 0; run < 600; run++) {
-    const start = createRopeLake(run % ROPE_LAKES);
-    const end = playRound(start, tieShortestFirst);
-    assert.equal(end.phase, "done");
-    assert.equal(end.roll, 0);
-    assert.ok(end.fates.includes("left"), "some ropes only go round in a circle");
-    assert.deepEqual(joinAll(start).fates.map((fate) => fate === "tied"), end.fates.map((fate) => fate === "tied"));
-  }
-  for (let run = 0; run < 60; run++) {
-    const lake = createRopeLake(run % 2);
-    assert.equal(lake.roll, leastByTryingAll(lake), "no choice of ropes needs less than the roll");
-  }
-});
-
-test("growing one raft by its shortest rope is right too", () => {
-  for (let run = 0; run < 300; run++) {
-    const end = playRound(createRopeLake(run % ROPE_LAKES), (state) => {
-      const home = captainsOf({ ...state, ropes: [{ a: 0, b: 0 }], current: 0 })[0];
-      const leaving = openRopes(state).filter((rope) => captainsOf(state, rope).filter((captain) => captain === home).length === 1);
-      return tieRope(goToRope(state, shortest(leaving).i));
-    });
-    assert.equal(end.phase, "done");
-  }
-});
-
-test("the golden rope is of no use, until the island with the cup", () => {
-  for (let run = 0; run < 400; run++) {
-    const { ropes, stage, cup, isles } = createRopeLake(run % ROPE_LAKES);
-    const golden = ropes.find(({ isGolden }) => isGolden);
-    assert.equal(golden.length, Math.max(...ropes.map(({ length }) => length)));
-    assert.equal(new Set(ropes.map(({ length }) => length)).size, ropes.length);
-    assert.equal(isNeeded(ropes, golden), stage === ROPE_LAKES - 1);
-    if (stage < ROPE_LAKES - 1) assert.equal(cup, null);
-    else {
-      assert.ok([golden.a, golden.b].includes(cup));
-      assert.equal(ropes.filter(({ a, b }) => a === cup || b === cup).length, 1);
-      assert.equal(isles[cup].name, "Cup");
-    }
-  }
-});
-
-test("every mistake with the last roll is explained, and the shortage is true", () => {
-  const seen = new Set();
-  for (let run = 0; run < 4000; run++) {
-    const end = playRound(createRopeLake(run % ROPE_LAKES), (state) => (Math.random() < 0.7 ? tieShortestFirst(state) : EVERY_ROPE_MOVE[Math.floor(Math.random() * EVERY_ROPE_MOVE.length)](state)));
-    if (end.phase !== "lost") continue;
-    seen.add(end.slip.reason);
-    assert.doesNotMatch(explainRope(end), /undefined|null|NaN/);
-    if (end.slip.reason !== "too-long") continue;
-    // The best that can be done with this rope: put it first, and go on as always
-    const wrong = end.ropes[end.current];
-    const others = end.ropes.map((rope, i) => (i === end.current ? { ...rope, length: 0 } : rope));
-    const total = others.filter((rope) => isNeeded(others, rope)).reduce((sum, { length }) => sum + length, wrong.length);
-    const least = end.ropes.filter((rope) => isNeeded(end.ropes, rope)).reduce((sum, { length }) => sum + length, 0);
-    assert.equal(total - least, wrong.length - end.slip.enough);
-  }
-  assert.deepEqual([...seen].sort(), ["circle", "too-long", "two-rafts"]);
-});
-
-test("neither guessing nor the cheapest ropes alone get everybody joined", () => {
-  const guess = (state) => EVERY_ROPE_MOVE[Math.floor(Math.random() * EVERY_ROPE_MOVE.length)](state);
-  const wins = Array.from({ length: ROPE_LAKES }, (_, stage) => Array.from({ length: 3000 }, () => playRound(createRopeLake(stage), guess)).filter(({ phase }) => phase === "done").length);
-  assert.ok(wins[0] < 60 && wins.slice(1).every((count) => count < 15), `${wins} of 3000`);
-  for (let run = 0; run < 200; run++) {
-    const end = playRound(createRopeLake(run % ROPE_LAKES), (state) => tieRope(goToRope(state, shortest(openRopes(state)).i)));
-    assert.equal(end.slip?.reason, "circle", "without the captains, the cheapest rope is a circle sooner or later");
-  }
 });

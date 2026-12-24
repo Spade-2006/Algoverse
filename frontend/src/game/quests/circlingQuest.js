@@ -32,6 +32,7 @@ const ANSWERS = { c: "circle", x: "end" };
 export class CirclingQuest extends RegionQuest {
   constructor(scene, map, saved) {
     super(scene, GOLD);
+    this.rules = lines.RULES;
     this.challengeId = "fast-slow";
     this.isBriefed = !!saved?.quest7Discovered;
     this.isFound = !!saved?.quest7PhysicalSolved;
@@ -246,9 +247,8 @@ export class CirclingQuest extends RegionQuest {
   losePath() {
     const { state } = this;
     this.refresh();
-    audio.sfx("wrong");
-    this.scene.cameras.main.shake(300, 0.004);
-    this.scene.startDialogue(lines.lost(explainMistake(state)), () => this.startPath(state.stage));
+    const reason = explainMistake(state);
+    this.handleLoss(reason, lines.lost(reason), () => this.startPath(state.stage));
   }
 
   finishPath() {

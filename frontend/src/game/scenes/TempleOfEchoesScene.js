@@ -224,6 +224,18 @@ export default class TempleOfEchoesScene extends RegionScene {
     this.veils = this.veils.filter(({ liftsAt }) => liftsAt > solved);
   }
 
+  goal() {
+    const isForWell = this.solvedHalls >= HALL_COUNT;
+    if (!isForWell) return super.goal();
+    if (!this.isInWell()) return this.stairs.down;
+    return super.goal();
+  }
+
+  /** The door at the bottom of the Well. */
+  wayOn() {
+    return this.quests.at(-1).door;
+  }
+
   cupLines() {
     if (this.solvedHalls > HALL_COUNT) return CUPS_DRUNK;
     return CUPS[this.solvedHalls] ?? CUPS_MOVED;

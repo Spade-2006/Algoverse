@@ -25,6 +25,7 @@ const Keys = Phaser.Input.Keyboard;
 export class WhispersQuest extends RegionQuest {
   constructor(scene, map, saved) {
     super(scene, 0x7ff4ff);
+    this.rules = lines.RULES;
     this.challengeId = "linked-list";
     this.isBriefed = !!saved?.quest6Discovered;
     this.isSpoken = !!saved?.quest6PhysicalSolved;
@@ -197,9 +198,20 @@ export class WhispersQuest extends RegionQuest {
   loseHall() {
     const { state } = this;
     this.refresh();
-    audio.sfx("wrong");
-    this.scene.cameras.main.shake(300, 0.004);
-    this.scene.startDialogue(lines.lost(explainMistake(state)), () => this.startHall(state.hall));
+    const reason = explainMistake(state);
+    this.handleLoss(reason, lines.lost(reason), () => this.startHall(state.hall));
+  }
+
+  beforeMistake() {
+    return this.state.slip.kind === "dark" ? null : super.beforeMistake(); // a candle can't be unburnt
+  }
+
+  showAgain() {
+    this.walkToStatue();
+  }
+
+  isBusy() {
+    return super.isBusy() || this.isSpeaking;
   }
 
   letThemSpeak() {

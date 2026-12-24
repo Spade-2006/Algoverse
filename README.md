@@ -49,6 +49,15 @@ Instead of simply reading about an algorithm, the player **experiences the probl
 
 ## 🌎 The World
 
+### 🎮 How to play
+
+- Walk with **WASD**, the arrow keys, or by holding the mouse button where the Hero should go.
+- Every key is written on the screen as `[E] Talk`. Pressing the key and clicking the words do the same.
+- A golden arrow points to where the story goes on.
+- Three mistakes a round can be taken back. **[H]** repeats the rules.
+- Would you rather not write code today? The Grandmaster will write it for you, and the story goes on. Every trial can be taken later from the Codex.
+- On a phone or a tablet, turn it sideways. The keys appear as buttons.
+
 ### 🏰 The Dungeon
 
 The player's journey begins inside an ancient dungeon under the guidance of the **Grandmaster**.
@@ -110,7 +119,7 @@ Only after successfully passing the coding trial is the algorithm considered mas
 
 Beyond the bridge, a wall of mist nine slabs wide takes whatever is not being held in mind.
 
-A ward covers three neighbouring slabs. The Hero slides it across the corridor, keeping a running total, and crosses where the mist is weakest.
+A ward covers three neighbouring slabs. The Hero slides it across the corridor and crosses where the mist is weakest. The ward can add, but it cannot remember, so the Hero has to tell it which number just left.
 
 - When the ward moves, one slab leaves and one arrives. Only those two matter.
 - A single lantern marks the calmest stretch so far.
@@ -124,7 +133,7 @@ The Code Trial asks for `findCalmestStretch(mist, k)`. One of its tests is a cor
 
 Across the eastern river, engines behind the hills still fire at anything that moves.
 
-The Hero walks past eight craters once and may carve one number on each of nine stumps. Then smoke hides the craters. Each strike names a range, and there is only time to look at two stumps.
+The Hero walks past eight craters once and chooses what to carve on each stump: this crater, everything so far, or a duck. Then smoke hides the craters. Each strike names a range, and the Hero raises a shield between two stumps, as strong as the difference between them.
 
 - Carving what each crater cost is not enough. Carving the running total is.
 - On the second pass some of the ground heals, so totals can go down.
@@ -139,7 +148,7 @@ Behind the engines stands the wall they were guarding, and a catapult that has n
 
 The Hero must find the weakest strength that clears a row of stones in the shots allowed. Too weak and the wall stands. Too strong and it lands on whatever is behind it.
 
-- The first wall shows its weights. The Hero counts the shots for each strength by hand.
+- The first wall shows its weights. The Hero loads the catapult stone by stone, and throws when the next one does not fit.
 - The second wall hides them: 64 strengths, 6 tests, and only "enough" or "too weak" for an answer.
 
 The Code Trial asks for `weakestStrength(stones, shots)`. One of its tests is a wall of 300,000 stones.

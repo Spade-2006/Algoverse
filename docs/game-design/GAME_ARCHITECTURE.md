@@ -65,6 +65,18 @@ Each quest from Quest 3 on is made of the same parts:
 
 `RegionQuest.openPuzzle(x, y, width)` moves the camera so that the puzzle fits on low screens too.
 
+**Keys, clicks and touch.** A puzzle only reads keys. It writes them in the help line of
+`describePanel()` as `[D] Load it`, and the rest follows from that text: `controls.js` makes the words
+clickable, and `guide.js` reports them to `GameControls.jsx`, which shows them as buttons on a touch
+screen. `[A] [D] Look` becomes two arrows, `[Arrows]` four, and `[1] - [9]` a number pad. For a click on
+the puzzle itself, a quest overrides `handleClick(x, y)`.
+
+**Mistakes.** `RegionQuest.handleLoss()` explains a mistake and takes it back three times a round, by
+going back to the state before it. Quests whose rules count their own mistakes set `chances` to null.
+
+**The way on.** `goal()` of the next quest, or `wayOn()` of the region once all are solved, is where the
+golden arrow points.
+
 Numbers in the code are one behind the story: story Quest 16 is `quest15` in the code, because
 the Dungeon's quest came before the counting began.
 

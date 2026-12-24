@@ -120,6 +120,7 @@ function paintLetter(context) {
 export class LettersQuest extends RegionQuest {
   constructor(scene, map, saved) {
     super(scene, 0xe9d9a8);
+    this.rules = lines.RULES;
     this.challengeId = "heap";
     this.isBriefed = !!saved?.quest15Discovered;
     this.isFound = !!saved?.quest15PhysicalSolved;
@@ -327,9 +328,13 @@ export class LettersQuest extends RegionQuest {
 
   loseTree() {
     const { state } = this;
-    audio.sfx("wrong");
-    this.scene.cameras.main.shake(300, 0.004);
-    this.scene.startDialogue(lines.lost(explainMistake(state)), () => this.startTree(state.stage));
+    const reason = explainMistake(state);
+    this.handleLoss(reason, lines.lost(reason), () => this.startTree(state.stage));
+  }
+
+  showAgain() {
+    this.syncLetters(MOVE_MS);
+    this.refresh();
   }
 
   finishTree() {

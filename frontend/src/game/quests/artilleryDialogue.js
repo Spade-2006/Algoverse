@@ -31,18 +31,20 @@ export const RULES = [
   gm("Then the smoke comes, and they stop talking."),
   hero("I know the feeling."),
   gm("There was an orchard here. Nine stumps are left. Carve one number on each."),
-  hero("Which number?"),
-  gm("The one you will wish you had carved."),
+  hero("Can I carve a duck?"),
+  gm("You may. It will look like a 2."),
+  hero("Then what SHOULD I carve?"),
+  gm("Whatever you will wish you had carved."),
   hero("That's not an answer."),
   gm("No. It is a warning."),
   gm("Each strike has a beginning and an end. The engines will tell you both, and nothing about the middle."),
-  gm("You may look at two stumps. Then raise the shield, exactly as strong as the strike."),
-  hero("What if I make it stronger? Just to be safe?"),
+  gm("Touch two stumps, and a shield goes up between them. It is as strong as the later number minus the earlier one."),
+  hero("And it has to match the strike. What if it's stronger? Just to be safe?"),
   gm("It explodes."),
   hero("WHY would anyone build it like that?"),
   gm("They were very precise people."),
   hero("Fine. This first stump is before any crater, though. Nothing's happened yet."),
-  gm("Then you know what to carve."),
+  gm("I have already carved it. It says zero. I am rather proud of it."),
 ];
 
 export const SMOKE = [
@@ -71,7 +73,7 @@ export const HELD = [
 ];
 
 export const LESSON = [
-  hero("Seven strikes, two looks each. It didn't matter how wide they were."),
+  hero("Seven strikes, two stumps each. It didn't matter how wide they were."),
   gm("And what did you carve?"),
   hero("Not what each crater cost. Everything it had cost so far."),
   gm("And the ground between two stumps?"),

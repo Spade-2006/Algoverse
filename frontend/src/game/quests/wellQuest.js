@@ -60,6 +60,7 @@ function paintWell(context) {
 export class WellQuest extends RegionQuest {
   constructor(scene, map, saved) {
     super(scene, VOICE_COLOR);
+    this.rules = lines.RULES;
     this.challengeId = "monotonic-stack";
     this.isBriefed = !!saved?.quest10Discovered;
     this.isAnswered = !!saved?.quest10PhysicalSolved;
@@ -295,9 +296,12 @@ export class WellQuest extends RegionQuest {
   loseRow() {
     const { state } = this;
     this.refresh();
-    audio.sfx("wrong");
-    this.scene.cameras.main.shake(300, 0.004);
-    this.scene.startDialogue(lines.lost(explainMistake(state)), () => this.startRow(state.stage));
+    const reason = explainMistake(state);
+    this.handleLoss(reason, lines.lost(reason), () => this.startRow(state.stage));
+  }
+
+  showAgain() {
+    this.walkToStatue();
   }
 
   finishRow() {

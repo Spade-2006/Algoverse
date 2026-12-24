@@ -13,7 +13,14 @@ const NO_RUNNER = {
   errorMessage: "Only JavaScript can be run right now. It runs in your browser: choose the JavaScript tab.",
 };
 
-export default function CodeTrialOverlay({ challengeId = "binary-search", onClose }) {
+/** How long the Grandmaster's note can be read before the story goes on. */
+const NOTE_MS = 1600;
+
+/**
+ * The window where the player writes code. In the game, passing the trial moves the story on, and
+ * so does letting the Grandmaster write it. Opened from the Codex (`isPractice`), it does neither.
+ */
+export default function CodeTrialOverlay({ challengeId = "binary-search", onClose, isPractice = false }) {
   const challenge = useMemo(() => getChallengeById(challengeId), [challengeId]);
 
   const [selectedLanguage, setSelectedLanguage] = useState("cpp");
@@ -23,6 +30,7 @@ export default function CodeTrialOverlay({ challengeId = "binary-search", onClos
   }));
   const [isRunning, setIsRunning] = useState(false);
   const [executionResult, setExecutionResult] = useState(null);
+  const [isWrittenForHero, setIsWrittenForHero] = useState(false);
 
   const textareaRef = useRef(null);
   const resultsRef = useRef(null);
@@ -145,6 +153,15 @@ export default function CodeTrialOverlay({ challengeId = "binary-search", onClos
     };
   };
 
+  /** The story goes on without any code. The trial can still be taken later, from the Codex. */
+  const handleLetGrandmasterWrite = () => {
+    if (isRunning || isWrittenForHero) return;
+    setIsWrittenForHero(true);
+    setExecutionResult(null);
+    audio.sfx("reveal");
+    window.setTimeout(() => gameEvents.emit("code-trial-passed", { challengeId: challenge.id }), NOTE_MS);
+  };
+
   const handleRunTests = async () => {
     if (isRunning) return;
 
@@ -163,7 +180,7 @@ export default function CodeTrialOverlay({ challengeId = "binary-search", onClos
       audio.sfx(result.allPassed ? "success" : "wrong");
       if (result.allPassed) {
         SaveManager.saveSolution(challenge.id, selectedLanguage, sourceCode);
-        gameEvents.emit("code-trial-passed", { challengeId: challenge.id });
+        if (!isPractice) gameEvents.emit("code-trial-passed", { challengeId: challenge.id });
       }
     } catch (err) {
       setExecutionResult({
@@ -286,16 +303,33 @@ export default function CodeTrialOverlay({ challengeId = "binary-search", onClos
           </section>
         )}
 
+        {isWrittenForHero && (
+          <p className="code-trial-note" role="status">
+            Grandmaster: &quot;I have written it down for you. My handwriting is better anyway.&quot;
+          </p>
+        )}
+
         {/* Actions Footer */}
         <footer className="code-trial-actions">
           <button
             type="button"
             className="code-trial-btn code-trial-btn--run"
             onClick={handleRunTests}
-            disabled={isRunning}
+            disabled={isRunning || isWrittenForHero}
           >
             {isRunning ? "RUNNING TRIAL..." : "[RUN TESTS]"}
           </button>
+          {!isPractice && (
+            <button
+              type="button"
+              className="code-trial-btn"
+              onClick={handleLetGrandmasterWrite}
+              disabled={isRunning || isWrittenForHero}
+              title="Go on with the story. The trial stays in the Ancient Codex for whenever you like."
+            >
+              [LET THE GRANDMASTER WRITE IT]
+            </button>
+          )}
           <button
             type="button"
             className="code-trial-btn code-trial-btn--reset"

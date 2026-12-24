@@ -763,13 +763,13 @@ Done:
 - Every push runs the tests, with every reference solution in all four languages.
 - Menus, puzzles and Code Trials fit on small laptops, down to 1280 × 600.
 - The architecture document describes the real game.
+- The game can be played with a mouse, or by touch on a phone held sideways.
 
 To do:
 
 - Choose where to host the game, and a code runner for C++, Java and Python. JavaScript
   already works in the browser without one.
 - Watch five people who don't know these algorithms play it, and fix where they stall.
-- Decide whether phones are supported. The game needs a keyboard today.
 
 ## Open decision
 

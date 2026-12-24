@@ -2,7 +2,7 @@ import Phaser from "phaser";
 import { audio } from "../audio/audioManager";
 import {
   CRATER_COUNT, PASS_COUNT, SHIELD_STRENGTH, LOOKS,
-  createField, currentStrike, carve, walk, look, answerStrike, explainMistake,
+  createField, currentStrike, carve, carvings, walk, look, raiseShield, explainMistake,
 } from "../puzzles/artilleryField";
 import { addProp } from "./props";
 import { RegionQuest, ensurePuff, ensureTexture } from "./regionQuest";
@@ -15,6 +15,7 @@ const CROSSING = { x: 1408, y: 1744, columns: [43, 44], rows: [53, 54, 55] };
 const WALKWAY_Y = 1662; // where the hero's feet go during the puzzle
 const VIEW_WIDTH = 940; // world width that shows every crater and stump
 const CRATER_WIDTH = 78;
+const SHIELD_MS = 1100; // long enough to read the difference
 
 const Keys = Phaser.Input.Keyboard;
 
@@ -25,6 +26,8 @@ const Keys = Phaser.Input.Keyboard;
 export class ArtilleryQuest extends RegionQuest {
   constructor(scene, map, saved) {
     super(scene, 0xd08a3c);
+    this.rules = lines.RULES;
+    this.chances = null; // the rules forgive some mistakes themselves
     this.challengeId = "prefix-sum";
     this.isBriefed = !!saved?.quest3Discovered;
     this.isHeld = !!saved?.quest3PhysicalSolved;
@@ -161,18 +164,27 @@ export class ArtilleryQuest extends RegionQuest {
 
   // ─── Drawing the state ───────────────────────────────────────────────────
   describePanel() {
-    const { pass, position, damage, shield, phase, looks, strike, strikes } = this.state;
+    const { pass, position, shield, phase, looks, stumps, strike, strikes } = this.state;
     const title = `PASS ${pass + 1} OF ${PASS_COUNT}     SHIELD ${shield} OF ${SHIELD_STRENGTH}`;
 
     if (phase === "carve") {
-      const crater = position === 0 ? "No crater yet" : `Crater ${position}: ${damage[position - 1]}`;
-      return [title, `${crater}    Carve: ${this.typed}_`, "Type any number     [ENTER] Carve and walk on     [Q] Leave"];
+      const { together, alone } = carvings(this.state);
+      return [
+        title,
+        `Crater ${position} ${alone < 0 ? "gave back" : "cost"} ${Math.abs(alone)}. What do you carve?`,
+        `[W] Last stump and this crater: ${together}     [S] This crater only: ${alone}     [X] A duck     [Q] Leave`,
+      ];
     }
     const { from, to } = currentStrike(this.state);
+    const strikeTitle = `${title}     STRIKE ${strike + 1} OF ${strikes.length}`;
+    if (looks.length === LOOKS) {
+      const [before, after] = looks.toSorted((a, b) => a - b).map((stump) => stumps[stump]);
+      return [strikeTitle, `Shield: ${after} - ${before} = ${after - before}`, "The shield goes up"];
+    }
     return [
-      `${title}     STRIKE ${strike + 1} OF ${strikes.length}`,
-      `Craters ${from} to ${to} = ${this.typed}_`,
-      `[A] [D] Walk     [E] Look (${LOOKS - looks.length} left)     [ENTER] Raise shield     [Q] Leave`,
+      strikeTitle,
+      `Craters ${from} to ${to}. Which two stumps?`,
+      `[A] [D] Walk     [E] Touch this stump (${LOOKS - looks.length} left)     [Q] Leave`,
     ];
   }
 
@@ -247,15 +259,22 @@ export class ArtilleryQuest extends RegionQuest {
     }
   }
 
-  confirm() {
-    if (this.typed === "") return;
-    const number = Number(this.typed);
-    this.typed = "";
-    if (this.state.phase === "carve") this.confirmCarving(number);
-    else this.confirmAnswer(number);
+  isBusy() {
+    return super.isBusy() || this.state.looks.length === LOOKS;
   }
 
-  confirmCarving(number) {
+  /** A click on a stump during a strike walks there and touches it. */
+  handleClick(x, y) {
+    if (this.isBusy() || this.state.phase !== "strike") return;
+    const stump = this.stumps.findIndex((place) => Math.abs(x - place.x) < 38 && Math.abs(y - place.y + 14) < 52);
+    if (stump < 0) return;
+    this.state = walk(this.state, stump - this.state.position);
+    this.walkToStump();
+    this.touchStump();
+  }
+
+  carveHere(number) {
+    if (this.state.phase !== "carve") return;
     this.state = carve(this.state, number);
     audio.sfx("move");
     if (this.state.phase === "carve") {
@@ -266,9 +285,9 @@ export class ArtilleryQuest extends RegionQuest {
     if (this.state.pass === 0) this.scene.startDialogue(lines.SMOKE);
   }
 
-  confirmAnswer(number) {
+  raiseShield() {
     const strike = currentStrike(this.state);
-    this.state = answerStrike(this.state, number);
+    this.state = raiseShield(this.state);
     this.showStrike(strike, !this.state.mistake);
     this.refresh();
 
@@ -357,22 +376,26 @@ export class ArtilleryQuest extends RegionQuest {
   }
 
   readPuzzleKeys() {
-    if (this.isWalking) return;
-    const { enterKey, qKey, eKey, wasd, cursors } = this.scene;
+    if (this.isBusy()) return;
+    const { qKey, eKey, xKey, wasd, cursors } = this.scene;
+    const { together, alone, duck } = carvings(this.state);
 
     if (Keys.JustDown(qKey)) this.closePuzzle();
-    else if (Keys.JustDown(enterKey)) this.confirm();
-    else if (Keys.JustDown(eKey)) this.lookAtStump();
+    else if (Keys.JustDown(wasd.up)) this.carveHere(together);
+    else if (Keys.JustDown(wasd.down)) this.carveHere(alone);
+    else if (Keys.JustDown(xKey)) this.carveHere(duck);
+    else if (Keys.JustDown(eKey)) this.touchStump();
     else if (Keys.JustDown(wasd.left) || Keys.JustDown(cursors.left)) this.stepTo(-1);
     else if (Keys.JustDown(wasd.right) || Keys.JustDown(cursors.right)) this.stepTo(1);
   }
 
-  lookAtStump() {
+  touchStump() {
     const next = look(this.state);
     if (next === this.state) return;
     this.state = next;
     audio.sfx("reveal");
     this.refresh();
+    if (next.looks.length === LOOKS) this.scene.time.delayedCall(SHIELD_MS, () => this.raiseShield());
   }
 
   stepTo(step) {

@@ -234,6 +234,10 @@ export default class PaperIslesScene extends RegionScene {
     if (!isAlreadyBuilt) audio.sfx("gate");
   }
 
+  wayOn() {
+    return this.quests.at(-1).gate;
+  }
+
   getProgress() {
     return { ...super.getProgress(), islesDiscovered: this.hasArrived };
   }

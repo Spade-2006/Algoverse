@@ -6,12 +6,13 @@
  * weakest strength that clears the wall in the shots allowed, with only enough
  * tests to halve the range each time.
  *
- * The first wall shows its weights, and the player counts the shots of every
- * test: that is the check. The second hides them, which leaves only the search.
+ * The first wall shows its weights, and the player loads every shot of a test
+ * stone by stone: that is the check. The second hides them, which leaves only the
+ * search.
  */
 
 export const WALL_COUNT = 2;
-export const COUNT_CHANCES = 2; // wrong counts it takes to lose the first wall
+export const LOAD_CHANCES = 3; // wrong loads it takes to lose the first wall
 
 const WALLS = [
   { stoneCount: 6, shots: 3, top: 16, tests: 4, weakest: 5, heaviest: 9 },
@@ -63,9 +64,10 @@ export function createWall(wall = 0) {
     top,
     testsLeft: tests,
     tested: [],        // { strength, isEnough }, in the order they were tried
-    counting: null,    // the strength whose shots are being counted
-    chances: COUNT_CHANCES,
-    phase: "aim",      // "aim" | "count" | "opened" | "lost"
+    loading: null,     // the strength whose shots are being loaded
+    loads: [],         // the stones of each shot so far, the last one still in the cup
+    chances: LOAD_CHANCES,
+    phase: "aim",      // "aim" | "load" | "opened" | "lost"
     mistake: null,
   };
 }
@@ -81,7 +83,8 @@ export function knownRange({ tested, top }) {
 const record = (state, strength) => ({
   ...state,
   tested: [...state.tested, { strength, isEnough: isEnough(state, strength) }],
-  counting: null,
+  loading: null,
+  loads: [],
   phase: "aim",
   mistake: null,
 });
@@ -92,23 +95,41 @@ export function testStrength(state, strength) {
   if (phase !== "aim" || testsLeft === 0 || strength < 1 || strength >= top || isKnown) return state;
 
   const next = { ...state, testsLeft: testsLeft - 1 };
-  // Nothing to count if the shot can't move one of the stones
-  const needsCounting = wall === 0 && assignShots(stones, strength) !== null;
-  return needsCounting ? { ...next, counting: strength, phase: "count" } : record(next, strength);
+  // Nothing to load if the shot can't move one of the stones
+  const needsLoading = wall === 0 && assignShots(stones, strength) !== null;
+  return needsLoading ? { ...next, loading: strength, loads: [[]], phase: "load" } : record(next, strength);
 }
 
-export function submitCount(state, count) {
-  const { phase, stones, counting, chances } = state;
-  if (phase !== "count") return state;
-  if (count === countShots(stones, counting)) return record(state, counting);
+const slipLoading = (state, mistake) => ({
+  ...state,
+  mistake,
+  chances: state.chances - 1,
+  phase: state.chances === 1 ? "lost" : "load",
+});
 
-  const total = stones.reduce((sum, weight) => sum + weight, 0);
-  return {
-    ...state,
-    chances: chances - 1,
-    mistake: count === Math.ceil(total / counting) ? "divided" : "miscount",
-    phase: chances === 1 ? "lost" : "count",
-  };
+/** The stone that is next to be loaded, and the weight that is in the cup already. */
+export function cupOf({ stones, loads }) {
+  return { next: loads.flat().length, carried: loads.at(-1).reduce((sum, stone) => sum + stones[stone], 0) };
+}
+
+/** Puts the next stone in the cup. After the last stone the test is over. */
+export function loadStone(state) {
+  if (state.phase !== "load") return state;
+  const { stones, loads, loading } = state;
+  const { next, carried } = cupOf(state);
+  if (carried + stones[next] > loading) return slipLoading(state, "overloaded");
+
+  const loaded = [...loads.slice(0, -1), [...loads.at(-1), next]];
+  if (next === stones.length - 1) return { ...record(state, loading), loads: loaded };
+  return { ...state, loads: loaded, mistake: null };
+}
+
+/** Throws what is in the cup, and starts on the next shot. */
+export function throwLoad(state) {
+  if (state.phase !== "load" || state.loads.at(-1).length === 0) return state;
+  const { next, carried } = cupOf(state);
+  if (carried + state.stones[next] <= state.loading) return slipLoading(state, "half-empty");
+  return { ...state, loads: [...state.loads, []], mistake: null };
 }
 
 function diagnoseShot(state, strength) {
@@ -129,16 +150,18 @@ export function fire(state, strength) {
 }
 
 export function explainMistake(state) {
-  const { mistake, counting, fired, stones, shots } = state;
+  const { mistake, loading, fired, stones, shots } = state;
   const { weak, enough } = knownRange(state);
   const unasked = enough - weak - 1;
 
   switch (mistake) {
-    case "divided":
-      return "You shared the weight out evenly. A shot will not take half a stone. I have asked it.";
-    case "miscount": {
-      const first = assignShots(stones, counting).filter((shot) => shot === 1).length;
-      return `Start from the left. At strength ${counting}, the first shot takes ${first} ${first === 1 ? "stone" : "stones"}. Then begin again from nothing.`;
+    case "overloaded": {
+      const { next, carried } = cupOf(state);
+      return `${carried} and ${stones[next]} is ${carried + stones[next]}. It can carry ${loading}. A shot will not take half a stone. I have asked it.`;
+    }
+    case "half-empty": {
+      const { next, carried } = cupOf(state);
+      return `There was room for the ${stones[next]}. ${carried} and ${stones[next]} is only ${carried + stones[next]}. The catapult is not shy. Fill it.`;
     }
     case "known-weak":
       return `You had already seen ${weak} fail. ${fired} was not going to surprise us.`;

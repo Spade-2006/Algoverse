@@ -8,6 +8,7 @@ import CodeTrialOverlay from "./CodeTrialOverlay";
 import PauseMenu from "./PauseMenu";
 import AncientCodex from "./AncientCodex";
 import SettingsPanel from "./SettingsPanel";
+import GameControls from "./GameControls";
 
 /**
  * GameScreen
@@ -222,6 +223,8 @@ function GameScreen({
         className="game-screen"
         aria-label="AlgoVerse Gameplay Screen"
       />
+
+      <GameControls isHidden={isOverlayOpen} />
 
       {/* Code Trial Overlay */}
       {isCodeTrialOpen && (

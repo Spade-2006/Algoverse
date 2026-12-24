@@ -44,6 +44,7 @@ function paintBucket(context) {
 export class RootMazeQuest extends RegionQuest {
   constructor(scene, map, saved) {
     super(scene, 0x9fd67a);
+    this.rules = lines.RULES;
     this.challengeId = "depth-first";
     this.isBriefed = !!saved?.quest11Discovered;
     this.isLit = !!saved?.quest11PhysicalSolved;
@@ -190,9 +191,12 @@ export class RootMazeQuest extends RegionQuest {
   loseMaze() {
     const { state } = this;
     this.refresh();
-    audio.sfx("wrong");
-    this.scene.cameras.main.shake(300, 0.004);
-    this.scene.startDialogue(lines.lost(explainMistake(state)), () => this.startMaze(state.stage));
+    const reason = explainMistake(state);
+    this.handleLoss(reason, lines.lost(reason), () => this.startMaze(state.stage));
+  }
+
+  showAgain() {
+    this.walkToKnot();
   }
 
   finishMaze() {

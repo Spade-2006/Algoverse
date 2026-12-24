@@ -197,6 +197,10 @@ export default class VerdantArborScene extends RegionScene {
     this.treeParts.forEach((part) => part.setAlpha(Phaser.Math.Linear(part.alpha, isBehind ? 0.4 : 1, 0.12)));
   }
 
+  wayOn() {
+    return this.roadNorth;
+  }
+
   getProgress() {
     return { ...super.getProgress(), arborDiscovered: this.hasArrived };
   }

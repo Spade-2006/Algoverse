@@ -87,8 +87,10 @@ export function move(state, name) {
 export function speak(state) {
   if (state.phase !== "turning" || state.left === null) return state;
   const { path } = follow(state.next, state.left);
-  const isWhole = path.length === state.words.length;
-  return isWhole ? { ...state, phase: "spoken" } : lose(state, { kind: "early", heard: path.length });
+  const count = state.words.length;
+  if (path.length < count) return lose(state, { kind: "early", heard: path.length });
+  // They were strung from the last word to the first, so the last statue has to begin
+  return path[0] === count - 1 ? { ...state, phase: "spoken" } : lose(state, { kind: "backwards" });
 }
 
 const statues = (count) => (count === 1 ? "One statue" : `${count} statues`);
@@ -108,6 +110,8 @@ export function explainMistake({ slip, words }) {
       return `At ${name}, the thread now runs in a circle. They will be whispering to each other forever.`;
     case "dark":
       return "The candle is out. Each statue needs four steps, and no more. Something was done twice.";
+    case "backwards":
+      return "Every one of them spoke. Backwards. That is how they were when you came. You have led a very fine tour of the problem.";
     default:
       return `Only ${slip.heard} of ${words.length} spoke. The rest are still strung the old way.`;
   }

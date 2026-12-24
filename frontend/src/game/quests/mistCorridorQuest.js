@@ -2,7 +2,7 @@ import Phaser from "phaser";
 import { audio } from "../audio/audioManager";
 import {
   SLAB_COUNT, WARD_SIZE, CROSSING_COUNT, WARD_STRENGTH,
-  createCrossing, submitTotal, plantLantern, slideWard, cross, isLastStretch, stretchTotal, explainMistake,
+  createCrossing, letGo, plantLantern, slideWard, cross, isLastStretch, stretchTotal, explainMistake,
 } from "../puzzles/mistCorridor";
 import { addProp } from "./props";
 import { RegionQuest } from "./regionQuest";
@@ -23,6 +23,8 @@ const Keys = Phaser.Input.Keyboard;
 export class MistCorridorQuest extends RegionQuest {
   constructor(scene, map, saved) {
     super(scene, 0xb83248);
+    this.rules = lines.RULES;
+    this.chances = null; // the rules forgive some mistakes themselves
     this.challengeId = "sliding-window";
     this.isBriefed = !!saved?.quest2Discovered;
     this.isParted = !!saved?.quest2PhysicalSolved;
@@ -129,12 +131,8 @@ export class MistCorridorQuest extends RegionQuest {
     const { crossing, mist, start, total, lantern, strength, phase } = this.state;
     const title = `PASS ${crossing + 1} OF ${CROSSING_COUNT}     WARD STRENGTH ${strength} OF ${WARD_STRENGTH}`;
 
-    if (phase === "total") {
-      const leaving = crossing === 0 ? mist[start - 1] : "?";
-      const sum = start === 0
-        ? mist.slice(0, WARD_SIZE).join(" + ")
-        : `${total} - ${leaving} + ${mist[start + WARD_SIZE - 1]}`;
-      return [title, `${sum} = ${this.typed}_`, `Type the ${start === 0 ? "" : "new "}total     [ENTER] Confirm     [Q] Leave`];
+    if (phase === "leaving") {
+      return [title, `TOTAL ${total}   + ${mist[start + WARD_SIZE - 1]} arrived   - ? left`, "[1] - [9] Which number just left?     [Q] Leave"];
     }
 
     const isHere = lantern === start;
@@ -150,7 +148,7 @@ export class MistCorridorQuest extends RegionQuest {
     const { crossing, start, phase } = this.state;
     if (start === 0) return slab < WARD_SIZE;
     if (slab === start + WARD_SIZE - 1) return true;
-    return crossing === 0 && phase === "total" && slab === start - 1;
+    return crossing === 0 && phase === "leaving" && slab === start - 1;
   }
 
   /** Draws everything from the current state. */
@@ -166,8 +164,8 @@ export class MistCorridorQuest extends RegionQuest {
     });
 
     this.ward.setVisible(isMeasuring).setX(this.slabs[start + 1].x);
-    this.lantern.setVisible(isMeasuring && lantern !== null);
-    if (lantern !== null) this.lantern.setX(this.slabs[lantern + 1].x);
+    this.lantern.setVisible(isMeasuring);
+    this.lantern.setX(this.slabs[lantern + 1].x);
 
     this.mistBanks.forEach((bank, i) => {
       const from = this.isParted ? this.gap : start;
@@ -200,15 +198,18 @@ export class MistCorridorQuest extends RegionQuest {
     });
   }
 
-  canType() {
-    return this.state.phase === "total";
+  goal() {
+    return this.isParted ? this.grandmaster : this.altar;
   }
 
-  confirmTotal() {
-    if (this.typed === "") return;
-    this.state = submitTotal(this.state, Number(this.typed));
-    this.typed = "";
+  canType() {
+    return this.state.phase === "leaving";
+  }
 
+  /** One key is the whole answer. */
+  handleTyping({ key }) {
+    if (!this.isActive || this.isBusy() || !this.canType() || !/^[1-9]$/.test(key)) return;
+    this.state = letGo(this.state, Number(key));
     if (this.state.mistake) this.handleMistake();
     else audio.sfx("reveal");
     this.refresh();
@@ -318,8 +319,7 @@ export class MistCorridorQuest extends RegionQuest {
     if (Keys.JustDown(qKey)) {
       this.closePuzzle();
     } else if (Keys.JustDown(enterKey)) {
-      if (this.state.phase === "total") this.confirmTotal();
-      else if (isLastStretch(this.state)) this.attemptCrossing();
+      if (this.state.phase === "decide" && isLastStretch(this.state)) this.attemptCrossing();
     } else if (Keys.JustDown(fKey)) {
       this.changeState(plantLantern(this.state));
     } else if (Keys.JustDown(wasd.right) || Keys.JustDown(cursors.right)) {

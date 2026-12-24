@@ -99,6 +99,7 @@ export class IslesQuest extends RegionQuest {
     super(scene, plan.panelColor);
     this.plan = plan;
     this.challengeId = plan.challengeId;
+    this.rules = plan.lines.RULES;
     this.isBriefed = !!saved?.[`quest${plan.number}Discovered`];
     this.isDelivered = !!saved?.[`quest${plan.number}PhysicalSolved`];
     this.isSolved = !!saved?.[`quest${plan.number}Solved`];
@@ -358,9 +359,20 @@ export class IslesQuest extends RegionQuest {
   loseRound() {
     const { state } = this;
     const { lines, rules } = this.plan;
-    audio.sfx("wrong");
-    this.scene.cameras.main.shake(300, 0.004);
-    this.scene.startDialogue(lines.lost(rules.explain(state)), () => this.startRound(state.stage));
+    const reason = rules.explain(state);
+    this.handleLoss(reason, lines.lost(reason), () => this.startRound(state.stage));
+  }
+
+  /** A click on a place looks at it, as if [D] had been pressed until it was reached. */
+  handleClick(x, y) {
+    if (this.isBusy() || !this.describePanel()[2].includes("[D] Look")) return;
+    const clicked = this.state.isles.findIndex((_, i) => {
+      const place = this.placeOf(i);
+      return Math.abs(x - place.x) < ISLE.width / 2 && Math.abs(y - place.y) < ISLE.height / 2 + 8;
+    });
+    let after = this.state;
+    for (let i = 0; i < this.state.isles.length && after?.picked !== clicked; i++) after = this.play(after, "d")?.after;
+    if (clicked >= 0 && after?.picked === clicked && after !== this.state) this.show(after, "select");
   }
 
   finishRound() {

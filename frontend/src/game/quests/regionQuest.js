@@ -1,11 +1,16 @@
 import Phaser from "phaser";
 import { audio } from "../audio/audioManager";
+import { makeClickable } from "../controls";
+import { CHANCES, forgive } from "./secondChances";
 
 const FONT = '"Press Start 2P", monospace';
 // The pixel font's 8 looks like &, and its 2 like 8, so numbers use another one
 const NUMBER_FONT = 'Consolas, "Courier New", monospace';
 const PANEL_HEIGHT = 92;
 const WALK_SPEED = 260;
+
+/** Which round of a quest a state belongs to. Quests have their own word for it. */
+const roundOf = ({ stage, hall, rank }) => stage ?? hall ?? rank;
 
 /** Paints a texture once and keeps it for the whole game. */
 export function ensureTexture(scene, name, width, height, paint) {
@@ -48,6 +53,10 @@ export function drawBranch(graphics, from, to, reach = 1, { edge, fill } = BARK)
  * A subclass sets `challengeId`, fills in `describePanel()` and `refresh()`, and
  * reports its own save flags from `getProgress()`. The scene calls `open()` once
  * the quest before it is solved.
+ *
+ * Its `state` comes from the rules and is never changed in place. The ones before a mistake are
+ * kept here, so that `handleLoss()` can take the mistake back. A quest that has its own way of
+ * forgiving sets `chances` to null.
  */
 export class RegionQuest {
   constructor(scene, panelColor) {
@@ -57,9 +66,76 @@ export class RegionQuest {
     this.isOpen = false;
     this.isWalking = false;
     this.typed = "";
+    this.rules = []; // what the Grandmaster says again when [H] is pressed
+    this.chances = CHANCES;
+    this.past = [];
 
-    this.onKeyDown = (event) => this.handleTyping(event);
+    this.onKeyDown = (event) => {
+      if (event.key.toLowerCase() === "h") this.repeatRules();
+      else this.handleTyping(event);
+    };
     scene.input.keyboard.on("keydown", this.onKeyDown);
+  }
+
+  get state() {
+    return this.currentState;
+  }
+
+  set state(next) {
+    if (this.currentState && roundOf(next) !== roundOf(this.currentState)) {
+      this.past = [];
+      if (this.chances !== null) this.chances = CHANCES;
+    }
+    if (next.phase !== "lost") this.past.push(next);
+    this.currentState = next;
+  }
+
+  /** Where the hero is needed next. The scene points there. */
+  goal() {
+    return this.grandmaster;
+  }
+
+  isBusy() {
+    return this.isWalking || this.scene.isDialogueActive;
+  }
+
+  repeatRules() {
+    if (this.isActive && !this.isBusy() && this.rules.length > 0) this.scene.startDialogue(this.rules);
+  }
+
+  // ─── Mistakes ────────────────────────────────────────────────────────────
+  /** The state to go back to after a mistake, or nothing if there is no way back. */
+  beforeMistake() {
+    return this.past.at(-1);
+  }
+
+  /** Draws the state again after a mistake was taken back. */
+  showAgain() {
+    this.refresh();
+  }
+
+  /**
+   * Explains a mistake. While there are chances left, it is then taken back. After that the
+   * round starts over, with `lostLines` to say so.
+   */
+  handleLoss(reason, lostLines, restart) {
+    const { scene } = this;
+    audio.sfx("wrong");
+    scene.cameras.main.shake(300, 0.004);
+    const before = this.chances > 0 ? this.beforeMistake() : null;
+    if (!before) {
+      scene.startDialogue(lostLines, () => {
+        this.chances = CHANCES;
+        this.past = [];
+        restart();
+      });
+      return;
+    }
+    this.chances--;
+    scene.startDialogue([{ speaker: "Grandmaster", text: reason }, ...forgive(this.chances)], () => {
+      this.state = before;
+      this.showAgain();
+    });
   }
 
   // ─── World ───────────────────────────────────────────────────────────────
@@ -144,11 +220,13 @@ export class RegionQuest {
     this.panelTitle = text("14px", "#e8a0a8");
     this.panelMain = text("26px", "#ffffff");
     this.panelHelp = text("9px", "#7ff4ff", FONT);
+    [this.panelTitle, this.panelHelp].forEach(makeClickable);
   }
 
   updatePanel() {
     const [title, main, help] = this.isActive ? this.describePanel() : ["", "", ""];
-    this.panelTitle.setText(title);
+    const hearts = this.chances ? `     ${"♥".repeat(this.chances)}` : "";
+    this.panelTitle.setText(this.isActive ? `${title}${hearts}     [H] Rules` : "");
     this.panelMain.setText(main);
     this.panelHelp.setText(help);
     this.layout();
@@ -173,7 +251,7 @@ export class RegionQuest {
   // ─── Typing ──────────────────────────────────────────────────────────────
   /** Whether the puzzle is waiting for a number. */
   canType() {
-    return true;
+    return false;
   }
 
   maxNumber() {
@@ -189,12 +267,16 @@ export class RegionQuest {
     this.refresh();
   }
 
+  /** A click or a tap on the world while the puzzle is open. */
+  handleClick() {}
+
   // ─── Opening and closing the puzzle ──────────────────────────────────────
   openPuzzle(centerX, centerY, viewWidth) {
     const { scene } = this;
     const camera = scene.cameras.main;
     this.isActive = true;
     this.typed = "";
+    if (this.chances !== null) this.chances = CHANCES;
     this.previousZoom = camera.zoom;
 
     // Each puzzle needs a view about 0.64 times as high as it is wide, so low screens zoom out further

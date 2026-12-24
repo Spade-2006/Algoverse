@@ -49,6 +49,7 @@ const paintLantern = (paper, shade, rim) => (context) => {
 export class LanternQuest extends RegionQuest {
   constructor(scene, map, saved) {
     super(scene, 0xffc457);
+    this.rules = lines.RULES;
     this.challengeId = "breadth-first";
     this.isBriefed = !!saved?.quest12Discovered;
     this.isLit = !!saved?.quest12PhysicalSolved;
@@ -271,9 +272,8 @@ export class LanternQuest extends RegionQuest {
   loseTree() {
     const { state } = this;
     this.refresh();
-    audio.sfx("wrong");
-    this.scene.cameras.main.shake(300, 0.004);
-    this.scene.startDialogue(lines.lost(explainMistake(state)), () => this.startTree(state.stage));
+    const reason = explainMistake(state);
+    this.handleLoss(reason, lines.lost(reason), () => this.startTree(state.stage));
   }
 
   finishTree() {

@@ -74,6 +74,7 @@ const paintCampfire = painter([
 export class NestingQuest extends RegionQuest {
   constructor(scene, map, saved) {
     super(scene, 0x8fd0ff);
+    this.rules = lines.RULES;
     this.challengeId = "search-tree";
     this.isBriefed = !!saved?.quest13Discovered;
     this.isFound = !!saved?.quest13PhysicalSolved;
@@ -254,9 +255,18 @@ export class NestingQuest extends RegionQuest {
   loseTree() {
     const { state } = this;
     this.walkToNest();
-    audio.sfx("wrong");
-    this.scene.cameras.main.shake(300, 0.004);
-    this.scene.startDialogue(lines.lost(explainMistake(state), state.kind === "accuse"), () => this.startTree(state.stage));
+    const reason = explainMistake(state);
+    this.handleLoss(reason, lines.lost(reason, state.kind === "accuse"), () => this.startTree(state.stage));
+  }
+
+  /** A bird can't be led back up, so it is met at the top again. */
+  beforeMistake() {
+    const before = super.beforeMistake();
+    return before.kind === "accuse" ? before : { ...before, at: before.nests.findIndex(({ parent }) => parent === null) };
+  }
+
+  showAgain() {
+    this.walkToNest();
   }
 
   finishTree() {

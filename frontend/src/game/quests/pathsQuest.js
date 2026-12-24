@@ -64,6 +64,7 @@ const paintPrints = painter([
 export class PathsQuest extends RegionQuest {
   constructor(scene, map, saved) {
     super(scene, 0xe0c080);
+    this.rules = lines.RULES;
     this.challengeId = "common-ancestor";
     this.isBriefed = !!saved?.quest14Discovered;
     this.isFound = !!saved?.quest14PhysicalSolved;
@@ -269,9 +270,20 @@ export class PathsQuest extends RegionQuest {
   loseTrail() {
     const { state } = this;
     this.walkToPlace(); // to the place where it went wrong
-    audio.sfx("wrong");
-    this.scene.cameras.main.shake(300, 0.004);
-    this.scene.startDialogue(lines.lost(explainMistake(state), state.slip.reason === "misheard"), () => this.startTrail(state.stage));
+    const reason = explainMistake(state);
+    this.handleLoss(reason, lines.lost(reason, state.slip.reason === "misheard"), () => this.startTrail(state.stage));
+  }
+
+  /** What was misheard only shows at the end, so everything from there on is asked again. */
+  beforeMistake() {
+    const { slip, at, order, answers } = this.state;
+    if (slip.reason !== "misheard") return super.beforeMistake();
+    const isBefore = (i) => order.includes(i) && order.indexOf(i) < order.indexOf(at);
+    return { ...this.state, phase: "asking", slip: null, answers: answers.map((said, i) => (isBefore(i) ? said : null)) };
+  }
+
+  showAgain() {
+    this.walkToPlace();
   }
 
   finishTrail() {

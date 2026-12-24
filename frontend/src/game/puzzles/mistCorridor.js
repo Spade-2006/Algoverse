@@ -3,8 +3,9 @@
  *
  * Nine slabs of mist, and a ward that covers three neighbours. The ward only
  * moves right, one slab at a time, and a slab it leaves goes dark again. The
- * player keeps the running total, and plants a single lantern at the calmest
- * stretch so far: best = min(best, total). They cross where the lantern stands.
+ * ward adds what arrives by itself, but the player has to tell it what left. They
+ * plant a single lantern at the calmest stretch so far: best = min(best, total),
+ * and cross where the lantern stands.
  *
  * The first crossing shows which number leaves; on the second it has to be
  * remembered.
@@ -13,7 +14,7 @@
 export const SLAB_COUNT = 9;
 export const WARD_SIZE = 3;
 export const CROSSING_COUNT = 2;
-export const WARD_STRENGTH = 2; // wrong totals it takes to break the ward
+export const WARD_STRENGTH = 2; // wrong numbers it takes to break the ward
 
 const LAST_START = SLAB_COUNT - WARD_SIZE;
 
@@ -53,42 +54,29 @@ export function createCrossing(crossing = 0) {
     crossing,
     mist,
     start: 0,        // first slab under the ward
-    total: null,     // last total the player got right
-    lantern: null,   // start of the stretch where the lantern stands
+    total: stretchTotal(mist, 0), // of the last stretch that was measured
+    lantern: 0,      // start of the stretch where the lantern stands: at first, all that was seen
     strength: WARD_STRENGTH,
-    phase: "total",  // "total" | "decide" | "crossed" | "broken"
+    phase: "decide", // "decide" | "leaving" | "crossed" | "broken"
     mistake: null,
   };
 }
 
-/** Works out which step of the slide went wrong. */
-function diagnose({ mist, start, total }, answer) {
-  if (start === 0) return "first";
+/** Tells the ward which number has just left it. */
+export function letGo(state, number) {
+  const { phase, mist, start, total } = state;
+  if (phase !== "leaving") return state;
+
   const leaving = mist[start - 1];
   const entering = mist[start + WARD_SIZE - 1];
-  if (answer === total + entering) return "kept-leaving";
-  if (answer === total - leaving) return "ignored-entering";
-  if (answer === total) return "unchanged";
-  if (answer === total + leaving - entering) return "reversed";
-  return "arithmetic";
-}
-
-export function submitTotal(state, answer) {
-  if (state.phase !== "total") return state;
-
-  if (answer === stretchTotal(state.mist, state.start)) {
-    // The first stretch is the calmest by default: nothing else has been seen
-    const lantern = state.start === 0 ? 0 : state.lantern;
-    return { ...state, total: answer, lantern, phase: "decide", mistake: null };
-  }
+  if (number === leaving) return { ...state, total: total - leaving + entering, phase: "decide", mistake: null };
 
   const strength = state.strength - 1;
-  return {
-    ...state,
-    strength,
-    mistake: diagnose(state, answer),
-    phase: strength === 0 ? "broken" : "total",
-  };
+  const staying = mist.slice(start, start + WARD_SIZE - 1);
+  let mistake = "forgotten";
+  if (number === entering) mistake = "arrived";
+  else if (staying.includes(number)) mistake = "stayed";
+  return { ...state, strength, mistake, phase: strength === 0 ? "broken" : "leaving" };
 }
 
 export function plantLantern(state) {
@@ -99,7 +87,7 @@ export const isLastStretch = (state) => state.start === LAST_START;
 
 export function slideWard(state) {
   if (state.phase !== "decide" || isLastStretch(state)) return state;
-  return { ...state, start: state.start + 1, phase: "total" };
+  return { ...state, start: state.start + 1, phase: "leaving" };
 }
 
 /** Only possible once the whole corridor has been measured. */
@@ -109,24 +97,15 @@ export function cross(state) {
   return { ...state, phase: isCalmest ? "crossed" : "broken", mistake: isCalmest ? null : "lantern" };
 }
 
-export function explainMistake({ mistake, mist, start, total, lantern }) {
-  const leaving = mist[start - 1];
-  const entering = mist[start + WARD_SIZE - 1];
-
+export function explainMistake({ mistake, mist, start, lantern }) {
   switch (mistake) {
-    case "first":
-      return "Three slabs lie under the ward. Add all three. You will only have to do that once.";
-    case "kept-leaving":
-      return "You welcomed the new slab. You forgot to say goodbye to the old one.";
-    case "ignored-entering":
-      return "You let one slab go. Another took its place. It did not come weightless.";
-    case "unchanged":
-      return `The ward moved. You still say ${total}. Did nothing leave? Did nothing arrive?`;
-    case "reversed":
-      return "Backwards. What leaves is taken away. What arrives is added.";
+    case "arrived":
+      return "That one has only just arrived. It would be rude to send it away already.";
+    case "stayed":
+      return "That one is still under the ward. It is the one behind it that left. They looked very alike in the fog.";
     case "lantern":
-      return `Your lantern stands on ${stretchTotal(mist, lantern)}. You measured ${Math.min(...allTotals(mist))} with your own hands, and walked past it.`;
+      return `Your lantern stands on ${stretchTotal(mist, lantern)}. The ward showed you ${Math.min(...allTotals(mist))}, and you walked past it.`;
     default:
-      return `${leaving} left. ${entering} arrived. Nothing else changed. Count again.`;
+      return `It was ${mist[start - 1]}. It waved as it left. You did not wave back.`;
   }
 }

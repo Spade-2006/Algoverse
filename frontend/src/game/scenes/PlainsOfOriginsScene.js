@@ -8,6 +8,7 @@ import obeliskImg        from "../../../../assets/maps/plains-of-origins/quest-1
 import runeStoneImg      from "../../../../assets/maps/plains-of-origins/quest-1/Rune Stone.png";
 import { gameEvents }    from "../events/gameEvents";
 import { audio }         from "../audio/audioManager";
+import { makeClickable } from "../controls";
 import {
   PILLAR_COUNT, createResonancePuzzle, currentSum, canMove, movePointer, explainFailure,
 } from "../puzzles/resonancePuzzle";
@@ -29,7 +30,9 @@ const BARRIER_INSPECTION_DIALOGUE = [
   { speaker: "Grandmaster", text: "I can do many things you have yet to understand." },
   { speaker: "Hero", text: "Could've mentioned that before I walked face-first into it." },
   { speaker: "Grandmaster", text: "Experience is a remarkably effective teacher." },
-  { speaker: "Hero", text: "Of course you'd say that." },
+  { speaker: "Hero", text: "How long have you been STANDING there?" },
+  { speaker: "Grandmaster", text: "Long enough to hear the noise your nose made." },
+  { speaker: "Grandmaster", text: "There are two pillars in the ruins to the north. They hold this shut. Go and disappoint them." },
 ];
 
 // ─── Quest 1 Story Dialogue ───────────────────────────────────────────────────
@@ -39,18 +42,24 @@ const DISCOVERY_DIALOGUE = [
   { speaker: "Grandmaster", text: "Not feeding it. Binding it." },
   { speaker: "Grandmaster", text: "Each stone carries a harmonic frequency." },
   { speaker: "Grandmaster", text: "Two frequencies, chosen correctly, can force the pillars into resonance." },
+  { speaker: "Hero", text: "So I make two rocks sing together, and a bigger rock falls over." },
+  { speaker: "Grandmaster", text: "I spent forty years on a poem about this. That was better." },
   { speaker: "Hero", text: "And if I choose wrong?" },
-  { speaker: "Grandmaster", text: "...Then I suggest you learn quickly." },
+  { speaker: "Grandmaster", text: "Then you will hear it. So will everyone in the next valley." },
 ];
 
 const TRIAL_RULES_DIALOGUE = [
   { speaker: "Grandmaster", text: "Seven runes, their frequencies rising from left to right. You may hear only two at a time." },
   { speaker: "Grandmaster", text: "You begin holding the lowest and the highest. Let go of one, and you take the next rune inward." },
-  { speaker: "Grandmaster", text: "What you release is gone. Two pillars. One resonance for each." },
+  { speaker: "Grandmaster", text: "If they are too quiet together, let the quiet one go. If they are too loud, the loud one." },
+  { speaker: "Hero", text: "And the one I let go?" },
+  { speaker: "Grandmaster", text: "It is gone for good. Do not wave. It encourages them." },
 ];
 
 const FIRST_PILLAR_DIALOGUE = [
-  { speaker: "Hero", text: "One pillar down!" },
+  { speaker: "Hero", text: "One pillar DOWN!" },
+  { speaker: "Grandmaster", text: "It is still standing." },
+  { speaker: "Hero", text: "Down on the INSIDE." },
   { speaker: "Grandmaster", text: "The second will not tell you the sum. That part, you must carry yourself." },
 ];
 
@@ -66,6 +75,8 @@ const PHYSICAL_SUCCESS_DIALOGUE = [
 const CODE_SUCCESS_DIALOGUE = [
   { speaker: "Hero", text: "The barrier's gone." },
   { speaker: "Grandmaster", text: "It was never there to keep you in." },
+  { speaker: "Hero", text: "I walked into it with my FACE." },
+  { speaker: "Grandmaster", text: "It remembers you fondly." },
   { speaker: "Hero", text: "Then what was it for?" },
   { speaker: "Grandmaster", text: "To keep something else out." },
   { speaker: "Hero", text: "...You could have led with that." },
@@ -331,6 +342,7 @@ export default class PlainsOfOriginsScene extends RegionScene {
       this.createDialogueUI();
 
       this.createControls();
+      this.hKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.H);
 
       this.createQuests(map, [MistCorridorQuest, ArtilleryQuest, SiegeQuest, ArmyQuest]);
 
@@ -386,6 +398,21 @@ export default class PlainsOfOriginsScene extends RegionScene {
     this.controlsCardUI.setOrigin(0.5, 0.5);
     this.controlsCardUI.setDepth(5000);
     this.controlsCardUI.setVisible(false);
+    makeClickable(this.controlsCardUI);
+  }
+
+  goal() {
+    if (this.quest1State.solved) return super.goal();
+    return this.hasInspectedBarrier ? this.quest1CenterObj : this.area1ExitObj;
+  }
+
+  wayOn() {
+    return this.quests.at(-1).roadGrandmaster;
+  }
+
+  currentHelp() {
+    const isPlaying = this.quest1PuzzleActive && !this.isDialogueActive;
+    return isPlaying ? this.controlsCardUI.text.replace("\n", "   ") : super.currentHelp();
   }
 
   // Camera zoom also scales fixed UI around the screen centre, so UI must stay
@@ -422,7 +449,7 @@ export default class PlainsOfOriginsScene extends RegionScene {
     // Display Controls on the lower portion of the stone structure
     if (this.controlsCardUI) {
       this.controlsCardUI.setPosition(centerX, centerY + 32);
-      this.controlsCardUI.setText("[A] Release L  [D] Release R\n[ENTER] Strike  [Q] Leave");
+      this.controlsCardUI.setText("[A] Release L  [D] Release R\n[ENTER] Strike  [H] Rules  [Q] Leave");
       this.controlsCardUI.setVisible(true);
     }
   }
@@ -833,6 +860,8 @@ export default class PlainsOfOriginsScene extends RegionScene {
         this.releaseRune("right");
       } else if (Phaser.Input.Keyboard.JustDown(this.enterKey) || Phaser.Input.Keyboard.JustDown(this.eKey)) {
         this.confirmActivationAttempt();
+      } else if (Phaser.Input.Keyboard.JustDown(this.hKey)) {
+        this.startDialogue(TRIAL_RULES_DIALOGUE);
       } else if (Phaser.Input.Keyboard.JustDown(this.qKey)) {
         this.leaveTrial();
       }

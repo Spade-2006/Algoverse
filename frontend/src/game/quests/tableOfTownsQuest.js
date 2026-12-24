@@ -226,6 +226,15 @@ export class TableOfTownsQuest extends IslesQuest {
     return null;
   }
 
+  /** A click on a price looks at it. */
+  handleClick(x, y) {
+    const { row, column, isles, phase } = this.state;
+    if (this.isBusy() || phase !== "looking") return;
+    const first = this.cellAt(0, 0);
+    const place = [Math.round((y - first.y) / CELL.height), Math.round((x - first.x) / CELL.width)];
+    if (place.every((i) => i >= 0 && i < isles.length)) this.show(look(this.state, place[0] - row, place[1] - column), "move");
+  }
+
   sail(after) {
     this.show(after, "gate");
   }

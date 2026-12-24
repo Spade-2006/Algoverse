@@ -34,8 +34,8 @@ export const RULES = [
   gm("Precisely."),
   hero("Why does this feel familiar?"),
   gm("I cannot imagine."),
-  gm("At sixteen it always breaks in time. For the rest, choose a strength, and count the shots yourself."),
-  hero("Can't the catapult count them?"),
+  gm("At sixteen it always breaks in time. For the rest, aim, and load every shot yourself. Fill the cup until the next stone does not fit. Then throw."),
+  hero("Can't the catapult load itself?"),
   gm("It is a catapult."),
 ];
 
@@ -44,8 +44,8 @@ export const SECOND_WALL = [
   gm("It is the same wall. It is thicker than it looks."),
   hero("And I can't read the weights on this side."),
   gm("The makers did not label the back. No one was meant to get this far."),
-  hero("Then how do I count the shots?"),
-  gm("You do not. The catapult has been watching you. It will tell you whether a strength is enough."),
+  hero("Then how do I load it?"),
+  gm("You do not. The catapult has been watching you. It will load itself, and tell you whether a strength is enough."),
   hero("You said it was just a catapult!"),
   gm("It is a quick learner."),
   gm("Sixty-four strengths. Six tests."),
@@ -117,6 +117,6 @@ export const AT_REST = [
   gm("I knew Bartholomew."),
 ];
 
-export const miscounted = (reason) => [gm(reason), gm("Count again. Quietly, so the wall does not hear.")];
-export const lostCount = (reason) => [gm(reason), gm("The rope has snapped. It does that when it is embarrassed for someone. Here is a new wall.")];
+export const misloaded = (reason) => [gm(reason), gm("Try again. Quietly, so the wall does not hear.")];
+export const lostLoad = (reason) => [gm(reason), gm("The rope has snapped. It does that when it is embarrassed for someone. Here is a new wall.")];
 export const misfired = (reason) => [gm(reason), gm("The makers planned for this. The wall has rebuilt itself. Differently.")];

@@ -42,6 +42,7 @@ function paintTablet(context) {
 export class WaitingQuest extends RegionQuest {
   constructor(scene, map, saved) {
     super(scene, 0xe89a6a);
+    this.rules = lines.RULES;
     this.challengeId = "queue";
     this.isBriefed = !!saved?.quest9Discovered;
     this.isServed = !!saved?.quest9PhysicalSolved;
@@ -238,9 +239,8 @@ export class WaitingQuest extends RegionQuest {
   loseLine() {
     const { state } = this;
     this.refresh();
-    audio.sfx("wrong");
-    this.scene.cameras.main.shake(300, 0.004);
-    this.scene.startDialogue(lines.lost(explainMistake(state)), () => this.startLine(state.stage));
+    const reason = explainMistake(state);
+    this.handleLoss(reason, lines.lost(reason), () => this.startLine(state.stage));
   }
 
   finishLine() {

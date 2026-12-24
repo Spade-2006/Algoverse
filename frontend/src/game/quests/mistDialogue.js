@@ -57,7 +57,9 @@ export const RULES = [
   gm("The ward slides one slab at a time. It does not go back."),
   hero("Why not?"),
   gm("It has seen what is back there."),
-  gm("When it moves, do not ask what lies under it. Ask what changed."),
+  gm("When it moves, one slab arrives and one slab leaves. The ward adds what arrives. It can add."),
+  hero("And what leaves?"),
+  gm("You must tell it. It cannot remember. Between the two of you, there is nearly one whole wizard."),
   gm("And take the lantern. Leave it wherever the mist was weakest."),
   hero("Only one lantern?"),
   gm("There were nine. People kept forgetting to bring them back."),
@@ -72,6 +74,8 @@ export const SECOND_PASS = [
   gm("It will stop showing you what you leave behind."),
   hero("So that's a no."),
   gm("Remember each slab until it leaves. Then let it go."),
+  hero("That's oddly good advice."),
+  gm("It was on the sign."),
 ];
 
 export const PARTED = [

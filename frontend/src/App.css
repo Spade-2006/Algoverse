@@ -1039,6 +1039,22 @@ body,
   margin: 0.2rem 0;
 }
 
+.codex-entry__practice {
+  margin-top: 1rem;
+  border: 2px solid #7a5a1e;
+  border-radius: 4px;
+  padding: 0.5rem 1rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.codex-entry__practice:hover,
+.codex-entry__practice:focus-visible {
+  background: rgba(122, 90, 30, 0.18);
+}
+
 .codex-notice {
   position: absolute;
   z-index: 40;
@@ -1520,6 +1536,110 @@ body,
   }
 }
 
+/* ── Mouse and touch controls ──────────────────────────────────────────── */
+
+.game-key {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  border: 2px solid #c49a30;
+  border-radius: 6px;
+  padding: 0.4rem 0.8rem;
+  background: rgba(17, 14, 8, 0.88);
+  color: #f0e0a0;
+  font: 400 1.05rem "Pixelify Sans", "Courier New", monospace;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+.game-key:active {
+  background: #c49a30;
+  color: #110e08;
+}
+
+.game-key--menu {
+  position: absolute;
+  z-index: 30;
+  top: 0.75rem;
+  right: 0.75rem;
+  min-height: 2.25rem;
+  opacity: 0.8;
+}
+
+.game-side {
+  position: absolute;
+  z-index: 30;
+  top: 3.75rem;
+  right: 0.75rem;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.game-side .game-key {
+  min-height: 2.25rem;
+  opacity: 0.8;
+}
+
+.game-keys,
+.game-digits,
+.game-arrows {
+  position: absolute;
+  z-index: 30;
+  bottom: max(0.75rem, env(safe-area-inset-bottom));
+  display: flex;
+  gap: 0.5rem;
+}
+
+.game-keys {
+  right: max(0.75rem, env(safe-area-inset-right));
+  flex-wrap: wrap-reverse;
+  justify-content: flex-end;
+  max-width: 60%;
+}
+
+.game-digits,
+.game-arrows {
+  left: max(0.75rem, env(safe-area-inset-left));
+  display: grid;
+  grid-template-columns: repeat(3, 2.75rem);
+}
+
+.game-digits .game-key {
+  font: 700 1.2rem "Courier New", monospace;
+}
+
+.game-key--up {
+  grid-column: 2;
+}
+
+.game-key--left {
+  grid-column: 1;
+}
+
+.game-turn {
+  display: none;
+  position: absolute;
+  z-index: 50;
+  inset: 0;
+  place-items: center;
+  margin: 0;
+  padding: 2rem;
+  background: rgba(8, 10, 16, 0.94);
+  color: #f0e0a0;
+  text-align: center;
+  font: 400 1.4rem "Pixelify Sans", "Courier New", monospace;
+}
+
+@media (orientation: portrait) and (max-width: 40rem) {
+  .game-turn {
+    display: grid;
+  }
+}
+
+.game-screen canvas {
+  touch-action: none;
+}
+
 /* ── Code Trial Overlay v1 ─────────────────────────────────────────────── */
 
 .code-trial-backdrop {
@@ -1686,6 +1806,16 @@ body,
 .code-trial-btn:hover {
   background: #282218;
   border-color: #d2b978;
+}
+
+.code-trial-note {
+  margin: 0 0 0.75rem;
+  border: 1px solid #d2b978;
+  padding: 0.7rem;
+  color: #f0e0a0;
+  font-size: 0.65rem;
+  line-height: 1.6;
+  text-align: center;
 }
 
 .code-trial-btn--run {

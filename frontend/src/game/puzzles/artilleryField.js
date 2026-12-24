@@ -3,9 +3,9 @@
  *
  * Eight craters in a row, with nine stumps before, between and after them. The
  * player walks the row once, sees each crater's damage as they pass it, and
- * carves any one number on each stump. Smoke then hides the craters. Every
- * strike names a range of craters, and the player may look at two stumps before
- * giving its total.
+ * chooses what to carve on each stump. Smoke then hides the craters. Every
+ * strike names a range of craters, and the player touches two stumps: the shield
+ * is as strong as the difference between them.
  *
  * Carving the running total answers every strike: the stump after the range
  * minus the stump before it.
@@ -13,9 +13,10 @@
 
 export const CRATER_COUNT = 8;
 export const PASS_COUNT = 2;
-export const SHIELD_STRENGTH = 2; // wrong answers it takes to break the shield
+export const SHIELD_STRENGTH = 2; // wrong shields it takes to break it
 export const LOOKS = 2;
 export const MAX_NUMBER = 99;
+export const DUCK = 2; // it looks like a 2
 
 const STRIKES_PER_PASS = [3, 4];
 
@@ -95,9 +96,9 @@ export function createField(pass = 0) {
     damage,
     strikes: createStrikes(damage, pass),
     strike: 0,        // which strike is being answered
-    stumps: Array(CRATER_COUNT + 1).fill(null),
-    position: 0,      // the stump the hero stands at
-    looks: [],        // stumps looked at during this strike
+    stumps: Array(CRATER_COUNT + 1).fill(null).with(0, 0), // nothing has happened before the first crater
+    position: 1,      // the stump the hero stands at
+    looks: [],        // stumps touched during this strike
     shield: SHIELD_STRENGTH,
     phase: "carve",   // "carve" | "strike" | "held" | "broken"
     mistake: null,
@@ -105,6 +106,12 @@ export function createField(pass = 0) {
 }
 
 export const currentStrike = (state) => state.strikes[state.strike];
+
+/** What can be carved here: the last stump and this crater, this crater only, or a duck. */
+export function carvings({ stumps, damage, position }) {
+  const cost = damage[position - 1];
+  return { together: stumps[position - 1] + cost, alone: cost, duck: DUCK };
+}
 
 /** Carves a number and walks on. After the last stump the smoke comes down. */
 export function carve(state, number) {
@@ -126,39 +133,44 @@ export function look(state) {
   return { ...state, looks: [...looks, position] };
 }
 
-/** Works out whether the carvings or the way they were used went wrong. */
-function diagnose({ damage, stumps, strikes, strike }, answer) {
+/** Works out whether the carvings or the two stumps were wrong. */
+function diagnose({ damage, stumps, strikes, strike }, before, after) {
   const { from, to } = strikes[strike];
   const wrongSteps = damage.filter((value, i) => stumps[i + 1] - stumps[i] !== value).length;
 
+  if (stumps.slice(1).every((number) => number === DUCK)) return "ducks";
   if (damage.every((value, i) => stumps[i + 1] === value)) return "single-values";
   if (wrongSteps > 2) return "no-system";
   if (wrongSteps > 0) return "carving";
-  if (answer === stumps[to] - stumps[from]) return "first-crater-lost";
-  if (answer === stumps[to - 1] - stumps[from - 1]) return "last-crater-lost";
-  if (answer === stumps[to] + stumps[from - 1]) return "added";
-  if (answer === stumps[to]) return "from-the-beginning";
-  return "arithmetic";
+  if (before === from && after === to) return "first-crater-lost";
+  if (before === from - 1 && after === to - 1) return "last-crater-lost";
+  if (before === 0 && after === to) return "from-the-beginning";
+  return "other-ground";
 }
 
-export function answerStrike(state, answer) {
-  if (state.phase !== "strike") return state;
+/** Raises the shield between the two stumps that were touched. */
+export function raiseShield(state) {
+  const { phase, looks, stumps, damage, strike, strikes } = state;
+  if (phase !== "strike" || looks.length < LOOKS) return state;
+  const [before, after] = looks.toSorted((a, b) => a - b);
 
-  if (answer === strikeTotal(state.damage, currentStrike(state))) {
-    if (state.strike === state.strikes.length - 1) return { ...state, phase: "held", mistake: null };
-    return { ...state, strike: state.strike + 1, looks: [], mistake: null };
+  if (stumps[after] - stumps[before] === strikeTotal(damage, currentStrike(state))) {
+    if (strike === strikes.length - 1) return { ...state, phase: "held", mistake: null };
+    return { ...state, strike: strike + 1, looks: [], mistake: null };
   }
 
   const shield = state.shield - 1;
-  return { ...state, shield, mistake: diagnose(state, answer), phase: shield === 0 ? "broken" : "strike" };
+  return { ...state, shield, looks: [], mistake: diagnose(state, before, after), phase: shield === 0 ? "broken" : "strike" };
 }
 
 export function explainMistake({ mistake, damage, stumps, strikes, strike }) {
   const { from, to } = strikes[strike];
 
   switch (mistake) {
+    case "ducks":
+      return "You carved a duck on every stump. The shield is as strong as the difference between two ducks. It is a peaceful shield.";
     case "single-values":
-      return `You carved what each crater cost. The strike covers ${to - from + 1} of them. You have two looks.`;
+      return `You carved what each crater cost. The strike covers ${to - from + 1} of them. You have two stumps.`;
     case "no-system":
       return "Choose any two stumps. What do they tell you about the ground between them? If the answer is nothing, carve something else.";
     case "carving": {
@@ -166,14 +178,12 @@ export function explainMistake({ mistake, damage, stumps, strikes, strike }) {
       return `Your method is sound. Your knife slipped, beside crater ${crater}.`;
     }
     case "first-crater-lost":
-      return `Crater ${from} was inside the strike. You left it out. Look before it, not after.`;
+      return `Crater ${from} was inside the strike. You left it out. Touch the stump before it, not after.`;
     case "last-crater-lost":
       return `Crater ${to} was inside the strike. You stopped one short.`;
-    case "added":
-      return "You added two histories together. One of them had already happened inside the other.";
     case "from-the-beginning":
       return `That is everything since the first stump. The strike began at crater ${from}.`;
     default:
-      return "The stumps are right. The sum is not. Count again.";
+      return `You have shielded some very nice ground. Nobody was shooting at it. The strike goes from crater ${from} to crater ${to}.`;
   }
 }

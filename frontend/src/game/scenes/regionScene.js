@@ -7,6 +7,8 @@ import grandmasterImage  from "../../../../assets/characters/grandmaster/grandma
 import { gameEvents }    from "../events/gameEvents";
 import { audio }         from "../audio/audioManager";
 import { PROPS, addProp } from "../quests/props";
+import { makeClickable, wayToPointer } from "../controls";
+import { Guide, KeyReport } from "../guide";
 
 // ─── Directional row mapping ──────────────────────────────────────────────────
 const DIRECTIONS = {
@@ -274,6 +276,49 @@ export class RegionScene extends Phaser.Scene {
     this.eKey     = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.E);
     this.qKey     = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.Q);
     this.fKey     = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.F);
+    this.xKey     = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.X);
+
+    makeClickable(this.promptTextUI);
+    this.isWalkingToPointer = false;
+    this.input.on("pointerdown", (pointer, under) => this.handlePointer(pointer, under));
+    this.guide = new Guide(this);
+    this.keyReport = new KeyReport();
+    this.events.on("postupdate", this.updateGuide, this);
+  }
+
+  /** A click or a tap: the next words, something in an open puzzle, or a place to walk to. */
+  handlePointer(pointer, under) {
+    this.isWalkingToPointer = false;
+    if (under.length > 0 || this.isTransitioning || this.isCodeTrialOpen) return;
+    const active = this.quests.find((quest) => quest.isActive);
+    if (this.isDialogueActive) this.advanceDialogue();
+    else if (active) active.handleClick(pointer.worldX, pointer.worldY);
+    else this.isWalkingToPointer = !this.isPuzzleOpen();
+  }
+
+  /** The way out of the region, for when every quest here is solved. */
+  wayOn() {
+    return null;
+  }
+
+  goal() {
+    const next = this.quests.find((quest) => !quest.isSolved);
+    return next ? next.goal() : this.wayOn();
+  }
+
+  /** The keys that mean something now, as they are written on the screen. */
+  currentHelp() {
+    if (this.isDialogueActive) return "[ENTER] Next   [SPACE] Skip";
+    const active = this.quests.find((quest) => quest.isActive);
+    if (active) return `${active.panelHelp.text}   [H] Rules`;
+    return this.promptTextUI.visible ? this.promptTextUI.text : "";
+  }
+
+  updateGuide() {
+    const isBusy = this.isDialogueActive || this.isEncounterActive || this.isTransitioning || this.isCodeTrialOpen || this.isPuzzleOpen();
+    this.guide.update(isBusy ? null : this.goal());
+    const typing = this.quests.find((quest) => quest.isActive)?.canType() ?? false;
+    this.keyReport.update(this.isCodeTrialOpen || this.isTransitioning ? "" : this.currentHelp(), typing && !this.isDialogueActive);
   }
 
   /** In story order: each quest opens when the one before it is solved. */
@@ -695,7 +740,7 @@ export class RegionScene extends Phaser.Scene {
     if (movingUp)    vy -= 1;
     if (movingDown)  vy += 1;
 
-    const isMoving = vx !== 0 || vy !== 0;
+    const isUsingKeys = vx !== 0 || vy !== 0;
 
     if (vx !== 0 && vy !== 0) {
       const INV_SQRT2 = 0.7071067811865476;
@@ -703,10 +748,15 @@ export class RegionScene extends Phaser.Scene {
       vy *= INV_SQRT2;
     }
 
+    const way = isUsingKeys ? null : wayToPointer(this, player);
+    if (way) [vx, vy] = [way.x, way.y];
+    const isMoving = vx !== 0 || vy !== 0;
+
     player.body.setVelocity(vx * MOVE_SPEED, vy * MOVE_SPEED);
 
     if (isMoving) {
-      if (vy < 0)      this.lastFacing = "up";
+      if (way && Math.abs(vx) > Math.abs(vy)) this.lastFacing = vx < 0 ? "left" : "right";
+      else if (vy < 0) this.lastFacing = "up";
       else if (vy > 0) this.lastFacing = "down";
       else if (vx < 0) this.lastFacing = "left";
       else             this.lastFacing = "right";

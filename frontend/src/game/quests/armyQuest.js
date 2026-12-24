@@ -56,6 +56,7 @@ const Keys = Phaser.Input.Keyboard;
 export class ArmyQuest extends RegionQuest {
   constructor(scene, map, saved) {
     super(scene, 0xd2b978);
+    this.rules = lines.RULES;
     this.challengeId = "kadane";
     this.isBriefed = !!saved?.quest5Discovered;
     this.isHeld = !!saved?.quest5PhysicalSolved;
@@ -255,12 +256,23 @@ export class ArmyQuest extends RegionQuest {
       this.finishRank();
     } else if (next.phase === "lost") {
       this.refresh();
-      audio.sfx("wrong");
-      this.scene.cameras.main.shake(300, 0.004);
-      this.scene.startDialogue(lines.lost(explainMistake(next)), () => this.startRank(next.rank));
+      const reason = explainMistake(next);
+      this.handleLoss(reason, lines.lost(reason), () => this.startRank(next.rank));
     } else {
       this.walkToSoldier();
     }
+  }
+
+  /** The rank is only judged at the end, so this goes back to the soldier where it went wrong. */
+  beforeMistake() {
+    const { slip } = this.state;
+    if (!slip) return null;
+    const phase = ["dragged", "dropped"].includes(slip.kind) ? "choose" : "banner";
+    return this.past.findLast((state) => state.index === slip.index && state.phase === phase);
+  }
+
+  showAgain() {
+    this.walkToSoldier();
   }
 
   startRank(rank) {
