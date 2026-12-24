@@ -50,11 +50,11 @@ export class WaterQuest extends IslesQuest {
   }
 
   /** Somebody or something on the terrace that can be talked to. */
-  addFigure(name, texture, width, height, paint) {
+  addFigure(name, texture, width, height, paint, isSolid = true) {
     const { x, y } = this.objects.find((o) => o.name === name);
     ensureTexture(this.scene, texture, width, height, paint);
     const image = this.scene.add.image(x, y, texture).setOrigin(0.5, 1).setDepth(y);
-    this.addBlock(x, y - 8, width * 0.7, 16);
+    if (isSolid) this.addBlock(x, y - 8, width * 0.7, 16);
     return { x, y, image };
   }
 

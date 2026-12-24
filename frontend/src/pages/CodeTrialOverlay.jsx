@@ -7,8 +7,14 @@ import { SaveManager } from "../services/saveManager";
 
 const ERROR_STATUSES = ["COMPILATION_ERROR", "RUNTIME_ERROR", "TIME_LIMIT_EXCEEDED", "EXECUTION_ERROR"];
 
+/** False when the game is published as files only. Then nothing but JavaScript can be run. */
+const HAS_RUNNER = import.meta.env.VITE_CODE_RUNNER !== "none";
+
 /** Shown for every language but JavaScript, which the browser can run by itself. */
 const NO_RUNNER = {
+  serviceUnavailable: true,
+  isConfigured: true,
+  status: "RUNTIME_ERROR",
   errorTitle: "CODE RUNNER NOT AVAILABLE",
   errorMessage: "Only JavaScript can be run right now. It runs in your browser: choose the JavaScript tab.",
 };
@@ -23,7 +29,7 @@ const NOTE_MS = 1600;
 export default function CodeTrialOverlay({ challengeId = "binary-search", onClose, isPractice = false }) {
   const challenge = useMemo(() => getChallengeById(challengeId), [challengeId]);
 
-  const [selectedLanguage, setSelectedLanguage] = useState("cpp");
+  const [selectedLanguage, setSelectedLanguage] = useState(HAS_RUNNER ? "cpp" : "javascript");
   const [drafts, setDrafts] = useState(() => ({
     ...challenge.starterTemplates,
     ...SaveManager.loadDrafts(challenge.id),
@@ -110,6 +116,8 @@ export default function CodeTrialOverlay({ challengeId = "binary-search", onClos
   };
 
   const requestExecution = async (sourceCode) => {
+    if (!HAS_RUNNER) return NO_RUNNER;
+
     let response;
     try {
       response = await fetch(`${import.meta.env.BASE_URL}api/code/run`, {
@@ -122,21 +130,14 @@ export default function CodeTrialOverlay({ challengeId = "binary-search", onClos
         }),
       });
     } catch {
-      return {
-        serviceUnavailable: true,
-        isConfigured: true,
-        status: "RUNTIME_ERROR",
-        ...NO_RUNNER,
-      };
+      return NO_RUNNER;
     }
 
     const data = await response.json().catch(() => null);
 
     // The dev proxy answers 5xx when the backend isn't running. A host that has only the
     // game's files answers with a page of its own, which is not JSON.
-    if (response.status >= 500 || !data) {
-      return { serviceUnavailable: true, isConfigured: true, status: "RUNTIME_ERROR", ...NO_RUNNER };
-    }
+    if (response.status >= 500 || !data) return NO_RUNNER;
 
     if (!response.ok) {
       return {
@@ -147,10 +148,9 @@ export default function CodeTrialOverlay({ challengeId = "binary-search", onClos
       };
     }
 
-    return {
-      ...data,
-      serviceUnavailable: !data.isConfigured || data.status === "EXECUTION_ERROR",
-    };
+    if (!data.isConfigured) return NO_RUNNER;
+
+    return { ...data, serviceUnavailable: data.status === "EXECUTION_ERROR" };
   };
 
   /** The story goes on without any code. The trial can still be taken later, from the Codex. */
@@ -242,6 +242,12 @@ export default function CodeTrialOverlay({ challengeId = "binary-search", onClos
           ))}
         </div>
 
+        {!HAS_RUNNER && selectedLanguage !== "javascript" && (
+          <p className="code-trial-note" role="status">
+            You can write here, but only JavaScript can be run on this website.
+          </p>
+        )}
+
         {/* Code Editor */}
         <div className="code-trial-editor-wrapper">
           <textarea
@@ -260,12 +266,7 @@ export default function CodeTrialOverlay({ challengeId = "binary-search", onClos
         {/* Execution Results Feedback */}
         {executionResult && (
           <section className="code-trial-results" ref={resultsRef}>
-            {!executionResult.isConfigured ? (
-              <div className="code-trial-result-card code-trial-result-card--unconfigured">
-                <p className="code-trial-result-card__title">⚠️ SERVICE NOT CONFIGURED</p>
-                <p className="code-trial-result-card__msg">{executionResult.message || "Code execution service is not configured."}</p>
-              </div>
-            ) : ERROR_STATUSES.includes(executionResult.status) ? (
+            {ERROR_STATUSES.includes(executionResult.status) ? (
               <div className="code-trial-result-card code-trial-result-card--error">
                 <p className="code-trial-result-card__title">❌ {executionResult.errorTitle || executionResult.status}</p>
                 <pre className="code-trial-result-card__pre">{executionResult.errorMessage}</pre>

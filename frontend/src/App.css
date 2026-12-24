@@ -1892,11 +1892,6 @@ body,
   font-size: 0.6rem;
 }
 
-.code-trial-result-card--unconfigured {
-  background: rgba(255, 170, 0, 0.12);
-  border: 1px solid #ffaa00;
-  color: #ffcc66;
-}
 
 .code-trial-result-card--error {
   background: rgba(255, 64, 64, 0.12);

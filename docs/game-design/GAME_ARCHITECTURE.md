@@ -41,9 +41,10 @@ The two halves talk only through `gameEvents`:
 | `TempleOfEchoesScene` | Quests 7 to 11 |
 | `VerdantArborScene` | Quests 12 to 16 |
 | `PaperIslesScene` | Quests 17 to 21 |
-| `SaltRoadsScene` | Quests 22 to 24 |
+| `SaltRoadsScene` | Quests 22 to 25, and the end of the chapter after Quest 30 |
+| `LongWaterScene` | Quests 26 to 30 |
 
-The last four extend `RegionScene` (`regionScene.js`), which has the hero, the controls, the
+The last five extend `RegionScene` (`regionScene.js`), which has the hero, the controls, the
 dialogue box, the camera, saving and travelling. A new region needs a map, a list of quests and
 whatever is special about the place.
 
@@ -117,8 +118,31 @@ passed solutions and settings. A save that can't be read is ignored and never cr
 
 ## Hosting
 
-`npm run build` and then `npm start` serve the game and its API from one address. The settings are
-in `.env.example`:
+There are two ways.
+
+### Only the files: GitHub Pages
+
+Free, never asleep, and enough to play everything. Only JavaScript solutions can be run, in the
+player's browser and without the hidden tests. The editor says so and opens on JavaScript.
+
+1. Once: Settings > Pages > Source: "GitHub Actions".
+2. Actions > Publish > Run workflow. Do this again whenever a new version should go online.
+3. For a domain of your own: enter it under Settings > Pages, set the DNS records that GitHub
+   shows, tick "Enforce HTTPS", and run Publish again, because the address of the files changes.
+
+Saves belong to an address. Players who move from `github.io` to a new domain start again, so choose
+the domain before telling many people.
+
+Any other host for files works as well: `VITE_CODE_RUNNER=none npm run build`, then upload
+`frontend/dist`.
+
+### With a server: all four languages
+
+This needs two things: a host for Node, and a code runner. Don't run Judge0 on the same machine as
+anything you care about, since it runs strangers' code.
+
+`npm run build` and then `npm start` serve the game and its API from one address. The settings are in
+`.env.example`:
 
 | Setting | On a hosting service |
 |---|---|
@@ -127,8 +151,7 @@ in `.env.example`:
 | `TRUST_PROXY` | `1` if the service puts one proxy in front. Otherwise all players share one limit |
 | `CODE_EXECUTION_URL` | The code runner. It should accept requests only from this server |
 
-The files in `frontend/dist` also work on a host that only serves files. Then only JavaScript can
-be run.
+`GET /api/health` answers when the server is up.
 
 ## Checks
 

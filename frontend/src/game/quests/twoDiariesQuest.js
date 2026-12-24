@@ -63,7 +63,7 @@ export class TwoDiariesQuest extends WaterQuest {
   createOwn() {
     super.createOwn();
     DAYS.forEach((_, day) => ensureTexture(this.scene, textureOf(day), 32, 32, paintDay(day)));
-    this.camp = this.addFigure("camp", "two-books", 68, 34, paintBooks);
+    this.camp = this.addFigure("camp", "two-books", 68, 34, paintBooks, false);
     this.camp.image.setDepth(this.camp.y + 40); // they lie on the bench
   }
 

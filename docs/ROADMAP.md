@@ -30,12 +30,12 @@ the Soul-Bind Pillars (called `quest1` in the code and "Quest I" in the README).
 | 22 (built) | Quest 23: The Generous Road | Bellman-Ford |
 | 23 (built) | Quest 24: The Table of Towns | Floyd-Warshall |
 | 24 (built) | Quest 25: The Last Round | Every Road Once (Hierholzer) |
-| 25 | Quest 26: The Goose Stair | One table row (climbing at the lowest cost) |
-| 26 | Quest 27: The Exact Jar | Fewest coins |
-| 27 | Quest 28: The Rucksack | 0/1 knapsack |
-| 28 | Quest 29: The Two Diaries | Longest common subsequence |
-| 29 | Quest 30: One Word | Edit distance |
-| 30 (prepared) | Public release, once there are 30 quests | |
+| 25 (built) | The Long Water, and Quest 26: The Goose Stair | One table row (climbing at the lowest cost) |
+| 26 (built) | Quest 27: The Exact Jar | Fewest coins |
+| 27 (built) | Quest 28: The Rucksack | 0/1 knapsack |
+| 28 (built) | Quest 29: The Two Diaries | Longest common subsequence |
+| 29 (built) | Quest 30: One Word, and the end of the first chapter | Edit distance |
+| 30 (prepared) | Public release | |
 
 ## The rule every quest follows
 
@@ -746,7 +746,7 @@ In the code these are `quest16` to `quest24`.
 - **Fairness:** each puzzle's generator must throw away maps on which a shortcut happens to
   work, and a test must prove it.
 
-## Phases 25 to 29: The Long Water (dynamic programming)
+## Phases 25 to 29: The Long Water (dynamic programming) (built)
 
 "Soon" gets longer and longer. Two rows of footprints lead up the mountain behind the last door, and
 between them the marks of two buckets. The Hero leaves a note, "Gone to look for you. Back soon.",
@@ -807,6 +807,7 @@ Done:
 
 To do:
 
-- Choose where to host the game, and a code runner for C++, Java and Python. JavaScript
-  already works in the browser without one.
+- Choose a domain, then publish on GitHub Pages. The workflow is ready, and the steps are under
+  [Hosting](game-design/GAME_ARCHITECTURE.md#hosting). JavaScript trials work there.
+- Later, if players ask for it: a server and a code runner for C++, Java and Python.
 - Watch five people who don't know these algorithms play it, and fix where they stall.
