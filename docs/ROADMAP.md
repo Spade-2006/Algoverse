@@ -15,7 +15,7 @@ the Soul-Bind Pillars (called `quest1` in the code and "Quest I" in the README).
 | 7 (built) | Quest 8: The Circling Hall | Fast and Slow Pointers |
 | 8 (built) | Quest 9: The Hall of Last Words | Stack |
 | 9 (built) | Quest 10: The Waiting Hall | Queue |
-| 10 | Quest 11: The Well, and an ending for the Temple | Monotonic Stack |
+| 10 (built) | Quest 11: The Well, and an ending for the Temple | Monotonic Stack |
 | 11 | Public release | |
 
 ## The rule every quest follows
@@ -99,7 +99,7 @@ A region of its own, reached by the road north. Walking out of its south door le
 - **Story:** the echoes repeat old conversations. The last row speaks in the
   Grandmaster's voice, but young: "Tell them I only went for water."
 
-## Phases 7 to 10: the rest of the Temple (planned)
+## Phases 7 to 10: the rest of the Temple (built)
 
 Five quests in all. Four halls stand around the nave, and the fifth is underneath.
 
@@ -108,7 +108,7 @@ Five quests in all. Four halls stand around the nave, and the fifth is underneat
                     │  altar  │ ─ ─ stairs down ─ ─ ┐
  ┌──────────────┐   │ 4 cups  │   ┌──────────────┐  │  ┌─────────────────┐
  │ Last Words ✓ │   │         │   │Waiting Hall ✓│  └─▶│                 │
- │  Q9  Stack   ├───┤  nave   ├───┤  Q10  Queue  │     │    The Well     │
+ │  Q9  Stack   ├───┤  nave   ├───┤  Q10  Queue  │     │   The Well ✓    │
  └──────────────┘   │         │   └──────────────┘     │  Q11 Monotonic  │
  ┌──────────────┐   │         │   ┌──────────────┐     │      Stack      │
  │   Whispers   │   │         │   │Circling Hall✓│     │                 │
@@ -122,9 +122,9 @@ Five quests in all. Four halls stand around the nave, and the fifth is underneat
   when the quest before it is solved.
 - **Cups:** four empty cups stand on the altar. Each solved hall fills one with water.
   When all four are full, the altar moves aside and shows a stair.
-- **The Well:** a new room of 26 × 20 tiles, added east of the halls (columns 74–99,
+- **The Well:** a new room of 26 × 20 tiles, added east of the halls (columns 84–109,
   rows 10–29), so nothing already on the map moves and old saves stay valid. The map
-  grows from 68 to 104 columns. The stair fades to it, and the camera is kept inside
+  grew from 68 to 114 columns, far enough apart that a wide screen never shows both. The stair fades to it, and the camera is kept inside
   whichever area the hero is in.
 
 ### Quest 8: The Circling Hall (Fast and Slow Pointers, built)
@@ -180,17 +180,21 @@ Five quests in all. Four halls stand around the nave, and the fifth is underneat
   One test has a line of 400,000. Any fast queue passes.
 - **Joke:** the Hero is given number 4,000,001. "Now serving: four."
 
-### Quest 11: The Well (Monotonic Stack, and the end of the Temple)
+### Quest 11: The Well (Monotonic Stack, and the end of the Temple, built)
+
+- **Code:** `theWell.js` in `puzzles/`, `wellQuest.js` and `wellDialogue.js` in
+  `quests/`, and the "Well" object layer. The altar and the stairs are in
+  `TempleOfEchoesScene.js`.
 
 - **Scene:** statues of different heights line the shaft. Each voice rises until a
   taller statue stops it. For each one: who stops it?
-- **Row 1:** heights are visible. Walk down the row once, keeping a pile of voices that
+- **Rows 1 and 2:** heights are visible. Walk down the row once, keeping a pile of voices that
   have not been stopped. A taller statue answers every shorter one on top of the pile.
-- **Row 2:** in the dark. Only the statue in front and the top of the pile can be seen.
+- **Rows 3 and 4:** in the dark. Only the statue in front and the top of the pile can be seen.
 - **Why luck fails:** the row is walked once, and each voice can be added once and
   removed once. Looking back is not possible.
 - **Trial:** `whoAnswers(heights)`: the next taller height for each one, or -1. One
-  test is 300,000 heights, mostly falling, where checking pairs is too slow.
+  test is 600,000 heights, mostly falling, where checking pairs is too slow.
 - **Why it is last:** it needs the pile from Quest 9 and the patience from Quest 10.
 
 ### The story across the five
@@ -209,7 +213,7 @@ The name stays unknown. A door on the far side of the Well leads to the next reg
 
 ### Order of work
 
-One quest at a time, each played through before the next. The cups come with Quest 8,
+One quest at a time, each played through before the next. The cups came with Quest 8,
 and the Well's room and stair with Quest 11.
 
 ## How the two of them talk

@@ -113,12 +113,18 @@ export const CUPS = [
   [hero("One of the cups is full. Where did the water come from?"), gm("You remembered something.")],
   [hero("Two full cups. If I drink one, do I forget it?"), gm("Nobody has been thirsty enough to find out.")],
   [hero("Three. One to go."), gm("Do not tip the altar. It is thinking.")],
-  [
-    hero("All four are full. Is something supposed to happen?"),
-    gm("It is a very old altar. Give it a moment."),
-    hero("How long is a moment?"),
-    gm("I walked here before the first cup was filled."),
-  ],
+];
+
+/** At the altar once it has moved aside, before and after the Well is answered. */
+export const CUPS_MOVED = [
+  hero("Four full cups, and a hole in the floor. Is it safe to go down?"),
+  gm("It has been there for four hundred years."),
+  hero("That's not what I asked."),
+];
+export const CUPS_DRUNK = [
+  hero("Three full, one empty."),
+  gm("I meant to wash it."),
+  hero("Leave it. It looks better like that."),
 ];
 
 /** What each sealed hall says to anyone who listens at the door. */

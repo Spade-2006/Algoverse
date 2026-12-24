@@ -1,5 +1,5 @@
 import { LIST_NODE_JS } from "../challenges/linked-list/listNode";
-import { generateCalls, generateStrikes, generateValues, isCorrectAnswer, nestWords } from "../challenges/verify";
+import { generateCalls, generateHeights, generateStrikes, generateValues, isCorrectAnswer, nestWords } from "../challenges/verify";
 
 /**
  * Runs JavaScript submissions in the browser when the execution service is
@@ -78,6 +78,11 @@ const INPUT_GENERATORS = {
     // One long line that moving everyone up a place can't finish in time
     if (i === 0) return { calls: generateCalls(600_000) };
     return { calls: Array.from({ length: randomInt(1, 20) }, () => (Math.random() < 0.45 ? 0 : randomInt(1, 50))) };
+  },
+  "monotonic-stack": (i) => {
+    // One long row that looking along it for each statue can't finish in time
+    if (i === 0) return { heights: generateHeights(600_000) };
+    return { heights: Array.from({ length: randomInt(1, 20) }, () => randomInt(0, 12)) };
   },
   "kadane": (i) => {
     // One long rank that trying every line can't finish in time

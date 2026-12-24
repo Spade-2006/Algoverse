@@ -20,6 +20,7 @@ import {
   STAGE_COUNT as ARGUMENT_COUNT, createArgument, currentWord, put, take, stop, agree, explainMistake as explainArgument,
 } from "../src/game/puzzles/lastWords.js";
 import { STAGE_COUNT as LINE_COUNT, createLine, isArrival, place, serve, pour } from "../src/game/puzzles/waitingHall.js";
+import { STAGE_COUNT as WELL_COUNT, createRow, stopVoice, addVoice } from "../src/game/puzzles/theWell.js";
 import { RANK_COUNT, createRank, strongestLines, chooseLine, marchOn, explainMistake } from "../src/game/puzzles/fallenArmy.js";
 
 const isSorted = (marks) => {
@@ -562,4 +563,39 @@ test("waiting hall: luck does not serve the last line", () => {
     if (line.phase === "served") wins++;
   }
   assert.ok(wins < 100, `${wins} of 10000`);
+});
+
+const walkWell = (row, shouldStop) => {
+  while (row.phase === "walking") row = row.pile.length > 0 && shouldStop(row) ? stopVoice(row) : addVoice(row);
+  return row;
+};
+const inFront = ({ heights, index }) => heights[index];
+const onTop = ({ heights, pile }) => heights[pile.at(-1)];
+
+test("the well: stopping every shorter voice before walking on finds every answer", () => {
+  for (let run = 0; run < 4000; run++) {
+    const row = walkWell(createRow(run % WELL_COUNT), (state) => inFront(state) > onTop(state));
+    assert.equal(row.phase, "done");
+    row.stoppedBy.forEach((by, i) => {
+      const expected = row.heights.findIndex((height, j) => j > i && height > row.heights[i]);
+      assert.equal(by ?? -1, expected);
+    });
+  }
+});
+
+test("the well: stopping equals, or only one voice for each statue, loses in the dark", () => {
+  for (let run = 0; run < 1000; run++) {
+    const stage = 2 + (run % 2);
+    assert.equal(walkWell(createRow(stage), (state) => inFront(state) >= onTop(state)).slip.kind, "same");
+    const once = walkWell(createRow(stage), (state) => inFront(state) > onTop(state) && !state.stoppedBy.includes(state.index));
+    assert.equal(once.slip.kind, "passed");
+  }
+});
+
+test("the well: luck does not walk the last row", () => {
+  let wins = 0;
+  for (let run = 0; run < 20000; run++) {
+    if (walkWell(createRow(WELL_COUNT - 1), () => Math.random() < 0.5).phase === "done") wins++;
+  }
+  assert.ok(wins < 100, `${wins} of 20000`);
 });

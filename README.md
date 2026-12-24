@@ -212,6 +212,19 @@ The Code Trial asks for `serveInOrder(calls)`. One of its tests is a line of 400
 
 ---
 
+## 🕳️ Quest X — The Well
+
+When the fourth cup is full, the altar moves aside. Under it, a stair goes down to a well that was always dry.
+
+A voice rises from each statue in a row and travels until a taller statue stops it. The Hero walks the row once, and must find who stops each voice.
+
+- A tall statue may stop many voices at once. One of the same height stops none.
+- In the dark, only the statue in front and the voice on top of the pile can be seen.
+
+The Code Trial asks for `whoAnswers(heights)`. One of its tests is a row of 600,000 statues. After it comes the end of the Temple.
+
+---
+
 ## 📜 Ancient Codex
 
 Algorithms discovered during the journey are permanently recorded inside the **Ancient Codex**.
@@ -326,8 +339,11 @@ Progression can include:
        ├── 🎭 Hall of Last Words
        │       └── Stack
        │
-       └── 🎟️ Waiting Hall
-               └── Queue
+       ├── 🎟️ Waiting Hall
+       │       └── Queue
+       │
+       └── 🕳️ The Well
+               └── Monotonic Stack
 ```
 
 ---
@@ -345,7 +361,7 @@ Progression can include:
 | 🌀 Circling Hall | Fast & Slow Pointers |
 | 🎭 Hall of Last Words | Stack |
 | 🎟️ Waiting Hall | Queue |
-| Temple of Echoes, next | Monotonic Stack |
+| 🕳️ The Well | Monotonic Stack |
 
 Each concept is designed to be introduced through **gameplay first**, followed by its coding challenge.
 
@@ -487,7 +503,7 @@ The detailed plan, including the design of the next quest, is in [docs/ROADMAP.m
 - [x] Fast & Slow Pointers quest
 - [x] Stack quest
 - [x] Queue quest
-- [ ] Monotonic Stack quest
+- [x] Monotonic Stack quest, and the end of the Temple
 - [ ] More regions
 - [ ] More enemies and puzzles
 - [ ] Expanded progression system

@@ -10,6 +10,8 @@ import answerSearchMeta from "./answer-search/challenge.json";
 import answerSearchTests from "./answer-search/tests/tests.json";
 import kadaneMeta from "./kadane/challenge.json";
 import kadaneTests from "./kadane/tests/tests.json";
+import monotonicStackMeta from "./monotonic-stack/challenge.json";
+import monotonicStackTests from "./monotonic-stack/tests/tests.json";
 import queueMeta from "./queue/challenge.json";
 import queueTests from "./queue/tests/tests.json";
 import stackMeta from "./stack/challenge.json";
@@ -68,6 +70,16 @@ const CHALLENGE_REGISTRY = {
       java: `static int weakestStrength(int[] stones, int shots) {\n    // Write your Binary Search on Answer solution here\n    \n}`,
       python: `def weakestStrength(stones, shots):\n    # Write your Binary Search on Answer solution here\n    pass`,
       javascript: `function weakestStrength(stones, shots) {\n    // Write your Binary Search on Answer solution here\n    \n}`,
+    },
+  },
+  "monotonic-stack": {
+    meta: monotonicStackMeta,
+    tests: monotonicStackTests,
+    starters: {
+      cpp: `vector<int> whoAnswers(const vector<int>& heights) {\n    // Write your Monotonic Stack solution here\n    \n}`,
+      java: `static int[] whoAnswers(int[] heights) {\n    // Write your Monotonic Stack solution here\n    \n}`,
+      python: `def whoAnswers(heights):\n    # Write your Monotonic Stack solution here\n    pass`,
+      javascript: `function whoAnswers(heights) {\n    // Write your Monotonic Stack solution here\n    \n}`,
     },
   },
   "queue": {

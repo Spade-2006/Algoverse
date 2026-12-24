@@ -1,0 +1,19 @@
+{
+  "id": "monotonic-stack",
+  "title": "Monotonic Stack — The Well",
+  "domain": "TEMPLE OF ECHOES",
+  "functionName": "whoAnswers",
+  "timeComplexity": "O(n)",
+  "spaceComplexity": "O(n)",
+  "description": "You are given the heights of a row of statues. A voice rises from each one and travels to the right until a taller statue stops it. For every statue, return the height of the first taller statue to its right, or -1 if there is none. A statue of the same height does not stop a voice. Some rows have hundreds of thousands of statues: looking along the row again for each one may run out of time.",
+  "inputSignature": [
+    {
+      "name": "heights",
+      "type": "int[]"
+    }
+  ],
+  "outputSignature": {
+    "type": "int[]"
+  },
+  "notes": "One answer for each statue, in order."
+}

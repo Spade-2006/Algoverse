@@ -35,6 +35,11 @@ export function generateCalls(length) {
   return Array.from({ length }, (_, i) => (i < length - Math.floor(length / 3) ? (i % 9973) + 1 : 0));
 }
 
+/** A row that mostly falls, so that many statues have nobody taller after them. */
+export function generateHeights(length) {
+  return Array.from({ length }, (_, i) => length - i + ((i * 5) % 13));
+}
+
 const sameList = (received, expected) =>
   Array.isArray(received) && received.length === expected.length && received.every((value, i) => value === expected[i]);
 
@@ -128,6 +133,17 @@ const VERIFIERS = {
       else served.push(front < line.length ? line[front++] : -1);
     });
     return sameList(received, calls ? served : summarise(served));
+  },
+
+  "monotonic-stack": ({ heights, length }, received) => {
+    const row = heights ?? generateHeights(length);
+    const answers = row.map(() => -1);
+    const waiting = [];
+    row.forEach((height, i) => {
+      while (waiting.length > 0 && row[waiting.at(-1)] < height) answers[waiting.pop()] = height;
+      waiting.push(i);
+    });
+    return sameList(received, heights ? answers : summarise(answers));
   },
 
   "kadane": ({ strengths, length, shift }, received) => {

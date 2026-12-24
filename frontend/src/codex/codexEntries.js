@@ -10,6 +10,7 @@ import { LINKED_LIST_SOLUTIONS } from "../challenges/linked-list/solutions";
 import { FAST_SLOW_SOLUTIONS } from "../challenges/fast-slow/solutions";
 import { STACK_SOLUTIONS } from "../challenges/stack/solutions";
 import { QUEUE_SOLUTIONS } from "../challenges/queue/solutions";
+import { MONOTONIC_STACK_SOLUTIONS } from "../challenges/monotonic-stack/solutions";
 import { KADANE_SOLUTIONS } from "../challenges/kadane/solutions";
 
 /**
@@ -431,7 +432,45 @@ export const CODEX_REGIONS = [
         },
         code: QUEUE_SOLUTIONS,
       },
-      { id: "monotonic-stack", quest: "The Well", isUnlocked: () => false },
+      {
+        id: "monotonic-stack",
+        title: "Monotonic Stack",
+        quest: "The Well",
+        isUnlocked: (p) => !!(p.monotonicStackUnlocked || p.quest10Solved),
+        memory: "A row of statues at the bottom of a dry well, and a voice from each. I walked past them once. Every taller statue answered the shorter voices on top of my pile. Some voices went up and out, and nobody stopped them.",
+        idea: "Keep a stack of everything still waiting for an answer. A new value answers every smaller one on top, and then joins the stack. So the stack always gets smaller towards the top, and if the top can't be answered, nothing below it can.",
+        useWhen: [
+          "For each item, you need the next or previous one that is larger or smaller.",
+          "The question sounds like: how many days until it is warmer?",
+          "Bars, buildings or prices block one another, as in the largest rectangle in a histogram.",
+        ],
+        steps: [
+          "Start with an empty stack, and -1 as every answer.",
+          "Go through the values once, from left to right.",
+          "While the value on top of the stack is smaller than this one, take it off. This one is its answer.",
+          "Put this one on the stack, by its position.",
+          "Whatever is left at the end keeps -1.",
+        ],
+        pitfalls: [
+          "Taking off only one. A tall value may answer many.",
+          "Comparing with <= when an equal value should not count.",
+          "Storing only the values. You need positions to know where each answer goes.",
+          "The loop inside the loop is not O(n²): each item goes on once and comes off once.",
+        ],
+        time: "O(n)",
+        space: "O(n)",
+        trace: {
+          caption: "4, 2, 3, 1, 5 — the crossed-out have their answer",
+          values: [4, 2, 3, 1, 5],
+          rows: [
+            { marks: { 0: "wait", 1: "now" }, out: [], note: "2 is not taller than 4. Both wait." },
+            { marks: { 0: "wait", 2: "now" }, out: [1], note: "3 answers 2, but not 4." },
+            { marks: { 0: "wait", 2: "wait", 3: "now" }, out: [1], note: "1 answers nobody. The stack is 4, 3, 1." },
+            { marks: { 4: "now" }, out: [0, 1, 2, 3], note: "5 answers 1, 3 and 4. Nobody answers 5, so it gets -1." },
+          ],
+        },
+        code: MONOTONIC_STACK_SOLUTIONS,
+      },
     ],
   },
   { id: "arbor", name: "Verdant Arbor", isKnown: () => false, entries: [] },

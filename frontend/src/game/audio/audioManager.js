@@ -69,6 +69,11 @@ const TRACKS = {
     chords: [[41, 53, 57, 64], [43, 55, 59, 62], [40, 52, 59, 62], [45, 57, 60, 64]],
     melody: [60, 64, 65, 67, 72],
   },
+  well: {
+    chordSeconds: 11, wave: "sine", pluckChance: 0.2,
+    chords: [[36, 48, 55, 62], [33, 45, 52, 60], [41, 48, 57, 64], [31, 43, 55, 62]],
+    melody: [67, 71, 72, 74, 76],
+  },
 };
 
 // [midi note, start seconds, length seconds, wave]

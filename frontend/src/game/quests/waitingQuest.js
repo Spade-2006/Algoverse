@@ -272,7 +272,7 @@ export class WaitingQuest extends RegionQuest {
   }
 
   isInside(feetX, feetY) {
-    return feetX > REGION.left && feetY > REGION.top && feetY < REGION.bottom + 20;
+    return feetX > REGION.left && feetX < REGION.right && feetY > REGION.top && feetY < REGION.bottom + 20;
   }
 
   musicAt(feetX, feetY) {

@@ -53,7 +53,14 @@ export function buildHarness(language, playerCode, allTests, challengeId, tag) {
   if (challengeId === "linked-list" || challengeId === "fast-slow") {
     return LINKED_LIST_HARNESSES[language](playerCode, inputs, tag, challengeId === "fast-slow");
   }
-  if (challengeId === "queue") return CALLS_HARNESSES[language](playerCode, inputs, tag);
+  if (challengeId === "queue") {
+    const renamed = inputs.map(({ calls, length }) => ({ values: calls, length }));
+    return LIST_HARNESSES[language](playerCode, renamed, tag, SERVE_IN_ORDER);
+  }
+  if (challengeId === "monotonic-stack") {
+    const renamed = inputs.map(({ heights, length }) => ({ values: heights, length }));
+    return LIST_HARNESSES[language](playerCode, renamed, tag, WHO_ANSWERS);
+  }
   if (challengeId === "stack") return WORDS_HARNESSES[language](playerCode, inputs, tag);
   if (challengeId === "prefix-sum") return PREFIX_SUM_HARNESSES[language](playerCode, inputs, tag);
   switch (language) {
@@ -982,24 +989,36 @@ _runHarness();
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// (int[] calls) -> int[] HARNESSES (serveInOrder)
-// A test with `length` builds its calls like generateCalls in
-// frontend/src/challenges/verify.js, and prints [count, checksum].
+// (int[] values) -> int[] HARNESSES
+// Used by Queue (serveInOrder) and Monotonic Stack (whoAnswers).
+// A test with `length` builds its values like generateCalls and generateHeights
+// in frontend/src/challenges/verify.js, and prints [count, checksum].
 // ─────────────────────────────────────────────────────────────────────────────
 
-const CALLS_HARNESSES = {
-  cpp: buildCppCallsHarness,
-  java: buildJavaCallsHarness,
-  python: buildPythonCallsHarness,
-  javascript: buildJsCallsHarness,
+const SERVE_IN_ORDER = {
+  name: "serveInOrder",
+  value: "i < n - n / 3 ? i % 9973 + 1 : 0",
+  pythonValue: "i % 9973 + 1 if i < n - n // 3 else 0",
+};
+const WHO_ANSWERS = {
+  name: "whoAnswers",
+  value: "n - i + i * 5 % 13",
+  pythonValue: "n - i + i * 5 % 13",
 };
 
-function buildCppCallsHarness(playerCode, tests, tag) {
-  const callee = hasSolutionClass(playerCode) ? "Solution().serveInOrder" : "serveInOrder";
+const LIST_HARNESSES = {
+  cpp: buildCppListHarness,
+  java: buildJavaListHarness,
+  python: buildPythonListHarness,
+  javascript: buildJsListHarness,
+};
+
+function buildCppListHarness(playerCode, tests, tag, { name, value }) {
+  const callee = hasSolutionClass(playerCode) ? `Solution().${name}` : name;
   const testCode = tests.map((t, i) => `    try {
-        std::vector<int> calls = ${t.calls ? `{ ${t.calls.join(", ")} }` : `_makeCalls(${t.length})`};
-        std::vector<int> res = ${callee}(calls);
-        std::cout << "[ALGOVERSE_TEST_RESULT:${tag}:${i}] " << ${t.calls ? "_toJson" : "_summarise"}(res) << "\\n";
+        std::vector<int> values = ${t.values ? `{ ${t.values.join(", ")} }` : `_makeValues(${t.length})`};
+        std::vector<int> res = ${callee}(values);
+        std::cout << "[ALGOVERSE_TEST_RESULT:${tag}:${i}] " << ${t.values ? "_toJson" : "_summarise"}(res) << "\\n";
     } catch (...) {
         std::cout << "[ALGOVERSE_TEST_RESULT:${tag}:${i}] EXCEPTION\\n";
     }`).join("\n");
@@ -1019,10 +1038,10 @@ using namespace std;
 ${playerCode}
 // --- PLAYER CODE END ---
 
-std::vector<int> _makeCalls(int n) {
-    std::vector<int> calls(n);
-    for (int i = 0; i < n - n / 3; ++i) calls[i] = i % 9973 + 1;
-    return calls;
+std::vector<int> _makeValues(int n) {
+    std::vector<int> values(n);
+    for (int i = 0; i < n; ++i) values[i] = ${value};
+    return values;
 }
 
 std::string _toJson(const std::vector<int>& v) {
@@ -1044,12 +1063,12 @@ ${testCode}
 `;
 }
 
-function buildJavaCallsHarness(playerCode, tests, tag) {
+function buildJavaListHarness(playerCode, tests, tag, { name, value }) {
   const { imports, topLevel, member, receiver } = splitJavaCode(playerCode);
   const testCode = tests.map((t, i) => `        try {
-            int[] calls = ${t.calls ? `new int[]{ ${t.calls.join(", ")} }` : `_makeCalls(${t.length})`};
-            int[] res = ${receiver}.serveInOrder(calls);
-            System.out.println("[ALGOVERSE_TEST_RESULT:${tag}:${i}] " + ${t.calls ? "Arrays.toString" : "_summarise"}(res));
+            int[] values = ${t.values ? `new int[]{ ${t.values.join(", ")} }` : `_makeValues(${t.length})`};
+            int[] res = ${receiver}.${name}(values);
+            System.out.println("[ALGOVERSE_TEST_RESULT:${tag}:${i}] " + ${t.values ? "Arrays.toString" : "_summarise"}(res));
         } catch (Throwable e) {
             System.out.println("[ALGOVERSE_TEST_RESULT:${tag}:${i}] EXCEPTION");
         }`).join("\n");
@@ -1064,10 +1083,10 @@ public class Main {
     ${member}
     // --- PLAYER CODE END ---
 
-    static int[] _makeCalls(int n) {
-        int[] calls = new int[n];
-        for (int i = 0; i < n - n / 3; i++) calls[i] = i % 9973 + 1;
-        return calls;
+    static int[] _makeValues(int n) {
+        int[] values = new int[n];
+        for (int i = 0; i < n; i++) values[i] = ${value};
+        return values;
     }
 
     static String _summarise(int[] v) {
@@ -1083,16 +1102,15 @@ ${testCode}
 `;
 }
 
-function buildPythonCallsHarness(playerCode, tests, tag) {
+function buildPythonListHarness(playerCode, tests, tag, { name, pythonValue }) {
   return `# --- PLAYER CODE START ---
 ${playerCode}
 # --- PLAYER CODE END ---
 
 import json
 
-def _make_calls(n):
-    arrivals = n - n // 3
-    return [i % 9973 + 1 if i < arrivals else 0 for i in range(n)]
+def _make_values(n):
+    return [${pythonValue} for i in range(n)]
 
 def _summarise(values):
     total = 0
@@ -1105,9 +1123,9 @@ def _run_harness():
     for i, test in enumerate(tests):
         try:
             is_speed_test = "length" in test
-            calls = _make_calls(test["length"]) if is_speed_test else test["calls"]
-            call = serveInOrder if "serveInOrder" in globals() else Solution().serveInOrder
-            res = call(calls)
+            values = _make_values(test["length"]) if is_speed_test else test["values"]
+            call = ${name} if "${name}" in globals() else Solution().${name}
+            res = call(values)
             print(f"[ALGOVERSE_TEST_RESULT:${tag}:{i}] {json.dumps(_summarise(res) if is_speed_test else res)}")
         except Exception as e:
             print(f"[ALGOVERSE_TEST_RESULT:${tag}:{i}] EXCEPTION: {e}")
@@ -1117,22 +1135,22 @@ if __name__ == "__main__":
 `;
 }
 
-function buildJsCallsHarness(playerCode, tests, tag) {
+function buildJsListHarness(playerCode, tests, tag, { name, value }) {
   return `// --- PLAYER CODE START ---
 ${playerCode}
 // --- PLAYER CODE END ---
 
-function _makeCalls(n) {
-  return Array.from({ length: n }, (_, i) => (i < n - Math.floor(n / 3) ? (i % 9973) + 1 : 0));
+function _makeValues(n) {
+  return Array.from({ length: n }, (_, i) => (${value}));
 }
 
 function _runHarness() {
   const tests = ${JSON.stringify(tests)};
   tests.forEach((test, i) => {
     try {
-      const call = typeof serveInOrder === "function" ? serveInOrder : (calls) => new Solution().serveInOrder(calls);
-      let res = call(test.calls || _makeCalls(test.length));
-      if (!test.calls) res = [res.length, res.reduce((sum, value) => (sum * 31 + value) % 1000003, 0)];
+      const call = typeof ${name} === "function" ? ${name} : (values) => new Solution().${name}(values);
+      let res = call(test.values || _makeValues(test.length));
+      if (!test.values) res = [res.length, res.reduce((sum, value) => (sum * 31 + value) % 1000003, 0)];
       console.log(\`[ALGOVERSE_TEST_RESULT:${tag}:\${i}] \${JSON.stringify(res)}\`);
     } catch (err) {
       console.log(\`[ALGOVERSE_TEST_RESULT:${tag}:\${i}] EXCEPTION: \${err.message}\`);

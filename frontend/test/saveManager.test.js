@@ -115,3 +115,12 @@ test("waiting hall progress survives a save from an earlier region", () => {
   assert.deepEqual(progression.quest9Data, { stage: 2 });
   SaveManager.deleteSave();
 });
+
+test("the Well's progress and ending survive a save from an earlier region", () => {
+  SaveManager.saveGame({ quest10Solved: true, quest10Data: { stage: 3, hasSeenEnding: true } });
+  SaveManager.saveGame({ gateUnlocked: true });
+  const { progression } = SaveManager.loadGame();
+  assert.equal(progression.quest10Solved, true);
+  assert.deepEqual(progression.quest10Data, { stage: 3, hasSeenEnding: true });
+  SaveManager.deleteSave();
+});
