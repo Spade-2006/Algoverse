@@ -1,4 +1,5 @@
 import { LIST_NODE_JS } from "../challenges/linked-list/listNode";
+import { TREE_NODE_JS } from "../challenges/depth-first/treeNode";
 import { generateCalls, generateHeights, generateStrikes, generateValues, isCorrectAnswer, nestWords } from "../challenges/verify";
 
 /**
@@ -84,6 +85,15 @@ const INPUT_GENERATORS = {
     if (i === 0) return { heights: generateHeights(600_000) };
     return { heights: Array.from({ length: randomInt(1, 20) }, () => randomInt(0, 12)) };
   },
+  "depth-first": () => {
+    // Row by row: a gap has nothing below it, so only real knots add two more places
+    const tree = [randomInt(-50, 50)];
+    for (let i = 0; i < tree.length && tree.length < 24; i++) {
+      if (tree[i] === null) continue;
+      for (let side = 0; side < 2; side++) tree.push(Math.random() < 0.35 ? null : randomInt(-50, 50));
+    }
+    return { tree };
+  },
   "kadane": (i) => {
     // One long rank that trying every line can't finish in time
     if (i === 0) return { strengths: generateValues(300_000, 48) };
@@ -100,6 +110,7 @@ const ADAPTERS = {
     call: "_toValues(call(_toChain(input.values)), input.values.length)",
   },
   "fast-slow": { prelude: LIST_NODE_JS, call: "_findCircle(call, input.values, input.loopAt)" },
+  "depth-first": { prelude: TREE_NODE_JS, call: "call(_toTree(input.tree))" },
 };
 const PLAIN = { prelude: "", call: "call(...Object.values(input))" };
 

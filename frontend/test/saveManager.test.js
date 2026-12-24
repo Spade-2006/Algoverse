@@ -124,3 +124,13 @@ test("the Well's progress and ending survive a save from an earlier region", () 
   assert.deepEqual(progression.quest10Data, { stage: 3, hasSeenEnding: true });
   SaveManager.deleteSave();
 });
+
+test("Verdant Arbor progress survives a save from an earlier region", () => {
+  SaveManager.saveGame({ arborDiscovered: true, quest11PhysicalSolved: true, quest11Data: { stage: 3 } });
+  SaveManager.saveGame({ gateUnlocked: true });
+  const { progression } = SaveManager.loadGame();
+  assert.equal(progression.arborDiscovered, true);
+  assert.equal(progression.quest11PhysicalSolved, true);
+  assert.deepEqual(progression.quest11Data, { stage: 3 });
+  SaveManager.deleteSave();
+});

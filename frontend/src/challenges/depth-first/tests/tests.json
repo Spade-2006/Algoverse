@@ -1,0 +1,8 @@
+{
+  "_note": "Visible examples only. Hidden tests live in backend/challenges and must never be imported by the frontend.",
+  "visible": [
+    {"id":"visible-1","name":"A fork with two sides","input":{"tree":[2,1,3]},"expected":[1,2,3]},
+    {"id":"visible-2","name":"The first maze","input":{"tree":[4,2,5,1,3]},"expected":[1,2,3,4,5]},
+    {"id":"visible-3","name":"A side is missing","input":{"tree":[6,null,9,7]},"expected":[6,7,9]}
+  ]
+}

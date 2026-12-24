@@ -16,7 +16,12 @@ the Soul-Bind Pillars (called `quest1` in the code and "Quest I" in the README).
 | 8 (built) | Quest 9: The Hall of Last Words | Stack |
 | 9 (built) | Quest 10: The Waiting Hall | Queue |
 | 10 (built) | Quest 11: The Well, and an ending for the Temple | Monotonic Stack |
-| 11 | Public release | |
+| 11 (built) | Verdant Arbor, and Quest 12: The Root Maze | Tree Traversal (Depth First) |
+| 12 | Quest 13: The Lantern Tree | Level Order (Breadth First) |
+| 13 | Quest 14: The Nesting Tree | Binary Search Tree |
+| 14 | Quest 15: The Two Paths | Lowest Common Ancestor |
+| 15 | Quest 16: The Last Letters, and an ending for the Arbor | Heap |
+| 16 | Public release. It needs nothing from phases 11 to 15, so it can come first | |
 
 ## The rule every quest follows
 
@@ -216,6 +221,154 @@ The name stays unknown. A door on the far side of the Well leads to the next reg
 One quest at a time, each played through before the next. The cups came with Quest 8,
 and the Well's room and stair with Quest 11.
 
+## Phases 11 to 15: Verdant Arbor (Quest 12 is built)
+
+A forest, reached through the door at the bottom of the Well. Everything here is about
+trees. Five quests again, each using something from the Temple.
+
+```text
+                 ┌───────────────────────────┐
+                 │  The Two Paths            │
+                 │  Q15  Common Ancestor     │
+                 └─────────────┬─────────────┘
+ ┌──────────────────┐   ┌──────┴──────┐   ┌──────────────────┐
+ │ The Nesting Tree │   │             │   │ The Last Letters │
+ │ Q14 Search Tree  ├───┤  The Great  ├───┤ Q16  Heap        │
+ └──────────────────┘   │    Tree     │   └──────────────────┘
+ ┌──────────────────┐   │             │   ┌──────────────────┐
+ │ The Root Maze    │   │             │   │ The Lantern Tree │
+ │ Q12 Depth First  ├───┤             ├───┤ Q13 Level Order  │
+ └──────────────────┘   └──────┬──────┘   └──────────────────┘
+                               │
+                      roots up from the Well
+```
+
+- **Map:** a new scene, `VerdantArborScene`, 90 × 64 tiles. The Great Tree stands in
+  the middle, with a path around it and five clearings of about 26 × 16.
+- **Art:** the Plains sheets already have green, autumn and dead trees, pines, ferns,
+  mushrooms, logs and stumps. Roots, branches, lanterns and nests are drawn in code.
+- **What opens the way:** thick brambles close each clearing, and pull back when the
+  quest before it is solved.
+- **What fills up:** the Great Tree is bare on arrival. Each solved quest brings one of
+  its five branches into leaf.
+- **A new voice:** the Leaves. The Echo repeated things exactly. The Leaves gossip: they
+  pass everything on, and each one gets it slightly wrong. The Grandmaster did say there
+  would be a warning about them.
+
+### Quest 12: The Root Maze (Tree Traversal, Depth First, built)
+
+- **Code:** `rootMaze.js` in `puzzles/`, `rootMazeQuest.js` and `arborDialogue.js` in
+  `quests/`, and the "Root Maze" object layer. `TreeNode` is in
+  `challenges/depth-first/treeNode.js`, and the harness for trees takes any function
+  from a tree to a list.
+- **Scene:** the roots of the Great Tree fork downwards and never join again. A light must
+  be left at every knot, from left to right.
+- **Mazes 1 and 2:** the roots can be seen. Finish the left side, light the knot, finish
+  the right side, go back up.
+- **Mazes 3 and 4:** in the dark. Only the knot the Hero stands at can be seen, and which
+  side they came back from.
+- **Why luck fails:** each root can be entered once, so a side left unfinished stays
+  unfinished, and lighting a knot too early ends the attempt.
+- **Trial:** `rootsInOrder(root)`: every value, left side first, then the fork, then the
+  right side. Several tests are lopsided.
+- **Joke:** "Which way is out?" "Up." "Which way is up?" "Out."
+
+### Quest 13: The Lantern Tree (Level Order, Breadth First)
+
+- **Scene:** a tree of lanterns that must be lit row by row from the top. A lantern lit
+  before the row above it is finished goes out, and takes offence.
+- **Rows 1 and 2:** keep a line of lanterns to light. Light the first in line, then send
+  the two below it to the back.
+- **Rows 3 and 4:** in the dark. Only the lantern at the front of the line can be seen,
+  and some have one lantern below them, or none.
+- **Why luck fails:** one lantern sent to the wrong place in the line puts the rows out of
+  order, and that shows only when its turn comes.
+- **Trial:** `brightestOfEachRow(root)`: the largest value in each row. One test is a tree
+  that is one long line, where starting again from the top for every row is too slow.
+- **Joke:** the lanterns remember the Waiting Hall. "Please take a number."
+
+### Quest 14: The Nesting Tree (Binary Search Tree)
+
+- **Scene:** birds nest by number: smaller to the left, larger to the right. Something in
+  the tree is not a bird.
+- **Rows 1 and 2:** lead a lost bird to its nest, with one look for each row of the tree.
+- **Rows 3 and 4:** find the intruder. Every nest agrees with the one right above it, and
+  one of them is still wrong, because of a nest much higher up. Carry down the smallest
+  and largest number that may still come.
+- **Why luck fails:** one accusation for each tree, and the obvious check, a nest against
+  its parent, always comes out clean.
+- **Trial:** `isInOrder(root)`: true or false. It has enough tests that guessing fails, and
+  most of the false ones pass the parent check.
+- **Joke:** the intruder is the four-ton stone duck lost in Quest 7. Nobody asks how it got
+  up there. "Quickly."
+
+### Quest 15: The Two Paths (Lowest Common Ancestor)
+
+- **Scene:** two old trails of footprints come down from different ends of the forest.
+  Somewhere they join.
+- **Rows 1 and 2:** each fork asks its two sides what they found, and says one thing to the
+  fork above: nothing, the first traveller, the second, or both.
+- **Rows 3 and 4:** in the dark. Only one fork and its two answers can be seen. In one
+  row, a traveller is standing on the other one's path.
+- **Why luck fails:** every fork must be answered, with four choices each, and a wrong
+  answer travels all the way up.
+- **Trial:** `whereTheyMeet(root, a, b)`: the value of the lowest fork above both. In some
+  tests one of the two is that fork.
+- **Joke:** the Leaves insist that there were nine travellers and a horse.
+
+### Quest 16: The Last Letters (Heap, and the end of the Arbor)
+
+- **Scene:** a hollow tree full of letters that were never sent. The most urgent must
+  always go first, and more keep falling in.
+- **Rows 1 and 2:** the most urgent sits on top. Send it, put the last letter in its place,
+  and let that sink, always changing places with the more urgent of the two below.
+- **Rows 3 and 4:** new letters arrive at the bottom between calls, and rise. Only a letter
+  and its neighbours above and below can be seen.
+- **Why luck fails:** there are exactly enough swaps, and changing places with the wrong
+  one of the two leaves a less urgent letter above a more urgent one.
+- **Trial:** `sendMostUrgent(calls)`: a number means a letter arrives, 0 asks for the most
+  urgent, -1 if there is none. One test has hundreds of thousands of calls, where looking
+  through every letter is too slow. The harness from Quest 10 already fits it.
+- **Joke:** it is the Waiting Hall with one rule changed. "They would riot."
+
+### The story across the five
+
+The Temple asked who left. The Arbor asks where they went, and why they never came back.
+
+| Quest | What the forest remembers |
+|---|---|
+| 12 | An empty bucket, left at the first fork. It has been cleaned and mended many times since |
+| 13 | A lantern lit every year, on the same night, by someone who did not stay |
+| 14 | A campsite with a view of the old army road. Somebody sat there and watched it |
+| 15 | Two trails that join. One is the young voice's. The other is the tired one's, who left the line at last and went looking |
+| 16 | The letters. Every one begins "I only went for water", and none was sent |
+
+- **The turn, in Quest 15:** both came to the same place, year after year, and never on the
+  same night.
+- **The ending:** one letter at the bottom is in a different hand. It says: "I kept your
+  place. Come when you like." The Grandmaster reads it, folds it, and asks the Hero what
+  the date is.
+- **What stays unsaid:** the Hero still never says who it is. The army's name and both
+  travellers' names stay unknown.
+
+### Order of work
+
+1. **Groundwork, with Quest 12:** the new scene and map, the door in the Well, and a
+   `TreeNode` for all four languages. Trees are written as rows with gaps, such as
+   `[5, 3, 8, null, 4]`, and one helper draws them for the first four quests.
+2. **Quests 13 to 16**, one at a time, each played through before the next.
+3. **The Great Tree's last branch and the ending**, with Quest 16.
+
+In the code these are `quest11` to `quest15`.
+
+### Things to settle early
+
+- **Deep trees:** Python stops after about 1,000 nested calls. Trials whose natural answer
+  calls itself (Quests 12, 14 and 15) keep their trees shallow, so they check the idea and
+  not the speed. Quests 13 and 16 have the speed tests.
+- **Java:** no Java solution has been run yet, and `TreeNode` adds more to go wrong. Install
+  a compiler before Quest 12.
+
 ## How the two of them talk
 
 Described at the top of `mistDialogue.js`. In short: the Hero complains and is
@@ -231,7 +384,7 @@ The map is 90 × 60 tiles. A full-size quest uses about 32 × 18.
 | Hills behind the artillery field | 45–66, 30–41 | 22 × 12 | One small quest |
 | North-east corners | 62–76 and 79–89, 0–7 | 15 × 8 and 11 × 8 | Secrets or scenery |
 
-## Phase 11: release
+## Phase 16: release
 
 - Host the game, and a code runner for C++, Java and Python. JavaScript already
   works in the browser without one.

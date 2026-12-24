@@ -225,6 +225,19 @@ The Code Trial asks for `whoAnswers(heights)`. One of its tests is a row of 600,
 
 ---
 
+## 🌳 Quest XI — The Root Maze
+
+The door in the Well opens into **Verdant Arbor**, a forest where the leaves pass everything on and get it slightly wrong. In the middle stands the Great Tree, bare and asleep.
+
+Its roots fork downwards in the dark. The Hero must leave a light at every knot, from left to right, with a lamp that lasts for one way in and one way out of each root.
+
+- Turn back before a side is finished, and it can't be finished at all.
+- In the dark, only the knot the Hero stands at can be seen. Knowing which side they came back from is enough.
+
+The Code Trial asks for `rootsInOrder(root)`, with a `TreeNode` in all four languages.
+
+---
+
 ## 📜 Ancient Codex
 
 Algorithms discovered during the journey are permanently recorded inside the **Ancient Codex**.
@@ -344,6 +357,14 @@ Progression can include:
        │
        └── 🕳️ The Well
                └── Monotonic Stack
+
+          │
+          ▼
+
+🌳 VERDANT ARBOR
+       │
+       └── 🌱 Root Maze
+               └── Tree Traversal
 ```
 
 ---
@@ -362,6 +383,8 @@ Progression can include:
 | 🎭 Hall of Last Words | Stack |
 | 🎟️ Waiting Hall | Queue |
 | 🕳️ The Well | Monotonic Stack |
+| 🌱 Root Maze | Tree Traversal (Depth First) |
+| Verdant Arbor, next | Level Order, Search Tree, Common Ancestor, Heap |
 
 Each concept is designed to be introduced through **gameplay first**, followed by its coding challenge.
 
@@ -504,6 +527,8 @@ The detailed plan, including the design of the next quest, is in [docs/ROADMAP.m
 - [x] Stack quest
 - [x] Queue quest
 - [x] Monotonic Stack quest, and the end of the Temple
+- [x] Verdant Arbor, and the Tree Traversal quest
+- [ ] Level Order, Search Tree, Common Ancestor and Heap quests
 - [ ] More regions
 - [ ] More enemies and puzzles
 - [ ] Expanded progression system

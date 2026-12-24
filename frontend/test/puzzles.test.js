@@ -21,6 +21,7 @@ import {
 } from "../src/game/puzzles/lastWords.js";
 import { STAGE_COUNT as LINE_COUNT, createLine, isArrival, place, serve, pour } from "../src/game/puzzles/waitingHall.js";
 import { STAGE_COUNT as WELL_COUNT, createRow, stopVoice, addVoice } from "../src/game/puzzles/theWell.js";
+import { STAGE_COUNT as MAZE_COUNT, createMaze, goDown, goUp, light } from "../src/game/puzzles/rootMaze.js";
 import { RANK_COUNT, createRank, strongestLines, chooseLine, marchOn, explainMistake } from "../src/game/puzzles/fallenArmy.js";
 
 const isSorted = (marks) => {
@@ -598,4 +599,61 @@ test("the well: luck does not walk the last row", () => {
     if (walkWell(createRow(WELL_COUNT - 1), () => Math.random() < 0.5).phase === "done") wins++;
   }
   assert.ok(wins < 100, `${wins} of 20000`);
+});
+
+const walkMaze = (maze, chooseMove) => {
+  while (maze.phase === "walking") {
+    const next = chooseMove(maze);
+    if (next === maze) return { ...maze, phase: "stuck" };
+    maze = next;
+  }
+  return maze;
+};
+/** Left side, this knot, right side, back up: decided by where the hero came from. */
+const walkInOrder = (maze) => {
+  const { knots, at, cameFrom, litCount } = maze;
+  if (cameFrom === "above" && knots[at].left !== null) return goDown(maze, "left");
+  if (cameFrom === "right") return goUp(maze);
+  if (at >= litCount) return light(maze);
+  return knots[at].right === null ? goUp(maze) : goDown(maze, "right");
+};
+
+test("root maze: left side, knot, right side, back up lights every maze in order", () => {
+  for (let run = 0; run < 4000; run++) {
+    assert.equal(walkMaze(createMaze(run % MAZE_COUNT), walkInOrder).phase, "done");
+  }
+});
+
+test("root maze: lighting on arrival, or taking the right side first, breaks the order", () => {
+  const onArrival = (maze) => (maze.at >= maze.litCount ? light(maze) : walkInOrder(maze));
+  const rightFirst = (maze) => {
+    const { knots, at, cameFrom } = maze;
+    return cameFrom === "above" && knots[at].right !== null ? goDown(maze, "right") : light(maze);
+  };
+  for (let run = 0; run < 1000; run++) {
+    assert.equal(walkMaze(createMaze(run % MAZE_COUNT), onArrival).slip, "out-of-order");
+    assert.equal(walkMaze(createMaze(run % MAZE_COUNT), rightFirst).slip, "out-of-order");
+  }
+});
+
+test("root maze: turning back before a side is finished means going down it twice", () => {
+  let maze = goDown(goUp(goDown(createMaze(0), "left")), "left");
+  assert.equal(maze.slip, "again");
+  maze = goUp(createMaze(0));
+  assert.equal(maze.slip, "left-early");
+});
+
+test("root maze: luck does not light the last one", () => {
+  let wins = 0;
+  for (let run = 0; run < 20000; run++) {
+    const maze = walkMaze(createMaze(MAZE_COUNT - 1), (state) => {
+      const { knots, at, litCount } = state;
+      const moves = [goUp(state)];
+      if (at >= litCount) moves.push(light(state));
+      for (const side of ["left", "right"]) if (knots[at][side] !== null) moves.push(goDown(state, side));
+      return moves[Math.floor(Math.random() * moves.length)];
+    });
+    if (maze.phase === "done") wins++;
+  }
+  assert.ok(wins < 40, `${wins} of 20000`);
 });

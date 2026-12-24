@@ -10,6 +10,8 @@ import answerSearchMeta from "./answer-search/challenge.json";
 import answerSearchTests from "./answer-search/tests/tests.json";
 import kadaneMeta from "./kadane/challenge.json";
 import kadaneTests from "./kadane/tests/tests.json";
+import depthFirstMeta from "./depth-first/challenge.json";
+import depthFirstTests from "./depth-first/tests/tests.json";
 import monotonicStackMeta from "./monotonic-stack/challenge.json";
 import monotonicStackTests from "./monotonic-stack/tests/tests.json";
 import queueMeta from "./queue/challenge.json";
@@ -70,6 +72,16 @@ const CHALLENGE_REGISTRY = {
       java: `static int weakestStrength(int[] stones, int shots) {\n    // Write your Binary Search on Answer solution here\n    \n}`,
       python: `def weakestStrength(stones, shots):\n    # Write your Binary Search on Answer solution here\n    pass`,
       javascript: `function weakestStrength(stones, shots) {\n    // Write your Binary Search on Answer solution here\n    \n}`,
+    },
+  },
+  "depth-first": {
+    meta: depthFirstMeta,
+    tests: depthFirstTests,
+    starters: {
+      cpp: `// struct TreeNode { int val; TreeNode* left; TreeNode* right; };\n\nvector<int> rootsInOrder(TreeNode* root) {\n    // Write your Depth First solution here\n    \n}`,
+      java: `// class TreeNode { int val; TreeNode left; TreeNode right; }\n\nstatic List<Integer> rootsInOrder(TreeNode root) {\n    // Write your Depth First solution here\n    \n}`,
+      python: `# class TreeNode:\n#     val, left, right\n\ndef rootsInOrder(root):\n    # Write your Depth First solution here\n    pass`,
+      javascript: `// class TreeNode { val; left; right; }\n\nfunction rootsInOrder(root) {\n    // Write your Depth First solution here\n    \n}`,
     },
   },
   "monotonic-stack": {

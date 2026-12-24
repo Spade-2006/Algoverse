@@ -11,6 +11,7 @@ import { FAST_SLOW_SOLUTIONS } from "../challenges/fast-slow/solutions";
 import { STACK_SOLUTIONS } from "../challenges/stack/solutions";
 import { QUEUE_SOLUTIONS } from "../challenges/queue/solutions";
 import { MONOTONIC_STACK_SOLUTIONS } from "../challenges/monotonic-stack/solutions";
+import { DEPTH_FIRST_SOLUTIONS } from "../challenges/depth-first/solutions";
 import { KADANE_SOLUTIONS } from "../challenges/kadane/solutions";
 
 /**
@@ -473,5 +474,55 @@ export const CODEX_REGIONS = [
       },
     ],
   },
-  { id: "arbor", name: "Verdant Arbor", isKnown: () => false, entries: [] },
+  {
+    id: "arbor",
+    name: "Verdant Arbor",
+    isKnown: (p) => !!p.arborDiscovered,
+    entries: [
+      {
+        id: "depth-first",
+        title: "Tree Traversal (Depth First)",
+        quest: "The Root Maze",
+        isUnlocked: (p) => !!(p.depthFirstUnlocked || p.quest11Solved),
+        memory: "A maze of roots, and a light for every knot, from left to right. I never had to remember the way. I only had to know which side I had just come back from.",
+        idea: "A tree is a knot with a smaller tree on each side. To visit all of it, visit the left side, the knot, and the right side. Visiting a side means doing the same thing again, one step further down, until there is nothing there.",
+        useWhen: [
+          "Every part of a tree must be visited once.",
+          "The answer for a knot depends on the answers of its two sides, such as its height or its sum.",
+          "You must follow each way to its end before trying the next, as in mazes and puzzles.",
+        ],
+        steps: [
+          "If there is no knot here, go back. There is nothing to do.",
+          "Visit the left side in the same way.",
+          "Use this knot's value.",
+          "Visit the right side in the same way.",
+          "Moving step 3 changes the order: before both sides is preorder, between them is inorder, after both is postorder.",
+        ],
+        pitfalls: [
+          "Forgetting to stop at a missing side, so the calls never end or read from nothing.",
+          "Mixing up the orders. In a search tree, only inorder gives sorted values.",
+          "Making a new list in every call and joining them, which copies the same values many times.",
+          "Very deep trees can use up the call stack. A stack of your own does the same job.",
+        ],
+        time: "O(n)",
+        space: "O(h), the height of the tree",
+        trace: {
+          caption: "4 on top, 2 on its left with 1 and 3 below it, 5 on its right — the crossed-out are lit",
+          values: [1, 2, 3, 4, 5],
+          rows: [
+            { marks: { 3: "wait", 1: "wait", 0: "light" }, out: [], note: "Go left from 4, left from 2. 1 has no left side: light it." },
+            { marks: { 3: "wait", 1: "light" }, out: [0], note: "Back at 2 from the left: light it, and go right." },
+            { marks: { 3: "wait", 2: "light" }, out: [0, 1], note: "Light 3. Both sides of 2 are finished, so go up." },
+            { marks: { 3: "light" }, out: [0, 1, 2], note: "Back at 4 from the left: light it, and go right." },
+            { marks: { 4: "light" }, out: [0, 1, 2, 3], note: "Light 5. Every knot was visited once, in order." },
+          ],
+        },
+        code: DEPTH_FIRST_SOLUTIONS,
+      },
+      { id: "breadth-first", quest: "The Lantern Tree", isUnlocked: () => false },
+      { id: "search-tree", quest: "The Nesting Tree", isUnlocked: () => false },
+      { id: "common-ancestor", quest: "The Two Paths", isUnlocked: () => false },
+      { id: "heap", quest: "The Last Letters", isUnlocked: () => false },
+    ],
+  },
 ];

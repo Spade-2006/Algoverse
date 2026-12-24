@@ -144,7 +144,9 @@ export const NEXT_DOOR = [
   hero("Roots. Growing right through the doorway. Is there a forest down here?"),
   gm("There is a forest up there. This is how far down it goes."),
   hero("Can we get through?"),
-  gm("Not yet. It is still growing. It dislikes being seen before it is finished."),
+  gm("If you climb. Mind the leaves."),
+  hero("What ABOUT the leaves?"),
+  gm("I said I should warn you. I did not say about what."),
 ];
 
 export const lost = (reason) => [gm(reason), gm("Back to the first statue. The floor has agreed to look away.")];

@@ -2,8 +2,9 @@ import Phaser from "phaser";
 import DungeonScene from "../scenes/DungeonScene";
 import PlainsOfOriginsScene from "../scenes/PlainsOfOriginsScene";
 import TempleOfEchoesScene from "../scenes/TempleOfEchoesScene";
+import VerdantArborScene from "../scenes/VerdantArborScene";
 
-const SCENES = { DungeonScene, PlainsOfOriginsScene, TempleOfEchoesScene };
+const SCENES = { DungeonScene, PlainsOfOriginsScene, TempleOfEchoesScene, VerdantArborScene };
 
 export const createGameConfig = (parentElement, initialSaveData = null) => ({
   type: Phaser.AUTO,

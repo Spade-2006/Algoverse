@@ -46,7 +46,25 @@ const sameList = (received, expected) =>
 /** Speed tests print this instead of hundreds of thousands of answers. */
 const summarise = (totals) => [totals.length, totals.reduce((sum, total) => (sum * 31 + total) % 1000003, 0)];
 
+/** The values of a tree given row by row: left side, knot, right side. */
+function valuesInOrder(tree) {
+  // Where each knot's two sides are, since a gap has nothing below it
+  let next = 1;
+  const sides = tree.map((value) => (value === null ? [] : [next++, next++]));
+  const values = [];
+  const walk = (i) => {
+    if ((tree[i] ?? null) === null) return;
+    walk(sides[i][0]);
+    values.push(tree[i]);
+    walk(sides[i][1]);
+  };
+  walk(0);
+  return values;
+}
+
 const VERIFIERS = {
+  "depth-first": ({ tree }, received) => sameList(received, valuesInOrder(tree)),
+
   "binary-search": ({ arr, target }, received) => {
     if (!isInt(received)) return false;
     return received === -1 ? !arr.includes(target) : arr[received] === target;

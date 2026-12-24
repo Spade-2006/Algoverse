@@ -1,4 +1,5 @@
 import { LIST_NODE_JS } from "../frontend/src/challenges/linked-list/listNode.js";
+import { TREE_NODE_JS } from "../frontend/src/challenges/depth-first/treeNode.js";
 
 /**
  * Constructs language-specific test harnesses around player function implementations.
@@ -53,6 +54,7 @@ export function buildHarness(language, playerCode, allTests, challengeId, tag) {
   if (challengeId === "linked-list" || challengeId === "fast-slow") {
     return LINKED_LIST_HARNESSES[language](playerCode, inputs, tag, challengeId === "fast-slow");
   }
+  if (challengeId === "depth-first") return TREE_HARNESSES[language](playerCode, inputs, tag, "rootsInOrder");
   if (challengeId === "queue") {
     const renamed = inputs.map(({ calls, length }) => ({ values: calls, length }));
     return LIST_HARNESSES[language](playerCode, renamed, tag, SERVE_IN_ORDER);
@@ -1152,6 +1154,185 @@ function _runHarness() {
       let res = call(test.values || _makeValues(test.length));
       if (!test.values) res = [res.length, res.reduce((sum, value) => (sum * 31 + value) % 1000003, 0)];
       console.log(\`[ALGOVERSE_TEST_RESULT:${tag}:\${i}] \${JSON.stringify(res)}\`);
+    } catch (err) {
+      console.log(\`[ALGOVERSE_TEST_RESULT:${tag}:\${i}] EXCEPTION: \${err.message}\`);
+    }
+  });
+}
+
+_runHarness();
+`;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// (TreeNode root) -> int[] HARNESSES
+// Used by Depth First (rootsInOrder). Trees come row by row, with null for a gap.
+// ─────────────────────────────────────────────────────────────────────────────
+
+const TREE_HARNESSES = {
+  cpp: buildCppTreeHarness,
+  java: buildJavaTreeHarness,
+  python: buildPythonTreeHarness,
+  javascript: buildJsTreeHarness,
+};
+
+function buildCppTreeHarness(playerCode, tests, tag, name) {
+  const callee = hasSolutionClass(playerCode) ? `Solution().${name}` : name;
+  const testCode = tests.map(({ tree }, i) => `    try {
+        std::vector<int> res = ${callee}(_toTree({ ${tree.map((value) => value ?? "_GAP").join(", ")} }));
+        std::cout << "[ALGOVERSE_TEST_RESULT:${tag}:${i}] " << _toJson(res) << "\\n";
+    } catch (...) {
+        std::cout << "[ALGOVERSE_TEST_RESULT:${tag}:${i}] EXCEPTION\\n";
+    }`).join("\n");
+
+  return `#include <iostream>
+#include <vector>
+#include <stack>
+#include <queue>
+#include <string>
+#include <climits>
+#include <algorithm>
+#include <functional>
+
+using namespace std;
+
+struct TreeNode {
+    int val;
+    TreeNode* left;
+    TreeNode* right;
+    TreeNode(int val = 0, TreeNode* left = nullptr, TreeNode* right = nullptr) : val(val), left(left), right(right) {}
+};
+
+// --- PLAYER CODE START ---
+${playerCode}
+// --- PLAYER CODE END ---
+
+const int _GAP = INT_MIN;
+
+TreeNode* _toTree(const std::vector<int>& values) {
+    std::vector<TreeNode*> nodes;
+    for (int value : values) nodes.push_back(value == _GAP ? nullptr : new TreeNode(value));
+    size_t next = 1;
+    for (TreeNode* node : nodes) {
+        if (node == nullptr) continue;
+        if (next < nodes.size()) node->left = nodes[next++];
+        if (next < nodes.size()) node->right = nodes[next++];
+    }
+    return nodes.empty() ? nullptr : nodes[0];
+}
+
+std::string _toJson(const std::vector<int>& v) {
+    std::string s = "[";
+    for (size_t i = 0; i < v.size(); ++i) s += (i ? ", " : "") + std::to_string(v[i]);
+    return s + "]";
+}
+
+int main() {
+${testCode}
+    return 0;
+}
+`;
+}
+
+function buildJavaTreeHarness(playerCode, tests, tag, name) {
+  const { imports, topLevel, member, receiver } = splitJavaCode(playerCode);
+  // The answer may be an int[] or a List<Integer>: _toJson takes either
+  const testCode = tests.map(({ tree }, i) => `        try {
+            TreeNode root = _toTree(new Integer[]{ ${tree.map((value) => String(value)).join(", ")} });
+            System.out.println("[ALGOVERSE_TEST_RESULT:${tag}:${i}] " + _toJson(${receiver}.${name}(root)));
+        } catch (Throwable e) {
+            System.out.println("[ALGOVERSE_TEST_RESULT:${tag}:${i}] EXCEPTION");
+        }`).join("\n");
+
+  return `import java.util.*;
+${imports}
+
+class TreeNode {
+    int val;
+    TreeNode left;
+    TreeNode right;
+    TreeNode() {}
+    TreeNode(int val) { this.val = val; }
+    TreeNode(int val, TreeNode left, TreeNode right) { this.val = val; this.left = left; this.right = right; }
+}
+
+${topLevel}
+
+public class Main {
+    // --- PLAYER CODE START ---
+    ${member}
+    // --- PLAYER CODE END ---
+
+    static TreeNode _toTree(Integer[] values) {
+        TreeNode[] nodes = new TreeNode[values.length];
+        for (int i = 0; i < nodes.length; i++) if (values[i] != null) nodes[i] = new TreeNode(values[i]);
+        int next = 1;
+        for (TreeNode node : nodes) {
+            if (node == null) continue;
+            if (next < nodes.length) node.left = nodes[next++];
+            if (next < nodes.length) node.right = nodes[next++];
+        }
+        return nodes.length == 0 ? null : nodes[0];
+    }
+
+    static String _toJson(int[] values) { return Arrays.toString(values); }
+    static String _toJson(List<Integer> values) { return String.valueOf(values); }
+
+    public static void main(String[] args) {
+${testCode}
+    }
+}
+`;
+}
+
+function buildPythonTreeHarness(playerCode, tests, tag, name) {
+  return `class TreeNode:
+    def __init__(self, val=0, left=None, right=None):
+        self.val = val
+        self.left = left
+        self.right = right
+
+# --- PLAYER CODE START ---
+${playerCode}
+# --- PLAYER CODE END ---
+
+import json
+
+def _to_tree(values):
+    nodes = [None if value is None else TreeNode(value) for value in values]
+    below = iter(nodes[1:])
+    for node in nodes:
+        if node is not None:
+            node.left = next(below, None)
+            node.right = next(below, None)
+    return nodes[0] if nodes else None
+
+def _run_harness():
+    tests = json.loads('''${JSON.stringify(tests)}''')
+    for i, test in enumerate(tests):
+        try:
+            call = ${name} if "${name}" in globals() else Solution().${name}
+            print(f"[ALGOVERSE_TEST_RESULT:${tag}:{i}] {json.dumps(call(_to_tree(test['tree'])))}")
+        except Exception as e:
+            print(f"[ALGOVERSE_TEST_RESULT:${tag}:{i}] EXCEPTION: {e}")
+
+if __name__ == "__main__":
+    _run_harness()
+`;
+}
+
+function buildJsTreeHarness(playerCode, tests, tag, name) {
+  return `${TREE_NODE_JS}
+// --- PLAYER CODE START ---
+${playerCode}
+// --- PLAYER CODE END ---
+
+function _runHarness() {
+  const tests = ${JSON.stringify(tests)};
+  tests.forEach((test, i) => {
+    try {
+      const call = typeof ${name} === "function" ? ${name} : (root) => new Solution().${name}(root);
+      console.log(\`[ALGOVERSE_TEST_RESULT:${tag}:\${i}] \${JSON.stringify(call(_toTree(test.tree)))}\`);
     } catch (err) {
       console.log(\`[ALGOVERSE_TEST_RESULT:${tag}:\${i}] EXCEPTION: \${err.message}\`);
     }

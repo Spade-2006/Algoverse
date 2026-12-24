@@ -1,0 +1,19 @@
+{
+  "id": "depth-first",
+  "title": "Depth First — The Root Maze",
+  "domain": "VERDANT ARBOR",
+  "functionName": "rootsInOrder",
+  "timeComplexity": "O(n)",
+  "spaceComplexity": "O(h)",
+  "description": "You are given the knot at the top of a tree of roots. Each knot has a value, a left side and a right side, and either side may be missing. Return every value in the order the lights were lit: everything on a knot's left side, then the knot, then everything on its right side. The tests show each tree row by row from the top, with null for a missing side.",
+  "inputSignature": [
+    {
+      "name": "root",
+      "type": "TreeNode"
+    }
+  ],
+  "outputSignature": {
+    "type": "int[]"
+  },
+  "notes": "TreeNode has three fields: val, left and right. A missing side is null (None in Python, nullptr in C++). An empty tree is null, and its answer is an empty list."
+}

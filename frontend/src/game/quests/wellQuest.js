@@ -11,6 +11,7 @@ const VIEW = { y: 700, width: 860 };
 const ROW = { y: 650, step: 58 };
 const HERO_Y = 706;
 const PILE = { y: 905, step: 22 };
+const ARBOR_ENTRANCE = { x: 1440, y: 1690 };
 const MOVE_MS = 260;
 const REVEAL_MS = 1500;
 const DOORWAY = { width: 60, height: 62 };
@@ -334,6 +335,13 @@ export class WellQuest extends RegionQuest {
     });
   }
 
+  goToArbor() {
+    const { scene } = this;
+    const leave = () => scene.travelTo("VerdantArborScene", ARBOR_ENTRANCE.x, ARBOR_ENTRANCE.y);
+    if (scene.initSaveData?.progression?.arborDiscovered) leave();
+    else scene.startDialogue(lines.NEXT_DOOR, leave);
+  }
+
   isInside(feetX) {
     return feetX > REGION.left;
   }
@@ -361,7 +369,7 @@ export class WellQuest extends RegionQuest {
       else if (this.hasHeardLesson && !this.isSolved) prompt = "[E] Write it down";
       this.offer(prompt, () => this.talkToGrandmaster());
     } else if (this.hasSeenEnding && this.isNear(feetX, feetY, this.door)) {
-      this.offer("[E] Look through the door", () => this.scene.startDialogue(lines.NEXT_DOOR));
+      this.offer("[E] Climb through the roots", () => this.goToArbor());
     }
     return false;
   }

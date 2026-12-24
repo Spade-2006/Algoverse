@@ -1,0 +1,199 @@
+import Phaser from "phaser";
+import arborMapJson from "../../../../assets/maps/verdant-arbor/maps/verdant-arbor.json";
+import tilesetGrass from "../../../../assets/maps/plains-of-origins/tilesets/Grass/1. Grass and dirt.png";
+import { ARRIVAL, BRAMBLES } from "../quests/arborDialogue";
+import { PROPS, addProp } from "../quests/props";
+import { ensureTexture } from "../quests/regionQuest";
+import { RootMazeQuest } from "../quests/rootMazeQuest";
+import { RegionScene } from "./regionScene";
+
+const FOREST_TINT = 0x6f8f6a; // the ground under the trees, where nobody can walk
+const WELL_DOOR = { x: 3104, y: 365 };
+
+const GREAT_TREE_SCALE = 2.6;
+// Where the five main branches end, from the foot of the tree, before scaling
+const BRANCHES = [[-52, -150], [66, -140], [-64, -96], [64, -92], [0, -178]];
+
+/** A tangle of thorns, the same every time. */
+function paintBrambles(context, width, height) {
+  const strands = 34;
+  const edge = 26; // keeps every strand whole, so that the tangle has no straight sides
+  const centre = (i) => [
+    edge + (width - edge * 2) * ((i * 37) % 100) / 100,
+    edge + (height - edge * 2) * ((i * 61) % 100) / 100,
+  ];
+  context.fillStyle = "#16240f"; // the dark inside, so that it reads as a wall
+  for (let i = 0; i < strands; i++) {
+    context.beginPath();
+    context.arc(...centre(i), 19, 0, Math.PI * 2);
+    context.fill();
+  }
+  for (let i = 0; i < strands; i++) {
+    const [x, y] = centre(i);
+    context.strokeStyle = ["#6b4a2a", "#4a3a22", "#7d5a34", "#5f7030"][i % 4];
+    context.lineWidth = 4;
+    context.beginPath();
+    context.arc(x, y, 8 + (i % 4) * 5, i, i + 3.6);
+    context.stroke();
+    context.fillStyle = "#c9b27a";
+    for (let k = 0; k < 4; k++) {
+      const angle = i + k * 0.9;
+      const radius = 11 + (i % 4) * 4;
+      context.fillRect(x + Math.cos(angle) * radius - 1, y + Math.sin(angle) * radius - 1, 3, 3);
+    }
+  }
+}
+
+/** The hole among the roots that leads down to the Well. */
+function paintHole(context) {
+  const oval = (color, rx, ry) => {
+    context.fillStyle = color;
+    context.beginPath();
+    context.ellipse(48, 30, rx, ry, 0, 0, Math.PI * 2);
+    context.fill();
+  };
+  oval("#3a2413", 46, 28);
+  oval("#6b4526", 42, 24);
+  oval("#1c140c", 34, 18);
+  oval("#07060a", 28, 13);
+}
+
+/**
+ * Verdant Arbor: a forest around the Great Tree, with five clearings. Each solved
+ * quest brings one of its branches into leaf. Four clearings are still closed by
+ * brambles, because their quests are not built yet.
+ */
+export default class VerdantArborScene extends RegionScene {
+  constructor() {
+    super("VerdantArborScene", "arbor");
+  }
+
+  preload() {
+    this.preloadShared();
+    this.loadImage("ts-grass", tilesetGrass);
+    if (!this.cache.tilemap.exists("verdant-arbor")) {
+      this.cache.tilemap.add("verdant-arbor", { format: Phaser.Tilemaps.Formats.TILED_JSON, data: arborMapJson });
+    }
+  }
+
+  create() {
+    this.fadeInScene();
+    this.hasArrived = !!this.initSaveData?.progression?.arborDiscovered;
+    this.branchesInLeaf = 0;
+    this.createHeroTextures();
+
+    const map = this.make.tilemap({ key: "verdant-arbor" });
+    const tiles = map.addTilesetImage("1. Grass and dirt", "ts-grass");
+    const ground = map.createLayer("Ground", tiles, 0, 0);
+    map.createLayer("Paths", tiles, 0, 0);
+    const forest = map.createLayer("Forest", tiles, 0, 0).setCollisionByExclusion([-1, 0]).setVisible(false);
+    forest.forEachTile(({ index, x, y }) => {
+      if (index > 0) ground.getTileAt(x, y).tint = FOREST_TINT;
+    });
+
+    const { objects } = map.getObjectLayer("Arbor");
+    const find = (name) => objects.find((o) => o.name === name);
+    this.spawnHero(map, find("player_spawn"));
+    this.physics.add.collider(this.player, forest);
+
+    objects.filter((o) => o.name === "prop").forEach((o) => this.addScenery(o.type, o.x, o.y));
+    // The forest itself needs no walls: the Forest layer already keeps the hero out
+    objects.filter((o) => o.name === "forest").forEach((o) => addProp(this, o.type, o.x, o.y));
+    this.createHole(find("hole"));
+    this.createBrambles(objects.filter((o) => o.name.startsWith("bramble_")));
+    this.greatTree = find("great_tree");
+    this.createGreatTree(this.greatTree);
+
+    this.createDialogueUI();
+    this.createControls();
+    this.createQuests(map, [RootMazeQuest]);
+    this.showBranches(false);
+    this.startCamera(map);
+    this.listenForTrials();
+    this.triggerAutosave();
+
+    if (!this.hasArrived) {
+      this.showTitleCard("VERDANT ARBOR", "it passes things on");
+      this.time.delayedCall(3800, () => this.greet());
+    }
+  }
+
+  /** The first gossip. Waits its turn if the hero has already found someone to talk to. */
+  greet() {
+    if (this.hasArrived || this.isTransitioning) return;
+    if (this.isDialogueActive || this.isPuzzleOpen()) {
+      this.time.delayedCall(1000, () => this.greet());
+      return;
+    }
+    this.startDialogue(ARRIVAL, () => {
+      this.hasArrived = true;
+      this.triggerAutosave();
+    });
+  }
+
+  createHole({ x, y }) {
+    ensureTexture(this, "root-hole", 96, 60, paintHole);
+    this.hole = { x, y };
+    this.add.image(x, y, "root-hole").setDepth(1);
+  }
+
+  createBrambles(objects) {
+    this.brambles = objects.map(({ name, type, x, y }) => {
+      const [width, height] = type === "across" ? [170, 86] : [86, 150];
+      const texture = `brambles-${type}`;
+      ensureTexture(this, texture, width, height, (context) => paintBrambles(context, width, height));
+      this.add.image(x, y, texture).setDepth(y + 20);
+      this.addBlock(x, y, width - 36, height - 36);
+      return { x, y, lines: BRAMBLES[name.replace("bramble_", "")] };
+    });
+  }
+
+  // ─── The Great Tree ────────────────────────────────────────────────────────
+  createGreatTree({ x, y }) {
+    this.treeParts = [addProp(this, "dead-tree", x, y).setScale(GREAT_TREE_SCALE)];
+    this.addBlock(x, y - 30, 110, 40);
+  }
+
+  /** Brings one branch into leaf for each solved quest. */
+  showBranches(isGrowing) {
+    const solved = this.quests.filter((quest) => quest.isSolved).length;
+    const texture = this.textures.get(PROPS["green-tree"].sheet);
+    if (!texture.has("canopy")) texture.add("canopy", 0, 420, 104, 268, 236);
+
+    for (; this.branchesInLeaf < solved; this.branchesInLeaf++) {
+      const [dx, dy] = BRANCHES[this.branchesInLeaf];
+      const { x, y } = this.greatTree;
+      const leaves = this.add.image(x + dx * GREAT_TREE_SCALE, y + dy * GREAT_TREE_SCALE, PROPS["green-tree"].sheet, "canopy")
+        .setDepth(y).setScale(0.62);
+      this.treeParts.push(leaves);
+      if (isGrowing) this.tweens.add({ targets: leaves, scale: { from: 0, to: 0.62 }, duration: 1600, ease: "Back.easeOut" });
+    }
+  }
+
+  /** The tree is big enough to hide the hero, so it fades while they are behind it. */
+  fadeTree(feetX, feetY) {
+    const { x, y } = this.greatTree;
+    const isBehind = Math.abs(feetX - x) < 230 && feetY < y && feetY > y - 500;
+    this.treeParts.forEach((part) => part.setAlpha(Phaser.Math.Linear(part.alpha, isBehind ? 0.4 : 1, 0.12)));
+  }
+
+  getProgress() {
+    return { ...super.getProgress(), arborDiscovered: this.hasArrived };
+  }
+
+  update() {
+    if (!this.player || this.updateDialogue()) return;
+    const { center, bottom } = this.player.body;
+    const isNear = ({ x, y }, distance) => Phaser.Math.Distance.Between(center.x, bottom, x, y) < distance;
+
+    this.showBranches(true);
+    this.fadeTree(center.x, bottom);
+    this.promptTextUI.setVisible(false);
+    if (isNear(this.hole, 60)) this.offer("[E] Climb down", () => this.travelTo("TempleOfEchoesScene", WELL_DOOR.x, WELL_DOOR.y));
+    const bramble = this.brambles.find((other) => isNear(other, 95));
+    if (bramble) this.offer("[E] Listen", () => this.startDialogue(bramble.lines));
+
+    if (this.updateQuests(center.x, bottom)) this.stopPlayer();
+    else if (!this.isDialogueActive && !this.isTransitioning) this.moveHero();
+  }
+}

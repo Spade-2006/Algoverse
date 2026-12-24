@@ -74,6 +74,16 @@ const TRACKS = {
     chords: [[36, 48, 55, 62], [33, 45, 52, 60], [41, 48, 57, 64], [31, 43, 55, 62]],
     melody: [67, 71, 72, 74, 76],
   },
+  arbor: {
+    chordSeconds: 6, wave: "triangle", pluckChance: 0.55,
+    chords: [[41, 53, 57, 60], [46, 53, 58, 62], [43, 55, 58, 62], [48, 55, 60, 64]],
+    melody: [65, 67, 69, 72, 74, 77],
+  },
+  roots: {
+    chordSeconds: 8, wave: "sine", pluckChance: 0.3,
+    chords: [[38, 50, 57, 60], [41, 48, 57, 60], [36, 48, 55, 64], [43, 50, 55, 58]],
+    melody: [62, 65, 67, 69, 72],
+  },
 };
 
 // [midi note, start seconds, length seconds, wave]

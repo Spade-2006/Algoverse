@@ -12,10 +12,11 @@ import { FAST_SLOW_SOLUTIONS } from "../../frontend/src/challenges/fast-slow/sol
 import { STACK_SOLUTIONS } from "../../frontend/src/challenges/stack/solutions.js";
 import { QUEUE_SOLUTIONS } from "../../frontend/src/challenges/queue/solutions.js";
 import { MONOTONIC_STACK_SOLUTIONS } from "../../frontend/src/challenges/monotonic-stack/solutions.js";
+import { DEPTH_FIRST_SOLUTIONS } from "../../frontend/src/challenges/depth-first/solutions.js";
 import { KADANE_SOLUTIONS } from "../../frontend/src/challenges/kadane/solutions.js";
 
 const readJson = (path) => JSON.parse(fs.readFileSync(new URL(path, import.meta.url), "utf8"));
-const IDS = ["binary-search", "two-pointers", "sliding-window", "prefix-sum", "answer-search", "kadane", "linked-list", "fast-slow", "stack", "queue", "monotonic-stack"];
+const IDS = ["binary-search", "two-pointers", "sliding-window", "prefix-sum", "answer-search", "kadane", "linked-list", "fast-slow", "stack", "queue", "monotonic-stack", "depth-first"];
 
 test("every stored expected answer satisfies the verifier", () => {
   for (const id of IDS) {
@@ -54,19 +55,24 @@ test("a Java Solution class is placed beside Main, with imports first", () => {
 });
 
 /** Runs both programs for real, under the time limit the judge uses. */
-function assertOnlyFastPasses(id, fast, slow) {
+const runJs = (id, code, tests) =>
+  spawnSync(process.execPath, ["-"], { input: buildHarness("javascript", code, tests, id, "tag"), encoding: "utf8", timeout: 5000 });
+
+/** Whether each stored test accepts what the code printed. */
+function checkAnswers(id, tests, stdout) {
+  return tests.map((t, i) => isCorrectAnswer(id, t.input, JSON.parse(stdout.match(new RegExp(`tag:${i}\\] (.+)`))[1])));
+}
+
+function readTests(id) {
   const { visible } = readJson(`../../frontend/src/challenges/${id}/tests/tests.json`);
   const { hidden } = readJson(`../challenges/${id}.hidden.json`);
-  const tests = [...visible, ...hidden];
-  const run = (code) =>
-    spawnSync(process.execPath, ["-"], { input: buildHarness("javascript", code, tests, id, "tag"), encoding: "utf8", timeout: 5000 });
+  return [...visible, ...hidden];
+}
 
-  const { stdout } = run(fast);
-  tests.forEach((t, i) => {
-    const received = JSON.parse(stdout.match(new RegExp(`tag:${i}\\] (.+)`))[1]);
-    assert.ok(isCorrectAnswer(id, t.input, received), t.id);
-  });
-  assert.equal(run(slow).error?.code, "ETIMEDOUT");
+function assertOnlyFastPasses(id, fast, slow) {
+  const tests = readTests(id);
+  checkAnswers(id, tests, runJs(id, fast, tests).stdout).forEach((isCorrect, i) => assert.ok(isCorrect, tests[i].id));
+  assert.equal(runJs(id, slow, tests).error?.code, "ETIMEDOUT");
 }
 
 test("sliding window: the reference passes every test, and re-adding is too slow", () => {
@@ -200,4 +206,14 @@ test("monotonic stack: the reference passes every test, and looking along the ro
       return -1;
     });
   }`);
+});
+
+test("depth first: the reference passes every test, and other orders do not", () => {
+  const tests = readTests("depth-first");
+  const code = DEPTH_FIRST_SOLUTIONS.javascript;
+  assert.ok(checkAnswers("depth-first", tests, runJs("depth-first", code, tests).stdout).every(Boolean));
+
+  const knotFirst = code.replace(/( +walk\(knot\.left\);\n)( +values\.push\(knot\.val\);\n)/, "$2$1");
+  assert.notEqual(knotFirst, code);
+  assert.ok(!checkAnswers("depth-first", tests, runJs("depth-first", knotFirst, tests).stdout).every(Boolean));
 });
