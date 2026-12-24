@@ -267,13 +267,15 @@ _runHarness();
 // TWO POINTERS HARNESSES (findResonancePair)
 // ─────────────────────────────────────────────────────────────────────────────
 
+// A test with `length` builds the same runes as generateRunes in frontend/src/challenges/verify.js.
 function buildCppTwoPointersHarness(playerCode, tests, tag) {
   const callee = hasSolutionClass(playerCode) ? "Solution().findResonancePair" : "findResonancePair";
   let testCode = "";
   tests.forEach((t, i) => {
-    const freqsVals = t.frequencies.join(", ");
     testCode += `    {\n`;
-    testCode += `        std::vector<int> freqs = { ${freqsVals} };\n`;
+    testCode += t.frequencies
+      ? `        std::vector<int> freqs = { ${t.frequencies.join(", ")} };\n`
+      : `        std::vector<int> freqs(${t.length});\n        for (int i = 0; i < ${t.length}; ++i) freqs[i] = i * 3;\n`;
     testCode += `        int target = ${t.target};\n`;
     testCode += `        try {\n`;
     testCode += `            std::vector<int> res = ${callee}(freqs, target);\n`;
@@ -315,9 +317,10 @@ function buildJavaTwoPointersHarness(playerCode, tests, tag) {
   const { imports, topLevel, member, receiver } = splitJavaCode(playerCode);
   let testCode = "";
   tests.forEach((t, i) => {
-    const freqsVals = t.frequencies.join(", ");
     testCode += `        {\n`;
-    testCode += `            int[] freqs = new int[]{ ${freqsVals} };\n`;
+    testCode += t.frequencies
+      ? `            int[] freqs = new int[]{ ${t.frequencies.join(", ")} };\n`
+      : `            int[] freqs = new int[${t.length}];\n            for (int i = 0; i < ${t.length}; i++) freqs[i] = i * 3;\n`;
     testCode += `            int target = ${t.target};\n`;
     testCode += `            try {\n`;
     testCode += `                int[] res = ${receiver}.findResonancePair(freqs, target);\n`;
@@ -368,7 +371,7 @@ def _run_harness():
     tests = json.loads('''${jsonTests}''')
     for i, test in enumerate(tests):
         try:
-            freqs = test["frequencies"]
+            freqs = test["frequencies"] if "frequencies" in test else [i * 3 for i in range(test["length"])]
             target = test["target"]
             if "findResonancePair" in globals():
                 res = findResonancePair(freqs, target)
@@ -395,12 +398,13 @@ function _runHarness() {
   const tests = ${jsonTests};
   tests.forEach((test, i) => {
     try {
+      const runes = test.frequencies || Array.from({ length: test.length }, (_, i) => i * 3);
       let res;
       if (typeof findResonancePair === "function") {
-        res = findResonancePair(test.frequencies, test.target);
+        res = findResonancePair(runes, test.target);
       } else if (typeof Solution === "function" && new Solution().findResonancePair) {
         const sol = new Solution();
-        res = sol.findResonancePair(test.frequencies, test.target);
+        res = sol.findResonancePair(runes, test.target);
       } else {
         res = [];
       }

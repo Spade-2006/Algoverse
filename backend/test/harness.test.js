@@ -8,6 +8,7 @@ import { SLIDING_WINDOW_SOLUTIONS } from "../../frontend/src/challenges/sliding-
 import { PREFIX_SUM_SOLUTIONS } from "../../frontend/src/challenges/prefix-sum/solutions.js";
 import { ANSWER_SEARCH_SOLUTIONS } from "../../frontend/src/challenges/answer-search/solutions.js";
 import { LINKED_LIST_SOLUTIONS } from "../../frontend/src/challenges/linked-list/solutions.js";
+import { TWO_POINTERS_SOLUTIONS } from "../../frontend/src/challenges/two-pointers/solutions.js";
 import { FAST_SLOW_SOLUTIONS } from "../../frontend/src/challenges/fast-slow/solutions.js";
 import { STACK_SOLUTIONS } from "../../frontend/src/challenges/stack/solutions.js";
 import { QUEUE_SOLUTIONS } from "../../frontend/src/challenges/queue/solutions.js";
@@ -106,6 +107,13 @@ async function assertOnlyFastPasses(id, fast, slow) {
 // Each of these waits for a slow program to run out of time, so a few run at once
 const speedTests = [];
 const speedTest = (name, run) => speedTests.push([name, run]);
+
+speedTest("two pointers: the reference passes every test, and trying every pair is too slow", async () => {
+  await assertOnlyFastPasses("two-pointers", TWO_POINTERS_SOLUTIONS.javascript, `function findResonancePair(f, target) {
+    for (let a = 0; a < f.length; a++) for (let b = a + 1; b < f.length; b++) if (f[a] + f[b] === target) return [f[a], f[b]];
+    return [];
+  }`);
+});
 
 speedTest("sliding window: the reference passes every test, and re-adding is too slow", async () => {
   await assertOnlyFastPasses("sliding-window", SLIDING_WINDOW_SOLUTIONS.javascript, `function findCalmestStretch(m, k) {

@@ -15,6 +15,11 @@ export function generateValues(length, shift = 0) {
   return Array.from({ length }, (_, i) => ((i % 1009) * (i % 1013)) % 97 - shift);
 }
 
+/** Sorted runes that are all multiples of three, so that no two add up to any other number. */
+export function generateRunes(length) {
+  return Array.from({ length }, (_, i) => i * 3);
+}
+
 /** Strikes for a speed test. The backend harnesses use the same formula. */
 export function generateStrikes(length, count) {
   return Array.from({ length: count }, (_, i) => {
@@ -386,11 +391,12 @@ const VERIFIERS = {
     return received === -1 ? !arr.includes(target) : arr[received] === target;
   },
 
-  "two-pointers": ({ frequencies, target }, received) => {
+  "two-pointers": ({ length, frequencies = generateRunes(length), target }, received) => {
     if (!Array.isArray(received)) return false;
 
     if (received.length === 0) {
-      return !frequencies.some((a, i) => frequencies.slice(i + 1).some((b) => a + b === target));
+      const seen = new Set();
+      return !frequencies.some((value) => seen.has(target - value) || !seen.add(value));
     }
 
     if (received.length !== 2 || !received.every(isInt)) return false;

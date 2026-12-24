@@ -770,9 +770,3 @@ To do:
 - Choose where to host the game, and a code runner for C++, Java and Python. JavaScript
   already works in the browser without one.
 - Watch five people who don't know these algorithms play it, and fix where they stall.
-
-## Open decision
-
-Quest 2's Code Trial accepts a slow solution that tries every pair, because its
-inputs are small. The speed test from Phase 2 could be added there too, so
-the trial checks the technique and not just the answer. Recommended: yes.

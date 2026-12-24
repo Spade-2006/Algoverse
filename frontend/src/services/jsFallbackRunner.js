@@ -1,6 +1,6 @@
 import { LIST_NODE_JS } from "../challenges/linked-list/listNode";
 import { TREE_NODE_JS } from "../challenges/depth-first/treeNode";
-import { generateBridges, generateCalls, generateGifts, generateRing, generateHeights, generateLetters, generateMeasuredRopes, generateRopes, generateRow, generateStrikes, generateTolls, generateValues, isCorrectAnswer, nestWords, placesInOrder } from "../challenges/verify";
+import { generateBridges, generateCalls, generateGifts, generateRing, generateHeights, generateLetters, generateMeasuredRopes, generateRopes, generateRow, generateRunes, generateStrikes, generateTolls, generateValues, isCorrectAnswer, nestWords, placesInOrder } from "../challenges/verify";
 
 /**
  * Runs JavaScript submissions in the browser when the execution service is
@@ -45,6 +45,8 @@ const INPUT_GENERATORS = {
     return { arr, target };
   },
   "two-pointers": (i) => {
+    // One long row that trying every pair can't finish in time
+    if (i === 0) return { frequencies: generateRunes(300_000), target: 900_001 };
     const frequencies = randomSortedArray(randomInt(4, 15));
     const left = randomInt(0, frequencies.length - 2);
     const right = randomInt(left + 1, frequencies.length - 1);

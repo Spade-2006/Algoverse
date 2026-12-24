@@ -35,6 +35,11 @@
       "name": "Large sorted list with target near center",
       "input": {"frequencies":[-200,-150,-96,-50,0,40,64,120,180],"target":-32},
       "expected": [-96,64]
+    },
+    {
+      "id": "hidden-7",
+      "name": "A million runes, and no answer among them",
+      "input": {"length":1000000,"target":3000001}
     }
   ]
 }
