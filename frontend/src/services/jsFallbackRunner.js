@@ -1,6 +1,6 @@
 import { LIST_NODE_JS } from "../challenges/linked-list/listNode";
 import { TREE_NODE_JS } from "../challenges/depth-first/treeNode";
-import { generateBridges, generateCalls, generateGifts, generateRing, generateHeights, generateLetters, generateMeasuredRopes, generateRopes, generateRow, generateRunes, generateStrikes, generateTolls, generateValues, isCorrectAnswer, nestWords, placesInOrder } from "../challenges/verify";
+import { generateBridges, generateCalls, generateGifts, generateRing, generateHeights, generateLetters, generateMeasuredRopes, generateRopes, generateRounds, generateRow, generateRunes, generateStrikes, generateTolls, generateValues, isCorrectAnswer, nestWords, placesInOrder } from "../challenges/verify";
 
 /**
  * Runs JavaScript submissions in the browser when the execution service is
@@ -129,6 +129,19 @@ const INPUT_GENERATORS = {
     // Few islands once. After that enough calls to climb over several ropes.
     const n = i === 1 ? randomInt(1, 3) : randomInt(6, 12);
     return { n, calls: Array.from({ length: i === 1 ? 6 : randomInt(20, 40) }, () => [randomInt(0, 1), randomInt(0, n - 1), randomInt(0, n - 1)]) };
+  },
+  "graph-hierholzer": (i) => {
+    // Where looking through all roads at every step can't finish in time
+    if (i === 0) return { n: 100_000, roads: generateRounds(100_000) };
+    const n = randomInt(4, 8);
+    // A walk through all towns, so that there is a round
+    const walk = Array.from({ length: n }, (_, town) => town).sort(() => Math.random() - 0.5);
+    for (let k = randomInt(1, 6); k > 0; k--) walk.push((walk.at(-1) + randomInt(1, n - 1)) % n);
+    const roads = walk.slice(1).map((town, k) => (Math.random() < 0.5 ? [walk[k], town] : [town, walk[k]]));
+    if (i % 4 === 1) roads.pop(); // may leave a town without a road
+    if (i % 4 === 2) roads.push([walk[0], walk[1]], [walk[1], walk[2]], [walk[2], walk[3]]);
+    const isEveryTownOn = walk.every((town) => roads.some((road) => road.includes(town)));
+    return { n, roads: (isEveryTownOn ? roads : [...roads, [walk.at(-2), walk.at(-1)]]).sort(() => Math.random() - 0.5) };
   },
   "graph-floyd-warshall": (i) => {
     // Where trying every way can't finish in time

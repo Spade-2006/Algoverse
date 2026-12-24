@@ -10,6 +10,9 @@ import {
   NO_NAME, STAGE_COUNT as WALLS, cheaperPairs, createTable, explainMistake as explainWall, finished, isCheaper as isPairCheaper, look as lookOnWall, openNext, partsOf, write as writeOnWall,
 } from "../src/game/puzzles/tableOfTowns.js";
 import { playRound } from "./helpers.js";
+import {
+  STAGE_COUNT as ROUNDS, createRounds, explainMistake as explainRound, firstTowns, giveUp, goBack, goOn, look as lookRound, oddTowns, roadsLeft, start as startRound, waysOn, wholeRound,
+} from "../src/game/puzzles/lastRound.js";
 
 // ─── The Table of Towns ─────────────────────────────────────────────────
 
@@ -310,4 +313,81 @@ test("writing the same price twice changes nothing, and nothing moves once a map
   assert.equal(goToTown(written), written, "the goat waits until the town is closed");
   const end = playRound(start, settleCheapest);
   EVERY_TOLL_MOVE.forEach((move) => assert.equal(move(end), end));
+});
+
+// ─── The Last Round ────────────────────────────────────────────────────────
+const pickAny = (list) => list[Math.floor(Math.random() * list.length)];
+
+/** The method: count, begin at the right town, take any open road, and go back only when stuck. */
+function walkOn(state) {
+  if (state.phase === "choosing") return oddTowns(state).length > 2 ? giveUp(state) : startRound(withPicked(state, pickAny(firstTowns(state))));
+  const ways = waysOn(state, state.at);
+  return ways.length === 0 ? goBack(state) : goOn(withPicked(state, pickAny(ways)));
+}
+
+test("whoever counts first walks every road once, and ends at the last door", () => {
+  for (let run = 0; run < 240; run++) {
+    const begin = createRounds(run % ROUNDS);
+    const end = playRound(begin, walkOn);
+    assert.equal(end.phase, "done");
+    if (end.isImpossible) {
+      assert.equal(oddTowns(begin).length, 4);
+      continue;
+    }
+    const round = wholeRound(end);
+    const name = (a, b) => [a, b].sort().join();
+    assert.deepEqual(round.slice(1).map((town, i) => name(round[i], town)).sort(), begin.roads.map(([a, b]) => name(a, b)).sort());
+    if (begin.lastDoor !== null) assert.equal(round.at(-1), begin.lastDoor);
+  }
+});
+
+test("walking until you are stuck is not enough, and only one of the rounds is impossible", () => {
+  for (let stage = 0; stage < ROUNDS; stage++) {
+    let [stuck, walks] = [0, 0];
+    for (let run = 0; run < 60; run++) {
+      const begin = createRounds(stage);
+      assert.equal(oddTowns(begin).length, [0, 2, 4, 2][stage]);
+      assert.equal(begin.isFoggy, stage === 3);
+      if (stage === 2) {
+        begin.isles.forEach((_, town) => assert.equal(startRound(withPicked(begin, town)).phase, "lost"));
+        continue;
+      }
+      assert.equal(giveUp(begin).phase, "lost");
+      let walk = walkOn(begin);
+      while (walk.phase === "walking" && waysOn(walk, walk.at).length > 0) walk = walkOn(walk);
+      walks++;
+      if (walk.phase !== "done") stuck++;
+    }
+    if (stage !== 2) assert.ok(stuck / walks > 0.15, `${stage}: ${stuck} of ${walks}`);
+  }
+});
+
+test("every mistake on the last round is explained, and the reason is true", () => {
+  const seen = new Set();
+  for (let run = 0; run < 400; run++) {
+    let state = createRounds(run % ROUNDS);
+    while (state.phase === "choosing" || state.phase === "walking") {
+      const move = Math.random();
+      if (move < 0.6) state = walkOn(state);
+      else if (state.phase === "choosing") state = Math.random() < 0.3 ? giveUp(state) : startRound(withPicked(state, pickAny(state.isles.map((_, i) => i))));
+      else state = move < 0.9 ? lookRound(state, pickAny([-1, 1])) : goBack(state);
+    }
+    if (state.phase === "done") continue;
+    const { reason, town } = state.slip;
+    seen.add(reason);
+    if (reason === "road-left") assert.ok(waysOn(state, town).length > 0);
+    if (reason === "even-start") assert.ok(!oddTowns(state).includes(town));
+    if (reason === "last-door-first") assert.equal(town, state.lastDoor);
+    if (reason === "nobody-can") assert.ok(oddTowns(state).length > 2);
+    if (reason === "somebody-can") assert.ok(oddTowns(state).length <= 2);
+    const text = explainRound(state);
+    assert.ok(!/undefined|null|NaN|\? | {2}/.test(text), text);
+  }
+  assert.deepEqual([...seen].sort(), ["even-start", "last-door-first", "nobody-can", "road-left", "somebody-can"]);
+});
+
+test("nothing moves once the last round is over", () => {
+  const end = playRound(createRounds(1), walkOn);
+  assert.equal(roadsLeft(end), 0);
+  [startRound, giveUp, goOn, goBack, (s) => lookRound(s, 1)].forEach((move) => assert.equal(move(end), end));
 });

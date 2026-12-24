@@ -13,6 +13,7 @@ import { QUEUE_SOLUTIONS } from "../challenges/queue/solutions";
 import { MONOTONIC_STACK_SOLUTIONS } from "../challenges/monotonic-stack/solutions";
 import { GRAPH_BREADTH_FIRST_SOLUTIONS } from "../challenges/graph-breadth-first/solutions";
 import { GRAPH_BELLMAN_FORD_SOLUTIONS } from "../challenges/graph-bellman-ford/solutions";
+import { GRAPH_HIERHOLZER_SOLUTIONS } from "../challenges/graph-hierholzer/solutions";
 import { GRAPH_FLOYD_WARSHALL_SOLUTIONS } from "../challenges/graph-floyd-warshall/solutions";
 import { GRAPH_DIJKSTRA_SOLUTIONS } from "../challenges/graph-dijkstra/solutions";
 import { GRAPH_SPANNING_TREE_SOLUTIONS } from "../challenges/graph-spanning-tree/solutions";
@@ -1025,6 +1026,48 @@ export const CODEX_REGIONS = [
           ],
         },
         code: GRAPH_FLOYD_WARSHALL_SOLUTIONS,
+      },
+      {
+        id: "graph-hierholzer",
+        title: "Every Road Once (Hierholzer)",
+        quest: "The Last Round",
+        isUnlocked: (p) => !!(p.graphHierholzerUnlocked || p.quest24Solved),
+        memory: "Getting stuck is part of it. Two odd towns say where a round begins and where it ends, and all the rest is detours. The Grandmaster was stuck after eight steps, at the right door. They only had it too early.",
+        idea: "Walking through a town uses up two of its roads. So a town with an odd number can only be the first or the last, and there can be two of them or none. From the right start, walk until there is no road left. If you missed some, go back to the last town with an open road and walk a detour from there. Writing down each town as you leave it backwards puts every detour in its place.",
+        useWhen: [
+          "Every road, link or pair has to be used exactly once.",
+          "Pieces have to be put in a row so that each begins where the one before it ends.",
+          "Something must be drawn without lifting the pen.",
+          "Not for visiting every town once. That sounds the same, and nobody knows a fast way.",
+        ],
+        steps: [
+          "Count the roads at each town. More than two odd towns: there is no round.",
+          "Begin at an odd town, or anywhere if there is none.",
+          "Take an open road, mark it as walked, and put the next town on the string.",
+          "No open road here? Take this town off the string and write it down.",
+          "When the string is empty, read what you wrote from the end to the beginning.",
+          "If it is shorter than the number of roads plus one, some roads could not be reached.",
+        ],
+        pitfalls: [
+          "Stopping when you are stuck for the first time.",
+          "Marking a road as walked at only one of its two ends.",
+          "Marking pairs of towns instead of roads, when two roads join the same towns.",
+          "Looking through all roads again at every step.",
+          "A function that calls itself once per road. 200,000 calls deep is too deep in most languages.",
+        ],
+        time: "O(n + r log r)",
+        space: "O(n + r)",
+        trace: {
+          caption: "4 towns with the roads 0-1, 0-2, 2-3 and 3-0. Towns 0 and 1 are odd, so it begins at 0. The number above a town says how many of its roads are still open",
+          values: [0, 1, 2, 3],
+          rows: [
+            { marks: { 0: "3", 1: "1", 2: "2", 3: "2" }, out: [], note: "The smallest number first: from 0 to 1." },
+            { marks: { 0: "2", 1: "0", 2: "2", 3: "2" }, out: [], note: "Stuck in 1, with three roads left. Write down 1, and go back to 0." },
+            { marks: { 0: "1", 2: "1", 3: "2" }, out: [1], note: "There is an open road here. From 0 to 2, on to 3, and back to 0." },
+            { marks: { 0: "0", 2: "0", 3: "0" }, out: [1], note: "Nothing is left. Write down 0, 3, 2 and 0. From the end to the beginning, that is 0, 2, 3, 0, 1." },
+          ],
+        },
+        code: GRAPH_HIERHOLZER_SOLUTIONS,
       },
     ],
   },

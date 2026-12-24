@@ -296,6 +296,57 @@ function pricesFromGate(n, roads, start = 0) {
 const tableOfPrices = (n, roads) =>
   Array.from({ length: n }, (_, start) => pricesFromGate(n, roads, start).map((price) => (price === Infinity ? 1000000 : price)));
 
+/** A ring of towns with a short cut past each of them, last road first. The backend harnesses use the same formula. */
+export function generateRounds(length) {
+  const roads = [];
+  for (let i = length - 1; i >= 0; i--) roads.push([i, (i + 1) % length], [(i + 2) % length, i]);
+  return roads;
+}
+
+/**
+ * The round with the smallest numbers first that goes down every road once, or an empty list.
+ * Puts each detour into the round where it leaves it, so that nothing has to be read backwards.
+ */
+function smallestRound(n, roads) {
+  const ways = Array.from({ length: n }, () => []);
+  roads.forEach(([a, b], i) => {
+    ways[a].push([b, i]);
+    ways[b].push([a, i]);
+  });
+  ways.forEach((list) => list.sort((x, y) => x[0] - y[0]));
+  const odd = ways.flatMap((list, town) => (list.length % 2 ? [town] : []));
+  if (odd.length > 2) return [];
+
+  const next = new Array(n).fill(0); // the first of its roads that may still be open
+  const isWalked = new Array(roads.length).fill(false);
+  const walkFrom = (town) => {
+    const steps = [{ town, after: null }];
+    for (let at = town; ;) {
+      while (next[at] < ways[at].length && isWalked[ways[at][next[at]][1]]) next[at]++;
+      if (next[at] === ways[at].length) return steps;
+      const [to, road] = ways[at][next[at]];
+      isWalked[road] = true;
+      steps.at(-1).after = { town: to, after: null };
+      steps.push(steps.at(-1).after);
+      at = to;
+    }
+  };
+  const open = walkFrom(odd[0] ?? 0);
+  const [first] = open;
+  while (open.length > 0) {
+    const step = open.pop();
+    const { after } = step;
+    const detour = walkFrom(step.town);
+    if (detour.length === 1) continue;
+    step.after = detour[1];
+    detour.at(-1).after = after;
+    for (const added of detour.slice(1)) open.push(added);
+  }
+  const round = [];
+  for (let step = first; step; step = step.after) round.push(step.town);
+  return round.length === roads.length + 1 ? round : [];
+}
+
 const sameList = (received, expected) =>
   Array.isArray(received) && received.length === expected.length && received.every((value, i) => value === expected[i]);
 
@@ -350,6 +401,9 @@ const VERIFIERS = {
 
   "graph-union-find": ({ length, n, calls }, received) =>
     sameList(received, length ? summarise(answerRafts(length, generateRopes(length))) : answerRafts(n, calls)),
+
+  "graph-hierholzer": ({ length, n, roads }, received) =>
+    sameList(received, length ? summarise(smallestRound(length, generateRounds(length))) : smallestRound(n, roads)),
 
   "graph-floyd-warshall": ({ length, n, roads }, received) => {
     if (length) return sameList(received, summarise(tableOfPrices(length, generateGifts(length)).flat()));

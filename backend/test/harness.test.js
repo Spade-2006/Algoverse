@@ -16,6 +16,7 @@ import { MONOTONIC_STACK_SOLUTIONS } from "../../frontend/src/challenges/monoton
 import { DEPTH_FIRST_SOLUTIONS } from "../../frontend/src/challenges/depth-first/solutions.js";
 import { GRAPH_BREADTH_FIRST_SOLUTIONS } from "../../frontend/src/challenges/graph-breadth-first/solutions.js";
 import { GRAPH_BELLMAN_FORD_SOLUTIONS } from "../../frontend/src/challenges/graph-bellman-ford/solutions.js";
+import { GRAPH_HIERHOLZER_SOLUTIONS } from "../../frontend/src/challenges/graph-hierholzer/solutions.js";
 import { GRAPH_FLOYD_WARSHALL_SOLUTIONS } from "../../frontend/src/challenges/graph-floyd-warshall/solutions.js";
 import { GRAPH_DIJKSTRA_SOLUTIONS } from "../../frontend/src/challenges/graph-dijkstra/solutions.js";
 import { GRAPH_SPANNING_TREE_SOLUTIONS } from "../../frontend/src/challenges/graph-spanning-tree/solutions.js";
@@ -29,7 +30,7 @@ import { BREADTH_FIRST_SOLUTIONS } from "../../frontend/src/challenges/breadth-f
 import { KADANE_SOLUTIONS } from "../../frontend/src/challenges/kadane/solutions.js";
 
 const readJson = (path) => JSON.parse(fs.readFileSync(new URL(path, import.meta.url), "utf8"));
-const IDS = ["binary-search", "two-pointers", "sliding-window", "prefix-sum", "answer-search", "kadane", "linked-list", "fast-slow", "stack", "queue", "monotonic-stack", "depth-first", "breadth-first", "search-tree", "common-ancestor", "heap", "graph-breadth-first", "graph-two-colours", "graph-order", "graph-union-find", "graph-spanning-tree", "graph-dijkstra", "graph-bellman-ford", "graph-floyd-warshall"];
+const IDS = ["binary-search", "two-pointers", "sliding-window", "prefix-sum", "answer-search", "kadane", "linked-list", "fast-slow", "stack", "queue", "monotonic-stack", "depth-first", "breadth-first", "search-tree", "common-ancestor", "heap", "graph-breadth-first", "graph-two-colours", "graph-order", "graph-union-find", "graph-spanning-tree", "graph-dijkstra", "graph-bellman-ford", "graph-floyd-warshall", "graph-hierholzer"];
 
 test("every stored expected answer satisfies the verifier", () => {
   for (const id of IDS) {
@@ -306,6 +307,52 @@ test("first round: the usual mistakes give a wrong number", () => {
   for (const [name, code] of Object.entries(mistakes)) {
     assert.notEqual(code, right, name);
     assert.ok(!checkAnswers("graph-breadth-first", tests, runJs("graph-breadth-first", code, tests).stdout).every(Boolean), name);
+  }
+});
+
+speedTest("last round: the reference passes every test, and looking through all roads at every step is too slow", async () => {
+  await assertOnlyFastPasses("graph-hierholzer", GRAPH_HIERHOLZER_SOLUTIONS.javascript, `function everyRoadOnce(n, roads) {
+    const count = new Array(n).fill(0);
+    for (const [a, b] of roads) { count[a]++; count[b]++; }
+    const odd = count.map((c, town) => town).filter((town) => count[town] % 2);
+    if (odd.length > 2) return [];
+    const walked = roads.map(() => false);
+    const string = [odd.length ? odd[0] : 0];
+    const round = [];
+    while (string.length) {
+      const at = string[string.length - 1];
+      let best = -1, to = n;
+      for (let i = 0; i < roads.length; i++) {
+        if (walked[i] || (roads[i][0] !== at && roads[i][1] !== at)) continue;
+        const other = roads[i][0] === at ? roads[i][1] : roads[i][0];
+        if (other < to) { to = other; best = i; }
+      }
+      if (best < 0) round.push(string.pop());
+      else { walked[best] = true; string.push(to); }
+    }
+    return round.length === roads.length + 1 ? round.reverse() : [];
+  }`);
+});
+
+const ROUND_MISTAKES = {
+  "stopping when stuck": (right) => right.replace("while (string.length > 0) {", "for (;;) {")
+    .replace("round.push(string.pop()); // stuck: write it down and go back", "return string.length === roads.length + 1 ? string : [];"),
+  "forgetting to read it backwards": (right) => right.replace("round.reverse()", "round"),
+  "always beginning in town 0": (right) => right.replace("odd.length > 0 ? odd[0] : 0", "0"),
+  "beginning at the larger odd town": (right) => right.replace("odd[0] : 0", "odd[odd.length - 1] : 0"),
+  "not counting the roads": (right) => right.replace("if (odd.length > 2) return [];", "").replace("round.length === roads.length + 1 ? round.reverse() : []", "round.reverse()"),
+  "roads that nobody can reach": (right) => right.replace("round.length === roads.length + 1 ? round.reverse() : []", "round.reverse()"),
+  "the largest number first": (right) => right.replace("y[0] - x[0]", "x[0] - y[0]"),
+  "walking a road back again": (right) => right.replace("walked[road] = true;", ""),
+};
+
+test("last round: the usual mistakes give a wrong round", () => {
+  const tests = readTests("graph-hierholzer").filter(({ input }) => input.roads);
+  const right = GRAPH_HIERHOLZER_SOLUTIONS.javascript;
+  for (const [name, spoil] of Object.entries(ROUND_MISTAKES)) {
+    const code = spoil(right);
+    assert.notEqual(code, right, name);
+    assert.ok(!checkAnswers("graph-hierholzer", tests, runJs("graph-hierholzer", code, tests).stdout).every(Boolean), name);
   }
 });
 

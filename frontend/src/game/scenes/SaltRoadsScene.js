@@ -9,6 +9,7 @@ import { ARRIVAL, GATES, HOUSE } from "../quests/saltDialogue";
 import { TollGatesQuest } from "../quests/tollGatesQuest";
 import { GenerousRoadQuest } from "../quests/generousRoadQuest";
 import { TableOfTownsQuest } from "../quests/tableOfTownsQuest";
+import { LastRoundQuest } from "../quests/lastRoundQuest";
 import { RegionScene } from "./regionScene";
 
 const ISLES_GATE = { x: 2432, y: 130 };
@@ -169,7 +170,7 @@ export default class SaltRoadsScene extends RegionScene {
 
     this.createDialogueUI();
     this.createControls();
-    this.createQuests(map, [TollGatesQuest, GenerousRoadQuest, TableOfTownsQuest]);
+    this.createQuests(map, [TollGatesQuest, GenerousRoadQuest, TableOfTownsQuest, LastRoundQuest]);
     this.lightLamps(false);
     this.startCamera(map);
     this.listenForTrials();

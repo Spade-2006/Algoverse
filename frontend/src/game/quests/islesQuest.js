@@ -319,8 +319,12 @@ export class IslesQuest extends RegionQuest {
     const before = this.state;
     const move = this.play(before, key.toLowerCase());
     if (!move) return; // not one of its keys
-    const { after, sound = "select" } = move;
+    this.take(move);
+  }
 
+  /** Shows what a move changed. */
+  take({ after, sound = "select" }) {
+    const before = this.state;
     if (after === before) audio.sfx("wrong"); // a key that means nothing here
     else if (after.phase !== "lost" && after.at !== before.at) this.sail(after);
     else this.show(after, sound);
@@ -363,13 +367,18 @@ export class IslesQuest extends RegionQuest {
     this.handleLoss(reason, lines.lost(reason), () => this.startRound(state.stage));
   }
 
-  /** A click on a place looks at it, as if [D] had been pressed until it was reached. */
-  handleClick(x, y) {
-    if (this.isBusy() || !this.describePanel()[2].includes("[D] Look")) return;
-    const clicked = this.state.isles.findIndex((_, i) => {
+  /** The place under the pointer, or -1. */
+  placeAt(x, y) {
+    return this.state.isles.findIndex((_, i) => {
       const place = this.placeOf(i);
       return Math.abs(x - place.x) < ISLE.width / 2 && Math.abs(y - place.y) < ISLE.height / 2 + 8;
     });
+  }
+
+  /** A click on a place looks at it, as if [D] had been pressed until it was reached. */
+  handleClick(x, y) {
+    if (this.isBusy() || !this.describePanel()[2].includes("[D] Look")) return;
+    const clicked = this.placeAt(x, y);
     let after = this.state;
     for (let i = 0; i < this.state.isles.length && after?.picked !== clicked; i++) after = this.play(after, "d")?.after;
     if (clicked >= 0 && after?.picked === clicked && after !== this.state) this.show(after, "select");

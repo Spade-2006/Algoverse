@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="90" height="56" tilewidth="32" tileheight="32" infinite="0" nextlayerid="9" nextobjectid="116">
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="90" height="56" tilewidth="32" tileheight="32" infinite="0" nextlayerid="10" nextobjectid="124">
  <tileset firstgid="1" source="../../plains-of-origins/tilesets/Desert/8. Desert.tsx"/>
  <tileset firstgid="1505" source="../tilesets/salt.tsx"/>
  <layer id="1" name="Ground" width="90" height="56">
@@ -592,6 +592,32 @@
    <point/>
   </object>
   <object id="115" name="prop" type="skull" x="2130" y="890">
+   <point/>
+  </object>
+ </objectgroup>
+ <objectgroup id="9" name="Last Round">
+  <object id="116" name="last_grandmaster" x="2010" y="1500">
+   <point/>
+  </object>
+  <object id="117" name="last_door" x="2712" y="1510">
+   <point/>
+  </object>
+  <object id="118" name="table" x="2600" y="1600">
+   <point/>
+  </object>
+  <object id="119" name="neighbours" x="2300" y="1606">
+   <point/>
+  </object>
+  <object id="120" name="prop" type="lamp" x="1950" y="1462">
+   <point/>
+  </object>
+  <object id="121" name="prop" type="flower-cactus" x="2450" y="1624">
+   <point/>
+  </object>
+  <object id="122" name="prop" type="dry-bush" x="2180" y="1624">
+   <point/>
+  </object>
+  <object id="123" name="prop" type="stones" x="2100" y="1604">
    <point/>
   </object>
  </objectgroup>

@@ -26,6 +26,8 @@ import graphBreadthFirstMeta from "./graph-breadth-first/challenge.json";
 import graphBreadthFirstTests from "./graph-breadth-first/tests/tests.json";
 import graphBellmanFordMeta from "./graph-bellman-ford/challenge.json";
 import graphBellmanFordTests from "./graph-bellman-ford/tests/tests.json";
+import graphHierholzerMeta from "./graph-hierholzer/challenge.json";
+import graphHierholzerTests from "./graph-hierholzer/tests/tests.json";
 import graphFloydWarshallMeta from "./graph-floyd-warshall/challenge.json";
 import graphFloydWarshallTests from "./graph-floyd-warshall/tests/tests.json";
 import graphDijkstraMeta from "./graph-dijkstra/challenge.json";
@@ -146,6 +148,16 @@ const CHALLENGE_REGISTRY = {
       java: `static int[] whoAnswers(int[] heights) {\n    // Write your Monotonic Stack solution here\n    \n}`,
       python: `def whoAnswers(heights):\n    # Write your Monotonic Stack solution here\n    pass`,
       javascript: `function whoAnswers(heights) {\n    // Write your Monotonic Stack solution here\n    \n}`,
+    },
+  },
+  "graph-hierholzer": {
+    meta: graphHierholzerMeta,
+    tests: graphHierholzerTests,
+    starters: {
+      cpp: `vector<int> everyRoadOnce(int n, vector<vector<int>> roads) {\n    // Count the roads, then walk until you are stuck\n    \n}`,
+      java: `static int[] everyRoadOnce(int n, int[][] roads) {\n    // Count the roads, then walk until you are stuck\n    \n}`,
+      python: `def everyRoadOnce(n, roads):\n    # Count the roads, then walk until you are stuck\n    pass`,
+      javascript: `function everyRoadOnce(n, roads) {\n    // Count the roads, then walk until you are stuck\n    \n}`,
     },
   },
   "graph-floyd-warshall": {

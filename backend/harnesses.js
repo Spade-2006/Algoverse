@@ -92,6 +92,10 @@ export function buildHarness(language, playerCode, allTests, challengeId, tag) {
       length ? { length, shape: "tolls", numbers: [0, length - 1] } : { n, roads, numbers: [start, goal] }));
     return GRAPH_HARNESSES[language](playerCode, renamed, tag, "cheapestWay");
   }
+  if (challengeId === "graph-hierholzer") {
+    const renamed = inputs.map(({ n, roads, length }) => (length ? { length, shape: "rounds", numbers: [] } : { n, roads, numbers: [] }));
+    return GRAPH_HARNESSES[language](playerCode, renamed, tag, "everyRoadOnce");
+  }
   if (challengeId === "graph-floyd-warshall") {
     const renamed = inputs.map(({ n, roads, length }) => (length ? { length, shape: "gifts", numbers: [] } : { n, roads, numbers: [] }));
     return GRAPH_HARNESSES[language](playerCode, renamed, tag, "everyPrice");
@@ -1477,7 +1481,7 @@ const GRAPH_HARNESSES = {
   javascript: buildJsGraphHarness,
 };
 
-/** The roads of a speed test: "net" for a row with short cuts, "ring", "row" for a row in a hidden order, "calls" for ropes and questions, "ropes" for ropes with a length, "tolls" for roads with a price, or "gifts" for one-way roads that may pay. */
+/** The roads of a speed test: "net" for a row with short cuts, "ring", "row" for a row in a hidden order, "calls" for ropes and questions, "ropes" for ropes with a length, "tolls" for roads with a price, "gifts" for one-way roads that may pay, or "rounds" for a ring with short cuts, last road first. */
 const makeRoads = ({ length, shape = "net" }) => `_makeRoads(${length}, "${shape}")`;
 
 /** What goes after the roads. */
@@ -1588,6 +1592,13 @@ std::vector<std::vector<int>> _makeRoads(int n, const std::string& shape) {
         for (int i = n - 2; i >= 0; --i) roads.push_back({ place(i), place(i + 1) });
         return roads;
     }
+    if (shape == "rounds") {
+        for (int i = n - 1; i >= 0; --i) {
+            roads.push_back({ i, (i + 1) % n });
+            roads.push_back({ (i + 2) % n, i });
+        }
+        return roads;
+    }
     if (shape == "ring") {
         for (int first = 0; first < 2; ++first) for (int i = first; i + 1 < n; i += 2) roads.push_back({ i, i + 1 });
         roads.push_back({ n - 1, 0 });
@@ -1689,6 +1700,13 @@ public class Main {
             }
             return roads.toArray(new int[0][]);
         }
+        if (shape.equals("rounds")) {
+            for (int i = n - 1; i >= 0; i--) {
+                roads.add(new int[]{ i, (i + 1) % n });
+                roads.add(new int[]{ (i + 2) % n, i });
+            }
+            return roads.toArray(new int[0][]);
+        }
         if (shape.equals("ring")) {
             for (int first = 0; first < 2; first++) for (int i = first; i + 1 < n; i += 2) roads.add(new int[]{ i, i + 1 });
             roads.add(new int[]{ n - 1, 0 });
@@ -1749,6 +1767,8 @@ def _make_roads(n, shape):
     if shape == "row":
         place = lambda i: n - (i + 1) // 2 if i % 2 else i // 2
         return [[place(i), place(i + 1)] for i in range(n - 2, -1, -1)]
+    if shape == "rounds":
+        return [road for i in range(n - 1, -1, -1) for road in ([i, (i + 1) % n], [(i + 2) % n, i])]
     if shape == "ring":
         return [[i, i + 1] for first in range(2) for i in range(first, n - 1, 2)] + [[n - 1, 0]]
     roads = []
@@ -1827,6 +1847,10 @@ function _makeRoads(n, shape) {
   if (shape === "row") {
     const place = (i) => (i % 2 ? n - (i + 1) / 2 : i / 2);
     for (let i = n - 2; i >= 0; i--) roads.push([place(i), place(i + 1)]);
+    return roads;
+  }
+  if (shape === "rounds") {
+    for (let i = n - 1; i >= 0; i--) roads.push([i, (i + 1) % n], [(i + 2) % n, i]);
     return roads;
   }
   if (shape === "ring") {

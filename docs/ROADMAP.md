@@ -29,8 +29,12 @@ the Soul-Bind Pillars (called `quest1` in the code and "Quest I" in the README).
 | 21 (built) | The Salt Roads, and Quest 22: The Toll Gates | Dijkstra |
 | 22 (built) | Quest 23: The Generous Road | Bellman-Ford |
 | 23 (built) | Quest 24: The Table of Towns | Floyd-Warshall |
-| 24 | Quest 25: The Last Round | Every Road Once (Hierholzer) |
-| 25 to 29 | Quests 26 to 30, not planned yet | |
+| 24 (built) | Quest 25: The Last Round | Every Road Once (Hierholzer) |
+| 25 | Quest 26: The Goose Stair | One table row (climbing at the lowest cost) |
+| 26 | Quest 27: The Exact Jar | Fewest coins |
+| 27 | Quest 28: The Rucksack | 0/1 knapsack |
+| 28 | Quest 29: The Two Diaries | Longest common subsequence |
+| 29 | Quest 30: One Word | Edit distance |
 | 30 (prepared) | Public release, once there are 30 quests | |
 
 ## The rule every quest follows
@@ -672,25 +676,29 @@ Dry hills above the lake, where the sea used to be, with a toll gate on every ro
 - **To pick up later:** the way to the town without a name was worked out from everywhere, because
   nobody knew where the other one was. It is the last door on the post round (Quest 25).
 
-### Quest 25: The Last Round (Every Road Once, Hierholzer)
+### Quest 25: The Last Round (Every Road Once, Hierholzer) (built)
 
-- **Scene:** the Hero must walk every road once, and none twice, with the post for every
-  door. The Grandmaster has already set off, and is stuck.
+- **Scene:** the post goes down every road once, and down none of them twice. The Grandmaster has
+  already set off, and is stuck after eight steps.
 - **Rounds 1 and 2:** count the roads at each town. With no odd towns, the walk ends where it
-  began. With two, it must start at one and it can only end at the other. With more, it can't
-  be done.
-- **The walk:** always take the road to the smallest number. When there is none left, write
-  this town down, step back, and look again. The list, read backwards, is the round.
-- **Rounds 3 and 4:** in a sandstorm. Only this town's roads and the end of the way back can be seen.
-  One of the rounds can't be walked, and the Hero must say so first.
-- **Why luck fails:** the walk itself is not the test. From the right start, stumbling along
-  finishes most maps. So every step is judged: a road must be taken while there is one, and a town
-  written down only when there is none.
+  began. With two, it must start at one and it can only end at the other.
+- **The walk:** take any open road. When there is none, go back along the string to the last town
+  that has one. Every town left backwards is written down, from the end of the round to its beginning.
+- **Round 3** can't be walked, and the Hero must say so. Two Neighbours have argued about its seven
+  bridges for a hundred years.
+- **Round 4:** in a sandstorm. Only one town and its roads can be seen. One of the two odd towns
+  is the last door, so the round has to begin at the other.
+- **Five mistakes**, each explained with the real numbers: beginning in an even town, beginning at the
+  last door, beginning where nobody can, giving up too early, and going back while a road is open.
+- **Why luck fails:** from the right start the walk can't go wrong, so the choice of the start is the
+  test. Only maps are used on which careless walking gets stuck often.
+- **Files:** `lastRound.js` (rules), `lastRoundQuest.js`, `lastRoundDialogue.js`.
 - **Trial:** `everyRoadOnce(n, roads)`: the round with the smallest numbers first, or an empty
-  list. That has one right answer, so a big test can be checked. One has 200,000 roads.
-- **Joke:** a town with seven bridges, whose people have argued about this for years. The Hero
-  counts for ten seconds. Nobody thanks them.
-- **Why it is last:** two odd towns decide where a round ends. It can only end at one door.
+  list. That has one right answer, so a big test can be checked. One has 200,000 roads. The solution
+  was compared with trying every walk on 4,400 small maps, with several roads between two towns.
+- **Ending:** the Grandmaster can't knock, and calls it being thorough. Nobody answers. There are two
+  cups, one of them warm, and a note: "Gone for water. Back soon." The table is carried outside, and
+  it has three chairs. The Tollkeeper charges nothing for the last stop.
 
 ### The story across the nine
 
@@ -716,7 +724,6 @@ Isles ask where the one who wrote it went. The Salt Roads ask what it takes to f
   have GOT to be joking." The Grandmaster takes the chair by the cold cup, and waits.
 - **What stays unsaid:** both names, and whose table it is. The Hero counts the chairs, and
   there are three.
-- This leaves Quests 26 to 30 something to finish.
 
 ### Order of work
 
@@ -725,7 +732,7 @@ Isles ask where the one who wrote it went. The Salt Roads ask what it takes to f
    number of places and a list of roads, `[a, b]` or `[a, b, price]`, and some more numbers.
 2. **Quests 18 to 21**, one at a time, each played through before the next.
 3. **Quest 22 (done), with the scene and map of the Salt Roads.**
-4. **Quests 23 and 24 (done), then Quest 25.**
+4. **Quests 23 to 25 (done).**
 
 In the code these are `quest16` to `quest24`.
 
@@ -738,6 +745,39 @@ In the code these are `quest16` to `quest24`.
   compared with trying everything on 4,000 small maps, and always agreed.
 - **Fairness:** each puzzle's generator must throw away maps on which a shortcut happens to
   work, and a test must prove it.
+
+## Phases 25 to 29: The Long Water (dynamic programming)
+
+"Soon" gets longer and longer. Two rows of footprints lead up the mountain behind the last door, and
+between them the marks of two buckets. The Hero leaves a note, "Gone to look for you. Back soon.",
+and they follow. All five quests are about the same idea: work out the small answers first, write
+them down, and never work one out twice.
+
+- **Map:** a new scene, `LongWaterScene`, on snow, with a frozen stream. Five terraces, one above
+  the other. Each stair is opened by the quest below it.
+- **What the five share:** `table.js` (rules) and `waterQuest.js` (drawing). A table is filled in
+  one place at a time. For each place the hero clicks the place it comes from. A choice is right if
+  its value is the best one, so ties can go either way.
+- **Trials** share one harness. Each gets lists, words and numbers, and returns one number.
+
+| Quest | The puzzle | Trial and speed test |
+|---|---|---|
+| 26 The Goose Stair | Every step has geese on it. Climb one step or two at a time, and wake as few as possible. In the snow only the last two signs can be read, and that is enough | `fewestHonks(geese)`, 1,000,000 steps |
+| 27 The Exact Jar | Fill a jar to the brim with as few buckets as possible. The largest bucket first is wrong | `fewestBuckets(sizes, jar)`, a jar of 100,000 |
+| 28 The Rucksack | First pack by hand, then by table: take the thing, or leave it? | `bestPack(limit, weights, worths)`, 100 things and a limit of 10,000 |
+| 29 The Two Diaries | First tie the same days together with threads that never cross, then by table | `sharedDays(a, b)`, 1,500 days each |
+| 30 One Word | Turn one word into another with as few changes as possible | `fewestChanges(from, to)`, 1,500 letters each |
+
+- **New voices:** the Goose ("HONK."), the Cooper, who makes excellent buckets with one small
+  problem each, and the Mule, called Maybe, who says "No."
+- **What each quest leaves behind:** the quietest steps are worn, by somebody who knows them. The
+  Cooper sold two buckets, one of them "for somebody who is late". The list in the rucksack has three
+  cups on it, and one small coat. The two diaries agree on more days than either would admit, and
+  the last page says "I shall take the upper path home".
+- **The end of Quest 30 is not the end of the story.** At the spring stands a full bucket, and the
+  water in it still moves. They run home. Their note has been turned over: "Gone to look for YOU.
+  Back soon." They left the door open, and it is shut. Then somebody knocks, from the inside.
+  Black, and a card: "BACK SOON."
 
 ## How the two of them talk
 

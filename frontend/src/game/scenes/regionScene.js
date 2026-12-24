@@ -49,7 +49,7 @@ const SPEAKER_COLORS = {
   SIGNPOST: "#e8b878", "RED POSTMASTER": "#ff8a7a", "BLUE POSTMASTER": "#8ab4ff",
   "A CLERK": "#ffb3d1", "ANOTHER CLERK": "#a9e6c4",
   "CAPTAIN OF ELEVEN": "#ffb07a", "CAPTAIN OF ONE": "#7fe0d8",
-  TOLLKEEPER: "#f2a65a", GOAT: "#ffffff", HOST: "#c8ec8a", ACCOUNTANT: "#9fd8b0",
+  TOLLKEEPER: "#f2a65a", GOAT: "#ffffff", HOST: "#c8ec8a", ACCOUNTANT: "#9fd8b0", NEIGHBOUR: "#ff9d8a", "OTHER NEIGHBOUR": "#8fc7de",
 };
 
 // ─── Safe Bounding Box Helper ─────────────────────────────────────────────────
