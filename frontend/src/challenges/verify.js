@@ -77,7 +77,24 @@ function largestInRows(tree) {
   return largest;
 }
 
+/** The way up from one value of a tree given row by row, ending at the top. */
+function valuesUpFrom(tree, value) {
+  const parents = [];
+  let next = 1;
+  tree.forEach((knot, i) => {
+    if (knot !== null) parents[next++] = parents[next++] = i; // both sides
+  });
+  const way = [];
+  for (let i = tree.indexOf(value); i !== undefined; i = parents[i]) way.push(tree[i]);
+  return way;
+}
+
 const VERIFIERS = {
+  "common-ancestor": ({ tree, a, b }, received) => {
+    const aboveA = valuesUpFrom(tree, a);
+    return received === valuesUpFrom(tree, b).find((value) => aboveA.includes(value));
+  },
+
   "search-tree": ({ tree }, received) =>
     received === valuesInOrder(tree).every((value, i, values) => i === 0 || values[i - 1] < value),
 

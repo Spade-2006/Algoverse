@@ -263,6 +263,18 @@ The Code Trial asks for `isInOrder(root)`. Checking each nest only against the o
 
 ---
 
+## 👣 Quest XIV — The Two Paths
+
+Two travellers walked the same trail, one with a bucket and one with a lantern. The Leaves insist that there were nine, and a horse.
+
+- Every signpost tells the fork above it who can be found below: the bucket, the lantern, both or nobody. The Hero writes the answers from the bottom up.
+- One wrong answer is repeated by every post above it, and shows only at the top.
+- Then the Hero walks down again, and points once at the place where the two ways part.
+
+The Code Trial asks for `whereTheyMeet(root, a, b)`. In some tests one of the two is the answer.
+
+---
+
 ## 📜 Ancient Codex
 
 Algorithms discovered during the journey are permanently recorded inside the **Ancient Codex**.
@@ -394,8 +406,11 @@ Progression can include:
        ├── 🏮 Lantern Tree
        │       └── Level Order
        │
-       └── 🪺 Nesting Tree
-               └── Search Tree
+       ├── 🪺 Nesting Tree
+       │       └── Search Tree
+       │
+       └── 👣 Two Paths
+               └── Common Ancestor
 ```
 
 ---
@@ -417,7 +432,8 @@ Progression can include:
 | 🌱 Root Maze | Tree Traversal (Depth First) |
 | 🏮 Lantern Tree | Level Order (Breadth First) |
 | 🪺 Nesting Tree | Binary Search Tree |
-| Verdant Arbor, next | Common Ancestor, Heap |
+| 👣 Two Paths | Lowest Common Ancestor |
+| Verdant Arbor, next | Heap |
 
 Each concept is designed to be introduced through **gameplay first**, followed by its coding challenge.
 
@@ -563,7 +579,8 @@ The detailed plan, including the design of the next quest, is in [docs/ROADMAP.m
 - [x] Verdant Arbor, and the Tree Traversal quest
 - [x] Level Order quest
 - [x] Search Tree quest
-- [ ] Common Ancestor and Heap quests
+- [x] Common Ancestor quest
+- [ ] Heap quest
 - [ ] More regions
 - [ ] More enemies and puzzles
 - [ ] Expanded progression system

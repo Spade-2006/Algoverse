@@ -19,7 +19,7 @@ the Soul-Bind Pillars (called `quest1` in the code and "Quest I" in the README).
 | 11 (built) | Verdant Arbor, and Quest 12: The Root Maze | Tree Traversal (Depth First) |
 | 12 (built) | Quest 13: The Lantern Tree | Level Order (Breadth First) |
 | 13 (built) | Quest 14: The Nesting Tree | Binary Search Tree |
-| 14 | Quest 15: The Two Paths | Lowest Common Ancestor |
+| 14 (built) | Quest 15: The Two Paths | Lowest Common Ancestor |
 | 15 | Quest 16: The Last Letters, and an ending for the Arbor | Heap |
 | 16 | Public release. It needs nothing from phases 11 to 15, so it can come first | |
 
@@ -221,7 +221,7 @@ The name stays unknown. A door on the far side of the Well leads to the next reg
 One quest at a time, each played through before the next. The cups came with Quest 8,
 and the Well's room and stair with Quest 11.
 
-## Phases 11 to 15: Verdant Arbor (Quests 12 to 14 are built)
+## Phases 11 to 15: Verdant Arbor (Quests 12 to 15 are built)
 
 A forest, reached through the door at the bottom of the Well. Everything here is about
 trees. Five quests again, each using something from the Temple.
@@ -308,18 +308,21 @@ trees. Five quests again, each using something from the Temple.
 - **Joke:** the intruder is the four-ton stone duck lost in Quest 7. Nobody asks how it got
   up there. "Quickly."
 
-### Quest 15: The Two Paths (Lowest Common Ancestor)
+### Quest 15: The Two Paths (Lowest Common Ancestor, built)
 
-- **Scene:** two old trails of footprints come down from different ends of the forest.
-  Somewhere they join.
-- **Rows 1 and 2:** each fork asks its two sides what they found, and says one thing to the
-  fork above: nothing, the first traveller, the second, or both.
-- **Rows 3 and 4:** in the dark. Only one fork and its two answers can be seen. In one
-  row, a traveller is standing on the other one's path.
-- **Why luck fails:** every fork must be answered, with four choices each, and a wrong
+- **Code:** `twoPaths.js` in `puzzles/`, `pathsQuest.js` and `pathsDialogue.js` in
+  `quests/`, and the "Two Paths" object layer.
+- **Scene:** two travellers came in at the top of a trail that forks downhill, one with a
+  bucket and one with a lantern. Somewhere their ways part.
+- **Trails 1 and 2:** from the bottom up, every place says one thing to the fork above:
+  nobody, the bucket, the lantern, or both. Then the Hero walks down again and points once
+  at the lowest place that said both.
+- **Trails 3 and 4:** in the dark. Only one place and its two answers can be seen. In trail
+  3, one traveller stopped on the other one's way.
+- **Why luck fails:** every place must be answered, with four choices each, and a wrong
   answer travels all the way up.
-- **Trial:** `whereTheyMeet(root, a, b)`: the value of the lowest fork above both. In some
-  tests one of the two is that fork.
+- **Trial:** `whereTheyMeet(root, a, b)`: the value of the lowest place above both. In some
+  tests one of the two is that place.
 - **Joke:** the Leaves insist that there were nine travellers and a horse.
 
 ### Quest 16: The Last Letters (Heap, and the end of the Arbor)
@@ -346,7 +349,7 @@ The Temple asked who left. The Arbor asks where they went, and why they never ca
 | 12 | An empty bucket, left at the first fork. It has been cleaned and mended many times since |
 | 13 | One lantern hung for every year that somebody waited. For once the Leaves agree: there were two of them |
 | 14 | An old campfire, and a log worn smooth, with a view of the old army road. Somebody watched the wrong road |
-| 15 | Two trails that join. One is the young voice's. The other is the tired one's, who left the line at last and went looking |
+| 15 | Two trails that part, and a flat stone with a cup from each traveller. One trail is the young voice's. The other is the tired one's, who left the line at last and went looking |
 | 16 | The letters. Every one begins "I only went for water", and none was sent |
 
 - **The turn, in Quest 15:** both came to the same place, year after year, and never on the

@@ -94,6 +94,11 @@ const TRACKS = {
     chords: [[45, 57, 60, 64], [41, 53, 57, 60], [43, 55, 59, 62], [40, 52, 55, 59]],
     melody: [76, 79, 81, 84, 86, 88],
   },
+  paths: {
+    chordSeconds: 8, wave: "sine", pluckChance: 0.35,
+    chords: [[45, 52, 57, 60], [41, 53, 57, 60], [48, 55, 60, 64], [43, 50, 55, 59]],
+    melody: [64, 67, 69, 72, 76],
+  },
 };
 
 // [midi note, start seconds, length seconds, wave]

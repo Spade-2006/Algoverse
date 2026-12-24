@@ -6,6 +6,7 @@ import { PROPS, addProp } from "../quests/props";
 import { ensureTexture } from "../quests/regionQuest";
 import { LanternQuest } from "../quests/lanternQuest";
 import { NestingQuest } from "../quests/nestingQuest";
+import { PathsQuest } from "../quests/pathsQuest";
 import { RootMazeQuest } from "../quests/rootMazeQuest";
 import { RegionScene } from "./regionScene";
 
@@ -63,7 +64,7 @@ function paintHole(context) {
 /**
  * Verdant Arbor: a forest around the Great Tree, with five clearings. Each solved
  * quest brings one of its branches into leaf. Brambles close the other
- * clearings until the quest before is solved; two of the quests are not built yet.
+ * clearings until the quest before is solved; the last quest is not built yet.
  */
 export default class VerdantArborScene extends RegionScene {
   constructor() {
@@ -108,7 +109,7 @@ export default class VerdantArborScene extends RegionScene {
 
     this.createDialogueUI();
     this.createControls();
-    this.createQuests(map, [RootMazeQuest, LanternQuest, NestingQuest]);
+    this.createQuests(map, [RootMazeQuest, LanternQuest, NestingQuest, PathsQuest]);
     this.showBranches(false);
     this.startCamera(map);
     this.listenForTrials();

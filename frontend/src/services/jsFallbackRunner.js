@@ -96,6 +96,19 @@ const INPUT_GENERATORS = {
     return { heights: Array.from({ length: randomInt(1, 20) }, () => randomInt(0, 12)) };
   },
   "depth-first": () => ({ tree: randomTree() }),
+  "common-ancestor": () => {
+    const tree = randomTree();
+    const places = placesInOrder(tree);
+    if (places.length === 1) { // two travellers need two places
+      places.push(1);
+    }
+    // Different values in no order
+    const values = Array.from({ length: 101 }, (_, i) => i - 50).sort(() => Math.random() - 0.5);
+    places.forEach((place, i) => { tree[place] = values[i]; });
+    const first = randomInt(0, places.length - 1);
+    const second = (first + randomInt(1, places.length - 1)) % places.length;
+    return { tree, a: values[first], b: values[second] };
+  },
   // Every other tree has one value moved, which usually puts it out of order
   "search-tree": (i) => {
     const tree = randomTree();
@@ -127,6 +140,7 @@ const ADAPTERS = {
   },
   "fast-slow": { prelude: LIST_NODE_JS, call: "_findCircle(call, input.values, input.loopAt)" },
   "depth-first": { prelude: TREE_NODE_JS, call: "call(_toTree(input.tree))" },
+  "common-ancestor": { prelude: TREE_NODE_JS, call: "call(_toTree(input.tree), input.a, input.b)" },
   "search-tree": { prelude: TREE_NODE_JS, call: "call(_toTree(input.tree))" },
   "breadth-first": { prelude: TREE_NODE_JS, call: "call(_toTree(input.tree))" },
 };

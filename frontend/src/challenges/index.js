@@ -10,6 +10,8 @@ import answerSearchMeta from "./answer-search/challenge.json";
 import answerSearchTests from "./answer-search/tests/tests.json";
 import kadaneMeta from "./kadane/challenge.json";
 import kadaneTests from "./kadane/tests/tests.json";
+import commonAncestorMeta from "./common-ancestor/challenge.json";
+import commonAncestorTests from "./common-ancestor/tests/tests.json";
 import searchTreeMeta from "./search-tree/challenge.json";
 import searchTreeTests from "./search-tree/tests/tests.json";
 import breadthFirstMeta from "./breadth-first/challenge.json";
@@ -76,6 +78,16 @@ const CHALLENGE_REGISTRY = {
       java: `static int weakestStrength(int[] stones, int shots) {\n    // Write your Binary Search on Answer solution here\n    \n}`,
       python: `def weakestStrength(stones, shots):\n    # Write your Binary Search on Answer solution here\n    pass`,
       javascript: `function weakestStrength(stones, shots) {\n    // Write your Binary Search on Answer solution here\n    \n}`,
+    },
+  },
+  "common-ancestor": {
+    meta: commonAncestorMeta,
+    tests: commonAncestorTests,
+    starters: {
+      cpp: `// struct TreeNode { int val; TreeNode* left; TreeNode* right; };\n\nint whereTheyMeet(TreeNode* root, int a, int b) {\n    // Write your Common Ancestor solution here\n    \n}`,
+      java: `// class TreeNode { int val; TreeNode left; TreeNode right; }\n\nstatic int whereTheyMeet(TreeNode root, int a, int b) {\n    // Write your Common Ancestor solution here\n    \n}`,
+      python: `# class TreeNode:\n#     val, left, right\n\ndef whereTheyMeet(root, a, b):\n    # Write your Common Ancestor solution here\n    pass`,
+      javascript: `// class TreeNode { val; left; right; }\n\nfunction whereTheyMeet(root, a, b) {\n    // Write your Common Ancestor solution here\n    \n}`,
     },
   },
   "search-tree": {

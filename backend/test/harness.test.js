@@ -13,12 +13,13 @@ import { STACK_SOLUTIONS } from "../../frontend/src/challenges/stack/solutions.j
 import { QUEUE_SOLUTIONS } from "../../frontend/src/challenges/queue/solutions.js";
 import { MONOTONIC_STACK_SOLUTIONS } from "../../frontend/src/challenges/monotonic-stack/solutions.js";
 import { DEPTH_FIRST_SOLUTIONS } from "../../frontend/src/challenges/depth-first/solutions.js";
+import { COMMON_ANCESTOR_SOLUTIONS } from "../../frontend/src/challenges/common-ancestor/solutions.js";
 import { SEARCH_TREE_SOLUTIONS } from "../../frontend/src/challenges/search-tree/solutions.js";
 import { BREADTH_FIRST_SOLUTIONS } from "../../frontend/src/challenges/breadth-first/solutions.js";
 import { KADANE_SOLUTIONS } from "../../frontend/src/challenges/kadane/solutions.js";
 
 const readJson = (path) => JSON.parse(fs.readFileSync(new URL(path, import.meta.url), "utf8"));
-const IDS = ["binary-search", "two-pointers", "sliding-window", "prefix-sum", "answer-search", "kadane", "linked-list", "fast-slow", "stack", "queue", "monotonic-stack", "depth-first", "breadth-first", "search-tree"];
+const IDS = ["binary-search", "two-pointers", "sliding-window", "prefix-sum", "answer-search", "kadane", "linked-list", "fast-slow", "stack", "queue", "monotonic-stack", "depth-first", "breadth-first", "search-tree", "common-ancestor"];
 
 test("every stored expected answer satisfies the verifier", () => {
   for (const id of IDS) {
@@ -265,4 +266,30 @@ test("search tree: the reference passes every test, and shortcuts do not", () =>
   }`));
   assert.ok(!passes("function isInOrder() { return true; }"));
   assert.ok(!passes("function isInOrder() { return false; }"));
+});
+
+test("common ancestor: the reference passes every test, and shortcuts do not", () => {
+  const tests = readTests("common-ancestor");
+  const passes = (code) => checkAnswers("common-ancestor", tests, runJs("common-ancestor", code, tests).stdout).every(Boolean);
+  assert.ok(passes(COMMON_ANCESTOR_SOLUTIONS.javascript));
+
+  // Trusting the values to be sorted, as in a search tree
+  assert.ok(!passes(`function whereTheyMeet(n, a, b) {
+    while (n && (n.val - a) * (n.val - b) > 0) n = a < n.val ? n.left : n.right;
+    return n ? n.val : null;
+  }`));
+  // Forgetting that one of the two can be the answer
+  assert.ok(!passes(`function whereTheyMeet(root, a, b) {
+    let best = null;
+    const count = (n) => {
+      if (!n) return 0;
+      const below = [count(n.left), count(n.right)];
+      if (below[0] && below[1]) best = n.val;
+      return below[0] + below[1] + (n.val === a || n.val === b ? 1 : 0);
+    };
+    count(root);
+    return best;
+  }`));
+  assert.ok(!passes("function whereTheyMeet(root) { return root.val; }"));
+  assert.ok(!passes("function whereTheyMeet(root, a) { return a; }"));
 });

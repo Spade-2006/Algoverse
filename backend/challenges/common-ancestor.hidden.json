@@ -1,0 +1,15 @@
+{
+  "hidden": [
+    {"id":"hidden-1","name":"The top is one of them","input":{"tree":[9,4],"a":4,"b":9},"expected":9},
+    {"id":"hidden-2","name":"The second one is above the first","input":{"tree":[3,5,1,6,2,0,8,null,null,7,4],"a":7,"b":2},"expected":2},
+    {"id":"hidden-3","name":"Deep on both sides","input":{"tree":[3,5,1,6,2,0,8,null,null,7,4],"a":4,"b":8},"expected":3},
+    {"id":"hidden-4","name":"Different depths on one side","input":{"tree":[3,5,1,6,2,0,8,null,null,7,4],"a":6,"b":7},"expected":5},
+    {"id":"hidden-5","name":"A single line to the left","input":{"tree":[1,2,null,3,null,4,null,5],"a":5,"b":3},"expected":3},
+    {"id":"hidden-6","name":"A single line to the right","input":{"tree":[5,null,1,null,4,null,2],"a":1,"b":2},"expected":1},
+    {"id":"hidden-7","name":"Values below zero","input":{"tree":[-1,-7,12,-20,0,null,-3],"a":-20,"b":0},"expected":-7},
+    {"id":"hidden-8","name":"Sorted-looking, but it is not","input":{"tree":[10,30,20,5,40,1,25],"a":5,"b":40},"expected":30},
+    {"id":"hidden-9","name":"Neighbours at the bottom","input":{"tree":[8,4,12,2,6,10,14,1,3,5,7,9,11,13,15],"a":13,"b":15},"expected":14},
+    {"id":"hidden-10","name":"Nearly neighbours","input":{"tree":[8,4,12,2,6,10,14,1,3,5,7,9,11,13,15],"a":11,"b":13},"expected":12},
+    {"id":"hidden-11","name":"Zero is a place too","input":{"tree":[4,0,9,7,2],"a":7,"b":0},"expected":0}
+  ]
+}

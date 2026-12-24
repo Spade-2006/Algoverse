@@ -24,6 +24,7 @@ import { STAGE_COUNT as WELL_COUNT, createRow, stopVoice, addVoice } from "../sr
 import { STAGE_COUNT as MAZE_COUNT, createMaze, goDown, goUp, light } from "../src/game/puzzles/rootMaze.js";
 import { STAGE_COUNT as LANTERN_STAGES, createLanterns, lightNext, pick, putInLine } from "../src/game/puzzles/lanternTree.js";
 import { BIRD_COUNT, STAGE_COUNT as NEST_STAGES, accuse, createNests, explainMistake as explainNests, fits, goDown as flyDown, goUp as flyUp, limitsAt } from "../src/game/puzzles/nestingTree.js";
+import { BOTH, STAGE_COUNT as PATH_STAGES, answer, createPaths, explainMistake as explainPaths, meetingPlace, point, walk as followTrail, whatItHears, whoIsHere } from "../src/game/puzzles/twoPaths.js";
 import { RANK_COUNT, createRank, strongestLines, chooseLine, marchOn, explainMistake } from "../src/game/puzzles/fallenArmy.js";
 
 const isSorted = (marks) => {
@@ -783,4 +784,68 @@ test("nesting tree: no way back up while a bird is following, and one accusation
   const accused = accuse(createNests(3)); // the top nest is never the stranger
   assert.equal(accused.slip.reason, "innocent");
   assert.equal(accuse(accused), accused);
+});
+
+const answerAll = (paths, choose) => {
+  while (paths.phase === "asking") paths = answer(paths, choose(paths));
+  return paths;
+};
+const listen = (paths) => whatItHears(paths, paths.at);
+/** Goes down while one side still says "both". */
+const followBoth = (paths) => {
+  for (;;) {
+    const { places, answers, at } = paths;
+    const side = ["left", "right"].find((way) => places[at][way] !== null && answers[places[at][way]] === BOTH);
+    if (!side) return paths;
+    paths = followTrail(paths, side);
+  }
+};
+
+test("two paths: passing on what the sides say, then following both down, finds the place", () => {
+  for (let run = 0; run < 4000; run++) {
+    const paths = answerAll(createPaths(run % PATH_STAGES), listen);
+    assert.equal(paths.phase, "pointing");
+    assert.equal(point(followBoth(paths)).phase, "done");
+    assert.equal(point(paths).slip.reason, "too-high"); // the top hears both, and is never the place
+  }
+});
+
+test("two paths: one wrong answer reaches the top, and is found again", () => {
+  for (let run = 0; run < 4000; run++) {
+    const start = createPaths(run % PATH_STAGES);
+    const wrongAt = start.order[Math.floor(Math.random() * start.order.length)];
+    const paths = answerAll(start, (state) => (state.at === wrongAt ? (listen(state) + 1 + Math.floor(Math.random() * 3)) % 4 : listen(state)));
+    assert.equal(paths.phase, "lost");
+    assert.equal(paths.at, wrongAt);
+    assert.ok(explainPaths(paths).includes("should have said"));
+  }
+});
+
+test("two paths: forgetting who stands at the fork fails when one is on the other's way", () => {
+  for (let run = 0; run < 1000; run++) {
+    const start = createPaths(2);
+    assert.ok(start.meet === start.bucket || start.meet === start.lantern);
+    const sidesOnly = (state) => {
+      const { left, right } = state.places[state.at];
+      if (left === null && right === null) return whoIsHere(state, state.at);
+      return (state.answers[left] ?? 0) | (state.answers[right] ?? 0);
+    };
+    assert.equal(answerAll(start, sidesOnly).phase, "lost");
+  }
+});
+
+test("two paths: the travellers part below the top, and on both sides unless one is on the way", () => {
+  for (let run = 0; run < 2000; run++) {
+    const { places, bucket, lantern, meet, stage } = createPaths(run % PATH_STAGES);
+    assert.notEqual(bucket, lantern);
+    assert.ok(places[meet].depth > 0);
+    assert.equal(meetingPlace(places, lantern, bucket), meet);
+    if (stage < 2) assert.ok(Math.min(bucket, lantern) < meet && meet < Math.max(bucket, lantern));
+  }
+});
+
+test("two paths: luck does not get past the first trail", () => {
+  let wins = 0;
+  for (let run = 0; run < 20000; run++) if (answerAll(createPaths(0), () => Math.floor(Math.random() * 4)).phase !== "lost") wins++;
+  assert.ok(wins < 20, `${wins} of 20000`);
 });

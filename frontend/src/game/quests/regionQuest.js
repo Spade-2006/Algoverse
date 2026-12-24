@@ -26,19 +26,18 @@ export function ensurePuff(scene, name, inner, outer) {
   });
 }
 
-const BARK = 0x6b4526;
-const BARK_EDGE = 0x3a2413;
+const BARK = { edge: 0x3a2413, fill: 0x6b4526 };
 
-/** Draws a root or branch with a bend, so that it looks grown. `reach` cuts it short. */
-export function drawBranch(graphics, from, to, reach = 1) {
+/** Draws a root, branch or trail with a bend, so that it looks grown. `reach` cuts it short. */
+export function drawBranch(graphics, from, to, reach = 1, { edge, fill } = BARK) {
   const curve = new Phaser.Curves.QuadraticBezier(
     new Phaser.Math.Vector2(from.x, from.y),
     new Phaser.Math.Vector2(to.x, (from.y + to.y) / 2 - 8),
     new Phaser.Math.Vector2(to.x, to.y),
   );
   const points = Array.from({ length: 13 }, (_, i) => curve.getPoint((i / 12) * reach));
-  graphics.lineStyle(13, BARK_EDGE).strokePoints(points);
-  graphics.lineStyle(8, BARK).strokePoints(points);
+  graphics.lineStyle(13, edge).strokePoints(points);
+  graphics.lineStyle(8, fill).strokePoints(points);
 }
 
 /**

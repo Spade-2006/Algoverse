@@ -11,6 +11,7 @@ import { FAST_SLOW_SOLUTIONS } from "../challenges/fast-slow/solutions";
 import { STACK_SOLUTIONS } from "../challenges/stack/solutions";
 import { QUEUE_SOLUTIONS } from "../challenges/queue/solutions";
 import { MONOTONIC_STACK_SOLUTIONS } from "../challenges/monotonic-stack/solutions";
+import { COMMON_ANCESTOR_SOLUTIONS } from "../challenges/common-ancestor/solutions";
 import { SEARCH_TREE_SOLUTIONS } from "../challenges/search-tree/solutions";
 import { BREADTH_FIRST_SOLUTIONS } from "../challenges/breadth-first/solutions";
 import { DEPTH_FIRST_SOLUTIONS } from "../challenges/depth-first/solutions";
@@ -600,7 +601,46 @@ export const CODEX_REGIONS = [
         },
         code: SEARCH_TREE_SOLUTIONS,
       },
-      { id: "common-ancestor", quest: "The Two Paths", isUnlocked: () => false },
+      {
+        id: "common-ancestor",
+        title: "Lowest Common Ancestor",
+        quest: "The Two Paths",
+        isUnlocked: (p) => !!(p.commonAncestorUnlocked || p.quest14Solved),
+        memory: "A bucket, a lantern, and a stone with two cups on it. Every signpost passed on what its two sides had told it. The place I was looking for was the lowest one that had heard of both.",
+        idea: "Let every knot report to the one above it who was found on its side. The first knot that hears of one from the left and the other from the right is where the two ways part. Nothing lower could have known about both.",
+        useWhen: [
+          "You need the nearest thing that two parts of a tree have in common.",
+          "You need the way, or the number of steps, between two knots.",
+          "Any answer that a knot can work out from the answers of its two sides.",
+        ],
+        steps: [
+          "If there is no knot here, report nobody.",
+          "If this knot is one of the two, report it. There is no need to look further down.",
+          "Ask the left side, and then the right side.",
+          "If both found somebody, this is the place: report this knot.",
+          "Otherwise pass on whatever was found, or nobody.",
+        ],
+        pitfalls: [
+          "Forgetting that one of the two can lie above the other. Then it is the answer itself.",
+          "Stopping at the first knot above both. The top is always above both; the lowest one is wanted.",
+          "Going left or right by comparing values. That works only in a search tree.",
+          "Relying on both being in the tree. If one can be missing, count how many were found.",
+        ],
+        time: "O(n)",
+        space: "O(h), the height of the tree",
+        trace: {
+          caption: "3 on top, 5 and 1 below it, 6 and 2 below 5 — looking for 6 and 2, from the bottom up",
+          values: [6, 2, 5, 1, 3],
+          rows: [
+            { marks: { 0: "found" }, out: [], note: "6 is one of the two. It reports itself." },
+            { marks: { 0: "found", 1: "found" }, out: [], note: "2 is the other one. It reports itself." },
+            { marks: { 0: "left", 1: "right", 2: "meet" }, out: [], note: "5 hears of one from each side. It is the place, and reports itself." },
+            { marks: { 2: "meet", 3: "nobody" }, out: [0, 1], note: "1 has nobody." },
+            { marks: { 2: "left", 3: "nobody", 4: "asks" }, out: [0, 1], note: "3 hears only from its left side, and passes on 5." },
+          ],
+        },
+        code: COMMON_ANCESTOR_SOLUTIONS,
+      },
       { id: "heap", quest: "The Last Letters", isUnlocked: () => false },
     ],
   },

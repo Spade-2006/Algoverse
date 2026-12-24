@@ -55,6 +55,7 @@ export function buildHarness(language, playerCode, allTests, challengeId, tag) {
     return LINKED_LIST_HARNESSES[language](playerCode, inputs, tag, challengeId === "fast-slow");
   }
   if (challengeId === "depth-first") return TREE_HARNESSES[language](playerCode, inputs, tag, "rootsInOrder");
+  if (challengeId === "common-ancestor") return TREE_HARNESSES[language](playerCode, inputs, tag, "whereTheyMeet");
   if (challengeId === "search-tree") return TREE_HARNESSES[language](playerCode, inputs, tag, "isInOrder");
   if (challengeId === "breadth-first") return TREE_HARNESSES[language](playerCode, inputs, tag, "brightestOfEachRow");
   if (challengeId === "queue") {
@@ -1167,9 +1168,9 @@ _runHarness();
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// (TreeNode root) -> int[] or boolean HARNESSES
+// (TreeNode root) -> int[], boolean or int HARNESSES
 // Used by Depth First (rootsInOrder), Breadth First (brightestOfEachRow) and
-// Search Tree (isInOrder).
+// Search Tree (isInOrder). Common Ancestor (whereTheyMeet) also takes two values, a and b.
 // Trees come row by row, with null for a gap. A speed test gives only a length: the
 // tree is then one long line, and the answer is printed as a summary.
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1181,12 +1182,17 @@ const TREE_HARNESSES = {
   javascript: buildJsTreeHarness,
 };
 
+/** The two values that go after the tree, if the challenge has them. */
+const afterTree = ({ a, b }) => (a === undefined ? "" : `, ${a}, ${b}`);
+
+/** An answer of the wrong type should not compile. */
+const CPP_ANSWER_TYPES = { isInOrder: "bool", whereTheyMeet: "int" };
+
 function buildCppTreeHarness(playerCode, tests, tag, name) {
   const callee = hasSolutionClass(playerCode) ? `Solution().${name}` : name;
-  // An answer of the wrong type should not compile
-  const type = name === "isInOrder" ? "bool" : "std::vector<int>";
-  const testCode = tests.map(({ tree, length }, i) => `    try {
-        ${type} res = ${callee}(${tree ? `_toTree({ ${tree.map((value) => value ?? "_GAP").join(", ")} })` : `_longTree(${length})`});
+  const type = CPP_ANSWER_TYPES[name] ?? "std::vector<int>";
+  const testCode = tests.map(({ tree, length, ...values }, i) => `    try {
+        ${type} res = ${callee}(${tree ? `_toTree({ ${tree.map((value) => value ?? "_GAP").join(", ")} })` : `_longTree(${length})`}${afterTree(values)});
         std::cout << "[ALGOVERSE_TEST_RESULT:${tag}:${i}] " << _toJson(${tree ? "res" : "_summary(res)"}) << "\\n";
     } catch (...) {
         std::cout << "[ALGOVERSE_TEST_RESULT:${tag}:${i}] EXCEPTION\\n";
@@ -1229,6 +1235,7 @@ TreeNode* _toTree(const std::vector<int>& values) {
 }
 
 std::string _toJson(bool isTrue) { return isTrue ? "true" : "false"; }
+std::string _toJson(int value) { return std::to_string(value); }
 
 TreeNode* _longTree(int length) {
     TreeNode* below = nullptr;
@@ -1261,9 +1268,9 @@ ${testCode}
 function buildJavaTreeHarness(playerCode, tests, tag, name) {
   const { imports, topLevel, member, receiver } = splitJavaCode(playerCode);
   // The answer may be an int[] or a List<Integer>: _toJson takes either
-  const testCode = tests.map(({ tree, length }, i) => `        try {
+  const testCode = tests.map(({ tree, length, ...values }, i) => `        try {
             TreeNode root = ${tree ? `_toTree(new Integer[]{ ${tree.map((value) => String(value)).join(", ")} })` : `_longTree(${length})`};
-            System.out.println("[ALGOVERSE_TEST_RESULT:${tag}:${i}] " + ${tree ? "_toJson" : "_summary"}(${receiver}.${name}(root)));
+            System.out.println("[ALGOVERSE_TEST_RESULT:${tag}:${i}] " + ${tree ? "_toJson" : "_summary"}(${receiver}.${name}(root${afterTree(values)})));
         } catch (Throwable e) {
             System.out.println("[ALGOVERSE_TEST_RESULT:${tag}:${i}] EXCEPTION");
         }`).join("\n");
@@ -1311,6 +1318,7 @@ public class Main {
     static String _toJson(int[] values) { return Arrays.toString(values); }
     static String _toJson(List<Integer> values) { return String.valueOf(values); }
     static String _toJson(boolean isTrue) { return String.valueOf(isTrue); }
+    static String _toJson(int value) { return String.valueOf(value); }
 
     static String _summary(int[] values) {
         long sum = 0;
@@ -1371,7 +1379,8 @@ def _run_harness():
     for i, test in enumerate(tests):
         try:
             call = ${name} if "${name}" in globals() else Solution().${name}
-            result = call(_to_tree(test["tree"])) if "tree" in test else _summary(call(_long_tree(test["length"])))
+            values = [test["a"], test["b"]] if "a" in test else []
+            result = call(_to_tree(test["tree"]), *values) if "tree" in test else _summary(call(_long_tree(test["length"])))
             print(f"[ALGOVERSE_TEST_RESULT:${tag}:{i}] {json.dumps(result)}")
         except Exception as e:
             print(f"[ALGOVERSE_TEST_RESULT:${tag}:{i}] EXCEPTION: {e}")
@@ -1391,8 +1400,9 @@ function _runHarness() {
   const tests = ${JSON.stringify(tests)};
   tests.forEach((test, i) => {
     try {
-      const call = typeof ${name} === "function" ? ${name} : (root) => new Solution().${name}(root);
-      let res = call(test.tree ? _toTree(test.tree) : _longTree(Array.from({ length: test.length }, (_, i) => ((i % 1009) * (i % 1013)) % 97)));
+      const call = typeof ${name} === "function" ? ${name} : (...inputs) => new Solution().${name}(...inputs);
+      const root = test.tree ? _toTree(test.tree) : _longTree(Array.from({ length: test.length }, (_, i) => ((i % 1009) * (i % 1013)) % 97));
+      let res = "a" in test ? call(root, test.a, test.b) : call(root);
       if (!test.tree) res = [res.length, res.reduce((sum, value) => (sum * 31 + value) % 1000003, 0)];
       console.log(\`[ALGOVERSE_TEST_RESULT:${tag}:\${i}] \${JSON.stringify(res)}\`);
     } catch (err) {

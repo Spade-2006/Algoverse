@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="90" height="64" tilewidth="32" tileheight="32" infinite="0" nextlayerid="8" nextobjectid="714">
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="90" height="64" tilewidth="32" tileheight="32" infinite="0" nextlayerid="9" nextobjectid="724">
  <tileset firstgid="1" source="../../plains-of-origins/tilesets/Grass/1. Grass and dirt.tsx"/>
  <layer id="1" name="Ground" width="90" height="64">
   <data encoding="csv">
@@ -2349,6 +2349,38 @@
    <point/>
   </object>
   <object id="713" name="prop" type="leaves" x="155" y="800">
+   <point/>
+  </object>
+ </objectgroup>
+ <objectgroup id="8" name="Two Paths">
+  <object id="714" name="paths_grandmaster" x="1815" y="470">
+   <point/>
+  </object>
+  <object id="715" name="prop" type="mushroom" x="1055" y="480">
+   <point/>
+  </object>
+  <object id="716" name="prop" type="fern" x="1060" y="110">
+   <point/>
+  </object>
+  <object id="717" name="prop" type="fern" x="1830" y="130">
+   <point/>
+  </object>
+  <object id="718" name="prop" type="fern" x="1050" y="400">
+   <point/>
+  </object>
+  <object id="719" name="prop" type="stump" x="1062" y="300">
+   <point/>
+  </object>
+  <object id="720" name="prop" type="flowers" x="1690" y="108">
+   <point/>
+  </object>
+  <object id="721" name="prop" type="flowers" x="1835" y="300">
+   <point/>
+  </object>
+  <object id="722" name="prop" type="leaves" x="1180" y="105">
+   <point/>
+  </object>
+  <object id="723" name="prop" type="leaves" x="1830" y="215">
    <point/>
   </object>
  </objectgroup>
