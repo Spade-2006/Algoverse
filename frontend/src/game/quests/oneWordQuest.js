@@ -20,6 +20,7 @@ const PLAN = {
   ...placesOf(4),
   path: "word",
   music: "oneword",
+  sound: "scribble",
   panelColor: 0xffe08a,
   title: "ONE WORD",
   subtitle: "it should be the right one",

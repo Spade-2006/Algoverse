@@ -193,12 +193,12 @@ export class AfterYousQuest extends IslesQuest {
 
   // ─── Play ────────────────────────────────────────────────────────────────
   play(state, key) {
-    if (/^[0-9]$/.test(key)) return { after: write(state, Number(key)), sound: "move" };
+    if (/^[0-9]$/.test(key)) return { after: write(state, Number(key)), sound: "scribble" };
     switch (key) {
       case "a": case "arrowleft": return { after: look(state, -1) };
       case "d": case "arrowright": return { after: look(state, 1) };
-      case "c": return { after: call(state), sound: "gate" };
-      case "t": return { after: tell(state), sound: "move" };
+      case "c": return { after: call(state), sound: "door" };
+      case "t": return { after: tell(state), sound: "whisper" };
       case "f": return { after: finishTelling(state) };
       case "x": return { after: sayCircle(state) };
       default: return null;

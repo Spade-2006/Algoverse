@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AlgoVerse sounds</title>
+    <style>
+      :root { color-scheme: dark; }
+      body { max-width: 62rem; margin: 0 auto; padding: 1.5rem 1rem 6rem; background: #0d0f17; color: #e8dfc4; font: 1rem/1.5 system-ui, sans-serif; }
+      h1 { margin: 0; color: #d2b978; font-size: 1.6rem; }
+      h2 { margin: 1.8rem 0 0.6rem; color: #d2b978; font-size: 1.05rem; }
+      .sounds { display: grid; grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr)); gap: 0.5rem; }
+      .sound { display: flex; }
+      button, textarea { border: 1px solid #4a4530; border-radius: 6px; background: #1a1d2a; color: inherit; font: inherit; }
+      button { min-height: 2.75rem; cursor: pointer; }
+      button:hover { background: #262a3c; }
+      button:focus-visible { outline: 2px solid #7ff4ff; outline-offset: 2px; }
+      .play { flex: 1; padding: 0 0.8rem; border-radius: 6px 0 0 6px; text-align: left; }
+      .play.is-playing { background: #3b3a22; }
+      .flag { width: 2.9rem; border-left: 0; border-radius: 0 6px 6px 0; }
+      .flag[aria-pressed="true"] { background: #6a2430; }
+      .tools { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+      .tools button { padding: 0 1rem; }
+      footer { position: fixed; inset: auto 0 0; padding: 0.7rem 1rem; border-top: 1px solid #4a4530; background: #0d0f17; text-align: center; }
+      #wishes { color: #ffb0a0; font-weight: 600; user-select: all; }
+    </style>
+  </head>
+  <body>
+    <h1>AlgoVerse sounds</h1>
+    <p>Click a name to hear it, as loud as in the game. Press ✗ on every sound you don't like. The list at the bottom says what to tell Claude.</p>
+    <div class="tools">
+      <button type="button" id="all">Play all of them</button>
+      <button type="button" id="quiet">Stop</button>
+    </div>
+    <main id="board"></main>
+    <footer>To change: <span id="wishes">nothing yet</span></footer>
+    <script type="module" src="/src/soundBoard.js"></script>
+  </body>
+</html>

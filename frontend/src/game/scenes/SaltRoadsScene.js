@@ -3,6 +3,7 @@ import saltMapJson from "../../../../assets/maps/salt-roads/maps/salt-roads.json
 import tilesetSalt from "../../../../assets/maps/salt-roads/tilesets/salt.png";
 import tilesetDesert from "../../../../assets/maps/plains-of-origins/tilesets/Desert/8. Desert.png";
 import { audio } from "../audio/audioManager";
+import { groundFrom } from "../audio/footsteps";
 import { rects } from "../quests/islesQuest";
 import { ensurePuff, ensureTexture } from "../quests/regionQuest";
 import { ARRIVAL, GATES, HOUSE } from "../quests/saltDialogue";
@@ -150,7 +151,8 @@ export default class SaltRoadsScene extends RegionScene {
 
     const map = this.make.tilemap({ key: "salt-roads" });
     const tiles = [["8. Desert", "ts-desert"], ["salt", "ts-salt"]].map(([name, key]) => map.addTilesetImage(name, key));
-    for (const name of ["Ground", "Roads", "Rim"]) map.createLayer(name, tiles, 0, 0);
+    const [, roads] = ["Ground", "Roads", "Rim"].map((name) => map.createLayer(name, tiles, 0, 0));
+    this.groundAt = groundFrom("sand", [[roads, "dirt"]]);
     const deep = map.createLayer("Deep", tiles, 0, 0).setCollisionByExclusion([-1, 0]).setVisible(false);
 
     const { objects } = map.getObjectLayer("Salt");

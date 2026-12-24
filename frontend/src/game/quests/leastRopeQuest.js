@@ -219,7 +219,7 @@ export class LeastRopeQuest extends IslesQuest {
   /** The Tollkeeper comes, after all this time, and lifts the pole. */
   ringBell() {
     const { scene, gate } = this;
-    audio.sfx("reveal");
+    audio.sfx("bell");
     scene.startDialogue(BELL, () => {
       gate.isOpen = true;
       gate.block.destroy();
@@ -352,10 +352,10 @@ export class LeastRopeQuest extends IslesQuest {
   // ─── Play ────────────────────────────────────────────────────────────────
   play(state, key) {
     switch (key) {
-      case "a": case "arrowleft": return { after: look(state, -1), sound: "move" };
-      case "d": case "arrowright": return { after: look(state, 1), sound: "move" };
-      case "c": return { after: askCaptains(state), sound: "reveal" };
-      case "t": return { after: tie(state), sound: "gate" };
+      case "a": case "arrowleft": return { after: look(state, -1), sound: "page" };
+      case "d": case "arrowright": return { after: look(state, 1), sound: "page" };
+      case "c": return { after: askCaptains(state), sound: "horn" };
+      case "t": return { after: tie(state), sound: "rope" };
       case "x": return { after: leave(state) };
       default: return null;
     }

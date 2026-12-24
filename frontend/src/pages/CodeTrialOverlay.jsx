@@ -158,7 +158,7 @@ export default function CodeTrialOverlay({ challengeId = "binary-search", onClos
     if (isRunning || isWrittenForHero) return;
     setIsWrittenForHero(true);
     setExecutionResult(null);
-    audio.sfx("reveal");
+    audio.sfx("scribble");
     window.setTimeout(() => gameEvents.emit("code-trial-passed", { challengeId: challenge.id }), NOTE_MS);
   };
 

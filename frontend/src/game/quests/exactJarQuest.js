@@ -18,6 +18,7 @@ const PLAN = {
   ...placesOf(1),
   path: "jar",
   music: "buckets",
+  sound: { a: "pour", s: "pour", d: "pour", none: "mask" },
   panelColor: 0x7fc4e8,
   title: "THE EXACT JAR",
   subtitle: "not a drop over",

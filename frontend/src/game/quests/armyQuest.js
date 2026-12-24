@@ -243,7 +243,7 @@ export class ArmyQuest extends RegionQuest {
     const next = chooseLine(this.state, isKept);
     if (next === this.state) return;
     this.state = next;
-    audio.sfx(isKept ? "select" : "move");
+    audio.sfx(isKept ? "march" : "flag");
     this.refresh();
   }
 
@@ -251,7 +251,7 @@ export class ArmyQuest extends RegionQuest {
     const next = marchOn(this.state, isPlanting);
     if (next === this.state) return;
     this.state = next;
-    audio.sfx(isPlanting ? "reveal" : "select");
+    audio.sfx(isPlanting ? "plant" : "march");
     if (next.phase === "held") {
       this.finishRank();
     } else if (next.phase === "lost") {
@@ -304,7 +304,7 @@ export class ArmyQuest extends RegionQuest {
       scene.closeCodeTerminal();
       scene.startDialogue(lines.RELIEVED, () => {
         this.isSolved = true;
-        audio.sfx("gate");
+        audio.sfx("fanfare");
         this.refresh();
         scene.triggerAutosave();
         scene.time.delayedCall(1500, () => scene.startDialogue(lines.GONE));
@@ -323,7 +323,7 @@ export class ArmyQuest extends RegionQuest {
       scene.startDialogue(lines.FAREWELL, () => {
         this.hasSeenEnding = true;
         scene.triggerAutosave();
-        audio.sfx("success");
+        audio.sfx("fanfare");
         scene.showTitleCard("THE PLAINS REMEMBER", "the road north leads to the Temple of Echoes");
       });
     }));

@@ -240,14 +240,17 @@ export class NestingQuest extends RegionQuest {
     } else if (phase === "done") {
       this.showDone();
     } else {
-      audio.sfx(homeCount > before.homeCount ? "success" : "move");
+      audio.sfx(homeCount > before.homeCount ? "chirp" : "flutter");
       this.walkToNest(); // back at the top, with the next bird, once one is home
     }
   }
 
   showDone() {
     audio.sfx("success");
-    if (this.state.kind === "accuse") this.scene.cameras.main.shake(400, 0.006); // four tons
+    if (this.state.kind === "accuse") { // four tons
+      audio.sfx("thud");
+      this.scene.cameras.main.shake(400, 0.006);
+    }
     this.walkToNest();
     this.scene.time.delayedCall(REVEAL_MS, () => this.finishTree());
   }
@@ -291,7 +294,7 @@ export class NestingQuest extends RegionQuest {
     scene.triggerAutosave();
     scene.time.delayedCall(800, () => {
       scene.closeCodeTerminal();
-      audio.sfx("gate");
+      audio.sfx("fanfare");
       scene.time.delayedCall(700, () => scene.startDialogue(lines.AWAKE));
     });
   }

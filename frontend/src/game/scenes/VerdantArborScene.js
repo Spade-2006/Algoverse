@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { groundFrom } from "../audio/footsteps";
 import arborMapJson from "../../../../assets/maps/verdant-arbor/maps/verdant-arbor.json";
 import tilesetGrass from "../../../../assets/maps/plains-of-origins/tilesets/Grass/1. Grass and dirt.png";
 import { ARRIVAL, BRAMBLES } from "../quests/arborDialogue";
@@ -93,7 +94,7 @@ export default class VerdantArborScene extends RegionScene {
     const map = this.make.tilemap({ key: "verdant-arbor" });
     const tiles = map.addTilesetImage("1. Grass and dirt", "ts-grass");
     const ground = map.createLayer("Ground", tiles, 0, 0);
-    map.createLayer("Paths", tiles, 0, 0);
+    this.groundAt = groundFrom("grass", [[map.createLayer("Paths", tiles, 0, 0), "dirt"]]);
     const forest = map.createLayer("Forest", tiles, 0, 0).setCollisionByExclusion([-1, 0]).setVisible(false);
     forest.forEachTile(({ index, x, y }) => {
       if (index > 0) ground.getTileAt(x, y).tint = FOREST_TINT;

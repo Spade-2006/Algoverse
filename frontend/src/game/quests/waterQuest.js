@@ -31,6 +31,7 @@ export function placesOf(terrace) {
  * On top of a plan for IslesQuest, a subclass gives
  *   path                 which stair opens with it, if there is one
  *   keys                 { name of a choice: its key }
+ *   sound                what a choice sounds like: one name, or { name of a choice: name }
  *   roundName            "STAIR", "JAR" and so on
  * and says what is its own in `drawBoard`, `sourceAt`, `question`, `labelOf`, `answer` and
  * `detail`. One that is drawn as rows and columns only needs `grid` and `drawName`.
@@ -202,13 +203,18 @@ export class WaterQuest extends IslesQuest {
     const { keys } = this.plan;
     const key = ALIASES[pressed] ?? pressed;
     const choice = Object.keys(keys).find((name) => keys[name] === key);
-    return choice ? { after: choose(state, choice), sound: "move" } : null;
+    return choice ? this.choice(choice) : null;
   }
 
   handleClick(x, y) {
     if (this.isBusy()) return;
     const choice = this.sourceAt(x, y);
-    if (choice) this.take({ after: choose(this.state, choice), sound: "move" });
+    if (choice) this.take(this.choice(choice));
+  }
+
+  choice(name) {
+    const { sound } = this.plan;
+    return { after: choose(this.state, name), sound: sound[name] ?? sound };
   }
 
   startRound(stage) {

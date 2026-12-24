@@ -82,6 +82,10 @@ export class TownsQuest extends IslesQuest {
     this.boat.setTexture("goat").setScale(0.9);
   }
 
+  get travelSound() {
+    return "hooves";
+  }
+
   isleTexture(i) {
     return `salt-town-${i === 0 ? 1 : (i * 2) % 3}`;
   }

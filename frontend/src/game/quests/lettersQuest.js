@@ -304,7 +304,7 @@ export class LettersQuest extends RegionQuest {
       audio.sfx("wrong"); // nobody there to change places with
       return;
     }
-    audio.sfx(move === "stay" ? "select" : "move");
+    audio.sfx(move === "stay" ? "stamp" : "page");
     this.settleIn(MOVE_MS);
   }
 
@@ -377,7 +377,7 @@ export class LettersQuest extends RegionQuest {
     scene.triggerAutosave();
     scene.time.delayedCall(800, () => {
       scene.closeCodeTerminal();
-      audio.sfx("gate");
+      audio.sfx("fanfare");
       scene.time.delayedCall(700, () => this.playEnding());
     });
   }
@@ -386,7 +386,7 @@ export class LettersQuest extends RegionQuest {
     this.scene.startDialogue(lines.ENDING, () => {
       this.hasSeenEnding = true;
       this.refresh();
-      audio.sfx("success");
+      audio.sfx("fanfare");
       this.scene.triggerAutosave();
       this.scene.showTitleCard("VERDANT ARBOR", "has passed it on");
     });
@@ -412,7 +412,7 @@ export class LettersQuest extends RegionQuest {
         this.isMoving = true;
         scene.time.delayedCall(PAUSE_MS, () => {
           this.state = takeNext(this.state);
-          audio.sfx("reveal");
+          audio.sfx("page");
           this.settleIn(MOVE_MS * 2);
         });
       }

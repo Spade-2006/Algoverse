@@ -7,6 +7,7 @@ import tilesetMain            from "../../../../assets/maps/dungeon/tilesets/Tin
 import tilesetDecor           from "../../../../assets/maps/dungeon/tilesets/dungoen_tileset_png.png";
 import { gameEvents }         from "../events/gameEvents";
 import { audio }              from "../audio/audioManager";
+import { Footsteps } from "../audio/footsteps";
 import { makeClickable, wayToPointer } from "../controls";
 import { Guide, KeyReport }   from "../guide";
 import { createBinaryTrial, readStone, getFailureHint, MAX_LOOKS, STONE_COUNT } from "../puzzles/binaryTrial";
@@ -656,6 +657,8 @@ export default class DungeonScene extends Phaser.Scene {
     this.events.once("destroy", cleanup);
 
     audio.playMusic("dungeon");
+    audio.playAmbience("dungeon");
+    this.footsteps = new Footsteps(() => "stone");
 
     // ── Create UI Elements ───────────────────────────────────────────────────
     this.createInteractionUI();
@@ -868,7 +871,7 @@ export default class DungeonScene extends Phaser.Scene {
         ], { isTrialFailure: true });
       });
     } else {
-      audio.sfx("reveal");
+      audio.sfx("rune");
     }
   }
 
@@ -1191,9 +1194,9 @@ export default class DungeonScene extends Phaser.Scene {
   displayDialogueEntry() {
     const entry = this.currentDialogue[this.currentDialogueIndex];
     if (!entry) return;
-    audio.sfx("talk");
 
     const speakerName = entry.speaker.toUpperCase();
+    audio.babble(speakerName, entry.text);
     this.dialogueSpeakerUI.setText(speakerName);
 
     if (speakerName === "GRANDMASTER") {
@@ -1427,6 +1430,7 @@ export default class DungeonScene extends Phaser.Scene {
     this.updateHUDPositions();
     this.guide.update(this.isDialogueActive || this.isCodeTrialOpen || this.isTransitioningToPlains ? null : this.goal());
     this.keyReport.update(this.currentHelp());
+    if (player.body) this.footsteps.update({ x: player.body.center.x, y: player.body.bottom });
 
     // ── Auto-Start Trial 01 when player reaches stones area ──────────────────
     if (this.binaryTrialReady && this.stonesSpawned && !this.trialActive && !this.trialSuccess && !this.isTrialResetting && !this.isDialogueActive) {

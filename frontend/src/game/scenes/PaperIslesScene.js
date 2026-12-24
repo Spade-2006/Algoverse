@@ -5,6 +5,7 @@ import tilesetDesert from "../../../../assets/maps/plains-of-origins/tilesets/De
 import tilesetGrass from "../../../../assets/maps/plains-of-origins/tilesets/Grass/1. Grass and dirt.png";
 import tilesetWater from "../../../../assets/maps/plains-of-origins/tilesets/Water/2. Water.png";
 import { audio } from "../audio/audioManager";
+import { groundFrom } from "../audio/footsteps";
 import { AfterYousQuest } from "../quests/afterYousQuest";
 import { ARRIVAL, GAPS } from "../quests/islesDialogue";
 import { FirstRoundQuest } from "../quests/firstRoundQuest";
@@ -133,8 +134,9 @@ export default class PaperIslesScene extends RegionScene {
 
     const map = this.make.tilemap({ key: "paper-isles" });
     const tiles = [["1. Grass and dirt", "ts-grass"], ["2. Water", "ts-water"], ["shore", "ts-shore"]].map(([name, key]) => map.addTilesetImage(name, key));
-    for (const name of ["Ground", "Paths", "Shore"]) map.createLayer(name, tiles, 0, 0);
+    const [, paths] = ["Ground", "Paths", "Shore"].map((name) => map.createLayer(name, tiles, 0, 0));
     this.bridges = map.createLayer("Bridges", tiles, 0, 0);
+    this.groundAt = groundFrom("grass", [[this.bridges, "wood"], [paths, "dirt"]]);
     const deep = map.createLayer("Deep", tiles, 0, 0).setCollisionByExclusion([-1, 0]).setVisible(false);
 
     const { objects } = map.getObjectLayer("Isles");
@@ -231,7 +233,7 @@ export default class PaperIslesScene extends RegionScene {
         if (model) this.bridges.putTileAt(model.index, column, row);
       }
     }
-    if (!isAlreadyBuilt) audio.sfx("gate");
+    if (!isAlreadyBuilt) audio.sfx("build");
   }
 
   wayOn() {

@@ -235,7 +235,7 @@ export class LanternQuest extends RegionQuest {
       this.state = after;
       if (after.phase === "lost") this.loseTree();
       else {
-        audio.sfx("select");
+        audio.sfx("tin");
         this.refresh();
       }
     }
@@ -246,7 +246,7 @@ export class LanternQuest extends RegionQuest {
     const { x, y } = this.placeOf(this.state.line[0]);
     const flame = this.scene.add.image(SHELF.x, SHELF.y, "root-light").setScale(0.5).setDepth(6);
     this.isFlying = true;
-    audio.sfx("move");
+    audio.sfx("flame");
     this.scene.tweens.add({
       targets: flame, x, y,
       duration: FLAME_MS,
@@ -262,7 +262,7 @@ export class LanternQuest extends RegionQuest {
   }
 
   showLit() {
-    audio.sfx("select");
+    audio.sfx("ignite");
     this.refresh();
     if (this.state.phase !== "done") return;
     audio.sfx("success");
@@ -298,7 +298,7 @@ export class LanternQuest extends RegionQuest {
     scene.triggerAutosave();
     scene.time.delayedCall(800, () => {
       scene.closeCodeTerminal();
-      audio.sfx("gate");
+      audio.sfx("fanfare");
       scene.time.delayedCall(700, () => scene.startDialogue(lines.AWAKE));
     });
   }

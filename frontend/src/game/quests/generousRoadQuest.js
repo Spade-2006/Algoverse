@@ -188,8 +188,8 @@ export class GenerousRoadQuest extends TownsQuest {
   // ─── Play ────────────────────────────────────────────────────────────────
   play(state, key) {
     switch (key) {
-      case "w": return { after: write(state), sound: "reveal" };
-      case "s": return { after: leave(state), sound: "move" };
+      case "w": return { after: write(state), sound: "coin" };
+      case "s": return { after: leave(state), sound: "wheel" };
       case "r": return { after: goRound(state) };
       case "f": return { after: finish(state) };
       case "c": return { after: callCircle(state) };
@@ -198,7 +198,7 @@ export class GenerousRoadQuest extends TownsQuest {
   }
 
   sail(after) {
-    this.show(after, after.fell.length > this.state.fell.length ? "reveal" : "move");
+    this.show(after, after.fell.length > this.state.fell.length ? "coin" : "wheel");
   }
 
   update(feetX, feetY) {

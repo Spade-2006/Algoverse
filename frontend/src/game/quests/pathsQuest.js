@@ -256,7 +256,7 @@ export class PathsQuest extends RegionQuest {
     } else if (phase === "done") {
       this.showDone();
     } else {
-      audio.sfx(before.phase !== phase ? "reveal" : "select");
+      audio.sfx(before.phase !== phase ? "reveal" : "step-wood");
       this.walkToPlace();
     }
   }
@@ -308,7 +308,7 @@ export class PathsQuest extends RegionQuest {
     scene.triggerAutosave();
     scene.time.delayedCall(800, () => {
       scene.closeCodeTerminal();
-      audio.sfx("gate");
+      audio.sfx("fanfare");
       scene.time.delayedCall(700, () => scene.startDialogue(lines.AWAKE));
     });
   }

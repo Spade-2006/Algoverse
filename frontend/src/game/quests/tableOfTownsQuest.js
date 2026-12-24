@@ -220,9 +220,9 @@ export class TableOfTownsQuest extends IslesQuest {
 
   // ─── Play ────────────────────────────────────────────────────────────────
   play(state, key) {
-    if (STEPS[key]) return { after: look(state, ...STEPS[key]), sound: "move" };
-    if (key === "f") return { after: write(state), sound: "reveal" };
-    if (key === "n") return { after: openNext(state), sound: "gate" };
+    if (STEPS[key]) return { after: look(state, ...STEPS[key]), sound: "tick" };
+    if (key === "f") return { after: write(state), sound: "chalk" };
+    if (key === "n") return { after: openNext(state), sound: "door" };
     return null;
   }
 
@@ -232,11 +232,11 @@ export class TableOfTownsQuest extends IslesQuest {
     if (this.isBusy() || phase !== "looking") return;
     const first = this.cellAt(0, 0);
     const place = [Math.round((y - first.y) / CELL.height), Math.round((x - first.x) / CELL.width)];
-    if (place.every((i) => i >= 0 && i < isles.length)) this.show(look(this.state, place[0] - row, place[1] - column), "move");
+    if (place.every((i) => i >= 0 && i < isles.length)) this.show(look(this.state, place[0] - row, place[1] - column), "tick");
   }
 
   sail(after) {
-    this.show(after, "gate");
+    this.show(after, "door");
   }
 
   /** The Accountant goes home. */

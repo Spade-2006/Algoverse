@@ -318,7 +318,7 @@ export class LastRoundQuest extends TownsQuest {
       case "g": return { after: start(state) };
       case "n": return { after: giveUp(state) };
       case "w": return { after: goOn(state) };
-      case "b": return { after: goBack(state), sound: "move" };
+      case "b": return { after: goBack(state), sound: "string" };
       default: return null;
     }
   }
@@ -340,7 +340,7 @@ export class LastRoundQuest extends TownsQuest {
     } else if (waysOn(state, state.at).includes(town)) {
       this.take({ after: goOn({ ...state, picked: town }) });
     } else if (waysOn(state, state.at).length === 0 && state.string.at(-2) === town) {
-      this.take({ after: goBack(state), sound: "move" });
+      this.take({ after: goBack(state), sound: "string" });
     } else if (town !== state.at) audio.sfx("wrong");
   }
 

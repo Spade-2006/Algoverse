@@ -149,8 +149,8 @@ export class TollGatesQuest extends TownsQuest {
     switch (key) {
       case "a": case "arrowleft": return { after: look(state, -1) };
       case "d": case "arrowright": return { after: look(state, 1) };
-      case "w": return { after: write(state), sound: "reveal" };
-      case "s": return { after: closeTown(state), sound: "move" };
+      case "w": return { after: write(state), sound: "coin" };
+      case "s": return { after: closeTown(state), sound: "stamp" };
       case "g": return { after: goTo(state) };
       default: return null;
     }

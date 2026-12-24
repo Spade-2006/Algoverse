@@ -104,6 +104,7 @@ export class SiegeQuest extends RegionQuest {
   /** Swings the arm once and lands a boulder on (x, y). */
   throwBoulder(x, y, onLand) {
     const { scene, arm, catapult } = this;
+    audio.sfx("throw");
     scene.tweens.add({ targets: arm, angle: 8, duration: 130, ease: "Quad.easeIn", yoyo: true, hold: 160 });
 
     const boulder = scene.add.circle(catapult.x, catapult.y - 110, 11, 0x8d8474).setStrokeStyle(3, 0x3b352c).setDepth(2000);
@@ -286,7 +287,7 @@ export class SiegeQuest extends RegionQuest {
     const aim = Phaser.Math.Clamp(strength, 1, this.state.top);
     if (aim === this.aim) return;
     this.aim = aim;
-    audio.sfx("move");
+    audio.sfx("ratchet");
     this.refresh();
   }
 
@@ -351,7 +352,7 @@ export class SiegeQuest extends RegionQuest {
       return;
     }
     this.state = next;
-    audio.sfx("move");
+    audio.sfx("load");
     this.refresh();
   }
 
@@ -404,7 +405,7 @@ export class SiegeQuest extends RegionQuest {
 
     scene.time.delayedCall(800, () => {
       scene.closeCodeTerminal();
-      audio.sfx("gate");
+      audio.sfx("fanfare");
       scene.tweens.add({ targets: this.stones, y: "+=46", duration: 900, ease: "Quad.easeIn" });
       this.refresh();
       scene.time.delayedCall(1000, () => scene.startDialogue(lines.OPENED));

@@ -255,13 +255,13 @@ export class LooseIslesQuest extends IslesQuest {
   // ─── Play ────────────────────────────────────────────────────────────────
   play(state, key) {
     switch (key) {
-      case "a": case "arrowleft": return { after: ask(state, 0), sound: "move" };
-      case "d": case "arrowright": return { after: ask(state, 1), sound: "move" };
-      case "1": return { after: tieUnder(state, 0), sound: "gate" };
-      case "2": return { after: tieUnder(state, 1), sound: "gate" };
+      case "a": case "arrowleft": return { after: ask(state, 0), sound: "horn" };
+      case "d": case "arrowright": return { after: ask(state, 1), sound: "horn" };
+      case "1": return { after: tieUnder(state, 0), sound: "rope" };
+      case "2": return { after: tieUnder(state, 1), sound: "rope" };
       case "s": return { after: sayOneRaft(state) };
       case "x": return { after: sayTwoRafts(state) };
-      case "w": return { after: windUp(state), sound: "reveal" };
+      case "w": return { after: windUp(state), sound: "rope" };
       default: return null;
     }
   }

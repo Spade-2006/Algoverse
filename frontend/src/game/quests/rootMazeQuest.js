@@ -175,13 +175,13 @@ export class RootMazeQuest extends RegionQuest {
     else if (this.state.phase === "lost") this.loseMaze();
     else if (move === "light") this.showLight();
     else {
-      audio.sfx("move");
+      audio.sfx("whoosh");
       this.walkToKnot();
     }
   }
 
   showLight() {
-    audio.sfx("select");
+    audio.sfx("ignite");
     this.refresh();
     if (this.state.phase !== "done") return;
     audio.sfx("success");
@@ -221,7 +221,7 @@ export class RootMazeQuest extends RegionQuest {
     scene.triggerAutosave();
     scene.time.delayedCall(800, () => {
       scene.closeCodeTerminal();
-      audio.sfx("gate");
+      audio.sfx("fanfare");
       scene.time.delayedCall(700, () => scene.startDialogue(lines.AWAKE));
     });
   }

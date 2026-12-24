@@ -1,11 +1,13 @@
+import { AMBIENCES, EFFECTS, VOICES } from "./sounds.js";
+import { midiToHz, playLayers, startBed } from "./synth.js";
+
 /**
- * All game audio, synthesised with Web Audio so no sound files are needed.
+ * All game audio, synthesised with Web Audio so no sound files are needed. The music is here,
+ * and every other sound is in sounds.js.
  *
  * Every sound goes through the music or effects bus and then the master bus,
  * which is what the three sliders in Settings control.
  */
-
-const midiToHz = (note) => 440 * 2 ** ((note - 69) / 12);
 
 // Slow chord loops, one per place. `melody` notes are plucked at random on top.
 const TRACKS = {
@@ -197,21 +199,12 @@ const TRACKS = {
   },
 };
 
-// [midi note, start seconds, length seconds, wave]
-const EFFECTS = {
-  select:  [[76, 0, 0.07, "square"]],
-  talk:    [[64, 0, 0.05, "triangle"]],
-  move:    [[69, 0, 0.09, "triangle"]],
-  reveal:  [[60, 0, 0.12, "triangle"], [67, 0.07, 0.22, "triangle"]],
-  wrong:   [[51, 0, 0.18, "sawtooth"], [45, 0.14, 0.35, "sawtooth"]],
-  success: [[60, 0, 0.16, "triangle"], [64, 0.11, 0.16, "triangle"], [67, 0.22, 0.16, "triangle"], [72, 0.33, 0.5, "triangle"]],
-  knock:   [[40, 0, 0.09, "square"], [28, 0, 0.16, "triangle"], [40, 0.32, 0.09, "square"], [28, 0.32, 0.16, "triangle"], [40, 0.64, 0.09, "square"], [28, 0.64, 0.16, "triangle"]],
-  boom:    [[28, 0, 0.5, "triangle"], [21, 0.02, 0.7, "triangle"]],
-  gate:    [[36, 0, 1.2, "sawtooth"], [43, 0.2, 1.1, "triangle"], [55, 0.5, 1.1, "triangle"]],
-};
-
 const SCHEDULE_AHEAD_SECONDS = 1;
 const REPEAT_GUARD_MS = 40;
+const SFX_BOOST = 1.7;         // effects are short, so at the same level they seem quieter than music
+const VARIED = /^(step-|chirp|drip|gull|flutter)/; // never quite the same twice
+const AMBIENCE_FADE_SECONDS = 1.2;
+const BABBLE_MS = 70;
 
 class AudioManager {
   constructor() {
@@ -221,6 +214,8 @@ class AudioManager {
     this.trackGain = null;
     this.scheduler = null;
     this.lastPlayed = {};
+    this.place = null;
+    this.ambience = null;
   }
 
   /** Browsers only allow audio after a click or key press, so call this from one. */
@@ -230,13 +225,18 @@ class AudioManager {
       if (!Context) return;
       this.context = new Context();
       this.master = this.context.createGain();
-      this.master.connect(this.context.destination);
+      // Many sounds at once are turned down instead of crackling
+      const limiter = this.context.createDynamicsCompressor();
+      limiter.threshold.value = -4;
+      limiter.ratio.value = 20;
+      this.master.connect(limiter).connect(this.context.destination);
       this.musicBus = this.context.createGain();
       this.musicBus.connect(this.master);
       this.sfxBus = this.context.createGain();
       this.sfxBus.connect(this.master);
       this.applyVolumes();
       if (this.trackName) this.startTrack();
+      if (this.place) this.startAmbience();
     }
     if (this.context.state === "suspended" && !document.hidden) this.context.resume();
   }
@@ -253,7 +253,7 @@ class AudioManager {
     // Squared, because loudness is not perceived linearly
     this.master.gain.setTargetAtTime(this.volumes.master ** 2, now, 0.02);
     this.musicBus.gain.setTargetAtTime(this.volumes.music ** 2, now, 0.02);
-    this.sfxBus.gain.setTargetAtTime(this.volumes.sfx ** 2, now, 0.02);
+    this.sfxBus.gain.setTargetAtTime(this.volumes.sfx ** 2 * SFX_BOOST, now, 0.02);
   }
 
   setHidden(hidden) {
@@ -309,16 +309,77 @@ class AudioManager {
     this.scheduler = setInterval(schedule, 250);
   }
 
+  /** The sounds of a place: wind, waves, birds. They count as effects. */
+  playAmbience(place) {
+    if (this.place === place) return;
+    this.stopAmbience();
+    this.place = place;
+    if (this.context && place) this.startAmbience();
+  }
+
+  startAmbience() {
+    const { bed, now } = AMBIENCES[this.place];
+    const output = this.context.createGain();
+    output.gain.setValueAtTime(0, this.context.currentTime);
+    output.gain.linearRampToValueAtTime(1, this.context.currentTime + AMBIENCE_FADE_SECONDS);
+    output.connect(this.sfxBus);
+    const stopBed = startBed(this.context, output, bed);
+    const timer = setInterval(() => {
+      if (this.context.state !== "running") return;
+      for (const [name, everySeconds] of now) {
+        if (Math.random() < 1 / everySeconds) this.play(name, { output, gain: 0.3 + Math.random() * 0.3 });
+      }
+    }, 1000);
+    this.ambience = { output, stopBed, timer };
+  }
+
+  stopAmbience() {
+    if (!this.ambience) return;
+    const { output, stopBed, timer } = this.ambience;
+    this.ambience = null;
+    clearInterval(timer);
+    output.gain.cancelScheduledValues(this.context.currentTime);
+    output.gain.setTargetAtTime(0, this.context.currentTime, AMBIENCE_FADE_SECONDS / 4);
+    setTimeout(() => {
+      stopBed();
+      output.disconnect();
+    }, AMBIENCE_FADE_SECONDS * 2000);
+  }
+
+  play(name, { output = this.sfxBus, gain = 1 } = {}) {
+    const pitch = VARIED.test(name) ? Math.random() * 4 - 2 : 0;
+    playLayers(this.context, output, EFFECTS[name], { pitch, gain });
+  }
+
   sfx(name) {
     if (!this.context || this.context.state !== "running") return;
     const now = performance.now();
     if (now - (this.lastPlayed[name] ?? -Infinity) < REPEAT_GUARD_MS) return;
     this.lastPlayed[name] = now;
+    this.play(name);
+  }
 
-    EFFECTS[name].forEach(([note, start, length, wave]) => {
-      const peak = wave === "square" || wave === "sawtooth" ? 0.09 : 0.22;
-      this.tone(this.sfxBus, note, this.context.currentTime + start, length, wave, peak, 0.008);
-    });
+  /** The start of somebody's line. Animals say it all at once. */
+  startLine(speaker) {
+    const { call } = VOICES[speaker] ?? {};
+    if (call) this.sfx(call);
+  }
+
+  /** One syllable of somebody's voice. Shouting is higher and louder. */
+  syllable(speaker, isShouting = false, delay = 0) {
+    if (!this.context || this.context.state !== "running") return;
+    const { call, note, spread, wave } = VOICES[speaker] ?? VOICES.HERO;
+    if (call) return;
+    const level = wave === "square" || wave === "sawtooth" ? 0.035 : 0.09;
+    const pitch = note + Math.round(Math.random() * spread) + (isShouting ? 5 : 0);
+    this.tone(this.sfxBus, pitch, this.context.currentTime + delay, 0.055, wave, isShouting ? level * 1.6 : level, 0.006);
+  }
+
+  /** A few syllables at once, for words that appear all together. */
+  babble(speaker, text) {
+    this.startLine(speaker);
+    const syllables = Math.min(8, Math.ceil(text.length / 10));
+    for (let i = 0; i < syllables; i++) this.syllable(speaker, false, (i * BABBLE_MS) / 1000);
   }
 
   tone(output, note, startAt, length, wave, peak, attack) {

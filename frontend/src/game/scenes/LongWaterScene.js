@@ -2,6 +2,7 @@ import Phaser from "phaser";
 import waterMapJson from "../../../../assets/maps/long-water/maps/long-water.json";
 import tilesetSnow from "../../../../assets/maps/long-water/tilesets/snow.png";
 import { audio } from "../audio/audioManager";
+import { groundFrom } from "../audio/footsteps";
 import { ExactJarQuest, paintBucket } from "../quests/exactJarQuest";
 import { GooseStairQuest, paintGoose } from "../quests/gooseStairQuest";
 import { rects } from "../quests/islesQuest";
@@ -106,6 +107,7 @@ export default class LongWaterScene extends RegionScene {
     const map = this.make.tilemap({ key: "long-water" });
     const tiles = map.addTilesetImage("snow", "ts-snow");
     for (const name of ["Ground", "Roads", "Rim"]) map.createLayer(name, tiles, 0, 0);
+    this.groundAt = groundFrom("snow", []);
     const deep = map.createLayer("Deep", tiles, 0, 0).setCollisionByExclusion([-1, 0]).setVisible(false);
 
     const { objects } = map.getObjectLayer("Snow");

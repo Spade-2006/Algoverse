@@ -17,6 +17,7 @@ const PLAN = {
   grandmaster: "goose_grandmaster",
   ...placesOf(0),
   music: "geese",
+  sound: "honk",
   panelColor: 0xbfe0ff,
   title: "THE GOOSE STAIR",
   subtitle: "do not wake the sergeant",

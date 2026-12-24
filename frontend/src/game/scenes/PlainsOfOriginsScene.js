@@ -8,6 +8,7 @@ import obeliskImg        from "../../../../assets/maps/plains-of-origins/quest-1
 import runeStoneImg      from "../../../../assets/maps/plains-of-origins/quest-1/Rune Stone.png";
 import { gameEvents }    from "../events/gameEvents";
 import { audio }         from "../audio/audioManager";
+import { groundFrom } from "../audio/footsteps";
 import { makeClickable } from "../controls";
 import {
   PILLAR_COUNT, createResonancePuzzle, currentSum, canMove, movePointer, explainFailure,
@@ -167,6 +168,7 @@ export default class PlainsOfOriginsScene extends RegionScene {
       const rocksAndTreesLayer = map.createLayer("Rocks and trees", allTilesets, 0, 0);
       const templeLayer        = map.createLayer("Temple", allTilesets, 0, 0);
       this.waterLayer = grassWaterLayer;
+      this.groundAt = groundFrom("grass", [[templeLayer, "stone"], [pathsLayer, "dirt"]]);
 
       // ── Precise Path-Priority Collisions ────────────────────────────────────
       const mapW = map.width;
@@ -551,7 +553,7 @@ export default class PlainsOfOriginsScene extends RegionScene {
     if (!this.quest1State?.discovered) return;
 
     this.quest1PuzzleActive = true;
-    audio.sfx("reveal");
+    audio.sfx("shield");
     this.cameras.main.flash(300, 0, 229, 255);
     this.focusCameraOnRunes();
     this.updateRuneLabels();
@@ -594,7 +596,7 @@ export default class PlainsOfOriginsScene extends RegionScene {
       return;
     }
     this.quest1State = movePointer(this.quest1State, side);
-    audio.sfx("move");
+    audio.sfx("rune");
     this.updateRuneLabels();
   }
 
@@ -612,6 +614,7 @@ export default class PlainsOfOriginsScene extends RegionScene {
   }
 
   handlePillarBroken() {
+    audio.sfx("crumble");
     audio.sfx("success");
     this.cameras.main.flash(400, 0, 229, 255);
     this.quest1State = { ...createQuest1State(this.quest1State.pillar + 1), discovered: true };
@@ -623,6 +626,7 @@ export default class PlainsOfOriginsScene extends RegionScene {
   handlePuzzleSuccess() {
     this.physicalPuzzleSolved = true;
     this.quest1PuzzleActive   = false;
+    audio.sfx("crumble");
     audio.sfx("success");
     this.cameras.main.startFollow(this.player, true, 0.12, 0.12);
     this.updateRuneLabels();
@@ -671,7 +675,8 @@ export default class PlainsOfOriginsScene extends RegionScene {
         gateUnlocked: true,
       });
 
-      audio.sfx("gate");
+      audio.sfx("fanfare");
+      audio.sfx("barrier");
 
       // Visual fade effect on Area 1 Exit Barrier
       if (this.barrierVisual) {

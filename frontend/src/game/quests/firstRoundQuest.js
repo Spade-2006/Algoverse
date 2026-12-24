@@ -100,7 +100,7 @@ export class FirstRoundQuest extends IslesQuest {
 
   // ─── Play ────────────────────────────────────────────────────────────────
   play(state, key) {
-    if (/^[1-9]$/.test(key)) return { after: stamp(state, Number(key)), sound: "move" };
+    if (/^[1-9]$/.test(key)) return { after: stamp(state, Number(key)), sound: "stamp" };
     switch (key) {
       case "a": case "arrowleft": return { after: look(state, -1) };
       case "d": case "arrowright": return { after: look(state, 1) };

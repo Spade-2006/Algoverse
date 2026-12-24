@@ -80,21 +80,36 @@ function App() {
   // Browsers block sound until the first click or key press
   useEffect(() => {
     audio.playMusic("title");
+    audio.playAmbience("title");
 
     const unlock = () => audio.unlock();
     const playClick = (event) => {
       if (event.target.closest?.("button")) audio.sfx("select");
+    };
+    // Moving through a menu, with the mouse or with the keys
+    let hovered = null;
+    const playHover = (event) => {
+      const button = event.target.closest?.("button") ?? null;
+      if (button && button !== hovered && event.pointerType === "mouse") audio.sfx("tick");
+      hovered = button;
+    };
+    const playFocus = (event) => {
+      if (event.target.matches?.("button:focus-visible")) audio.sfx("tick");
     };
     const handleVisibility = () => audio.setHidden(document.hidden);
 
     window.addEventListener("pointerdown", unlock, true);
     window.addEventListener("keydown", unlock, true);
     window.addEventListener("click", playClick, true);
+    window.addEventListener("pointerover", playHover, true);
+    window.addEventListener("focusin", playFocus, true);
     document.addEventListener("visibilitychange", handleVisibility);
     return () => {
       window.removeEventListener("pointerdown", unlock, true);
       window.removeEventListener("keydown", unlock, true);
       window.removeEventListener("click", playClick, true);
+      window.removeEventListener("pointerover", playHover, true);
+      window.removeEventListener("focusin", playFocus, true);
       document.removeEventListener("visibilitychange", handleVisibility);
     };
   }, []);

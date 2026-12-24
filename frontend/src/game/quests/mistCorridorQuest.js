@@ -123,7 +123,7 @@ export class MistCorridorQuest extends RegionQuest {
   touchMist() {
     if (this.hasTouchedMist || this.isParted || this.scene.isDialogueActive) return;
     this.hasTouchedMist = true;
-    audio.sfx("wrong");
+    audio.sfx("whoosh");
     this.scene.startDialogue(lines.MIST_TOUCH);
   }
 
@@ -211,7 +211,7 @@ export class MistCorridorQuest extends RegionQuest {
     if (!this.isActive || this.isBusy() || !this.canType() || !/^[1-9]$/.test(key)) return;
     this.state = letGo(this.state, Number(key));
     if (this.state.mistake) this.handleMistake();
-    else audio.sfx("reveal");
+    else audio.sfx("rune");
     this.refresh();
   }
 
@@ -273,7 +273,7 @@ export class MistCorridorQuest extends RegionQuest {
 
     this.scene.time.delayedCall(800, () => {
       this.scene.closeCodeTerminal();
-      audio.sfx("gate");
+      audio.sfx("fanfare");
       this.refresh();
       this.scene.time.delayedCall(900, () => this.scene.startDialogue(lines.MIST_LIFTED));
     });
@@ -330,7 +330,7 @@ export class MistCorridorQuest extends RegionQuest {
   changeState(next) {
     if (next === this.state) return;
     this.state = next;
-    audio.sfx("move");
+    audio.sfx("whoosh");
     this.refresh();
   }
 

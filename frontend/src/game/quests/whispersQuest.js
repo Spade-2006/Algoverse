@@ -190,7 +190,7 @@ export class WhispersQuest extends RegionQuest {
       this.loseHall();
       return;
     }
-    audio.sfx({ turn: "reveal", step: "move" }[name] ?? "select");
+    audio.sfx({ turn: "grind", step: "step-stone" }[name] ?? "select");
     if (next.here !== before.here) this.walkToStatue();
     else this.refresh();
   }
@@ -230,7 +230,7 @@ export class WhispersQuest extends RegionQuest {
     path.forEach((statue, i) => {
       scene.time.delayedCall(300 + i * WORD_MS, () => {
         const place = this.state.spots[statue];
-        audio.sfx("talk");
+        audio.sfx("whisper");
         this.nameLabels[place].setVisible(true).setText(this.state.words[statue]).setColor("#ffcf8a");
         scene.tweens.add({ targets: this.statues[place], y: "-=8", duration: 110, yoyo: true });
       });
@@ -264,7 +264,7 @@ export class WhispersQuest extends RegionQuest {
     scene.triggerAutosave();
     scene.time.delayedCall(800, () => {
       scene.closeCodeTerminal();
-      audio.sfx("gate");
+      audio.sfx("fanfare");
       scene.time.delayedCall(700, () => scene.startDialogue(lines.TURNED));
     });
   }

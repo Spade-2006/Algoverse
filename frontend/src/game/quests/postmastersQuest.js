@@ -153,12 +153,12 @@ export class PostmastersQuest extends IslesQuest {
     switch (key) {
       case "a": case "arrowleft": return { after: look(state, -1) };
       case "d": case "arrowright": return { after: look(state, 1) };
-      case "r": return { after: raiseFlag(state, "red"), sound: "move" };
-      case "b": return { after: raiseFlag(state, "blue"), sound: "move" };
+      case "r": return { after: raiseFlag(state, "red"), sound: "flag" };
+      case "b": return { after: raiseFlag(state, "blue"), sound: "flag" };
       case "x": return { after: accuse(state) };
       case "g": return { after: goBack(state) };
       case "n": return { after: startNext(state) };
-      case "p": return { after: declarePeace(state) };
+      case "p": return { after: declarePeace(state), sound: "bell" };
       default: return null;
     }
   }

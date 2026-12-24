@@ -21,6 +21,7 @@ const PLAN = {
   ...placesOf(2),
   path: "sack",
   music: "packing",
+  sound: { leave: "hush", take: "cloth" },
   panelColor: 0xe0a86a,
   title: "THE RUCKSACK",
   subtitle: "ask Maybe",
@@ -186,7 +187,7 @@ export class RucksackQuest extends WaterQuest {
   }
 
   put(i) {
-    return { after: toggle(this.state, i), sound: packed(this.state).includes(this.state.things[i]) ? "select" : "move" };
+    return { after: toggle(this.state, i), sound: packed(this.state).includes(this.state.things[i]) ? "hush" : "cloth" };
   }
 
   handleClick(x, y) {
@@ -206,7 +207,7 @@ export class RucksackQuest extends WaterQuest {
     if (super.update(feetX, feetY)) return true;
     if (this.isNear(feetX, feetY, this.heap)) {
       this.offer("[E] Wave at the duck", () => {
-        audio.sfx("select");
+        audio.sfx("quack");
         this.scene.startDialogue(this.isSolved ? lines.AT_REST : lines.DUCK);
       });
     }

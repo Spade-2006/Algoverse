@@ -6,6 +6,7 @@ import tilesetDecor      from "../../../../assets/maps/plains-of-origins/tileset
 import grandmasterImage  from "../../../../assets/characters/grandmaster/grandmaster-idle.png";
 import { gameEvents }    from "../events/gameEvents";
 import { audio }         from "../audio/audioManager";
+import { Footsteps }     from "../audio/footsteps";
 import { PROPS, addProp } from "../quests/props";
 import { makeClickable, wayToPointer } from "../controls";
 import { Guide, KeyReport } from "../guide";
@@ -43,6 +44,10 @@ const BODY_H = 180;
 
 // Typewriter text animation speed (ms per character)
 const TYPEWRITER_SPEED = 24;
+const CHARS_PER_SYLLABLE = 3;
+
+/** Whether the word at this place is all in capitals. */
+const isShouted = (text, at) => /^[^a-z]*[A-Z]{2}[^a-z]*$/.test(text.slice(text.lastIndexOf(" ", at) + 1).split(" ")[0]);
 
 const SPEAKER_COLORS = {
   GRANDMASTER: "#f0e0a0", ECHO: "#c9a3ff", LEAVES: "#a6e07a", LANTERNS: "#ffc457", BIRD: "#8fd0ff", DUCK: "#b4b9c4",
@@ -284,6 +289,7 @@ export class RegionScene extends Phaser.Scene {
     this.input.on("pointerdown", (pointer, under) => this.handlePointer(pointer, under));
     this.guide = new Guide(this);
     this.keyReport = new KeyReport();
+    this.footsteps = new Footsteps((x, y) => this.groundAt(x, y));
     this.events.on("postupdate", this.updateGuide, this);
   }
 
@@ -316,6 +322,8 @@ export class RegionScene extends Phaser.Scene {
   }
 
   updateGuide() {
+    const { center, bottom } = this.player.body;
+    this.footsteps.update({ x: center.x, y: bottom });
     const isBusy = this.isDialogueActive || this.isEncounterActive || this.isTransitioning || this.isCodeTrialOpen || this.isPuzzleOpen();
     this.guide.update(isBusy ? null : this.goal());
     const typing = this.quests.find((quest) => quest.isActive)?.canType() ?? false;
@@ -560,7 +568,6 @@ export class RegionScene extends Phaser.Scene {
   displayDialogueEntry() {
     const entry = this.currentDialogue[this.currentDialogueIdx];
     if (!entry) return;
-    audio.sfx("talk");
 
     if (this.typewriterTimer) {
       this.typewriterTimer.remove();
@@ -576,12 +583,15 @@ export class RegionScene extends Phaser.Scene {
     this.isTypewriterDone   = false;
     this.dialogueTextUI.setText("");
 
+    audio.startLine(speakerName);
+    const words = entry.text;
     let charIdx = 0;
     this.typewriterTimer = this.time.addEvent({
       delay: TYPEWRITER_SPEED,
       repeat: this.typewriterFullText.length - 1,
       callback: () => {
         charIdx++;
+        if (charIdx % CHARS_PER_SYLLABLE === 1 && words[charIdx - 1] !== " ") audio.syllable(speakerName, isShouted(words, charIdx - 1));
         this.dialogueTextUI.setText(this.typewriterFullText.substring(0, charIdx));
         if (charIdx >= this.typewriterFullText.length) {
           this.isTypewriterDone = true;
@@ -684,6 +694,7 @@ export class RegionScene extends Phaser.Scene {
   // ─── Every frame ───────────────────────────────────────────────────────────
   /** Returns true while a quest's puzzle holds the hero still. */
   updateQuests(feetX, feetY) {
+    audio.playAmbience(this.regionMusic);
     audio.playMusic(this.quests.map((quest) => quest.musicAt(feetX, feetY)).find(Boolean) ?? this.regionMusic);
 
     for (const quest of this.quests) {

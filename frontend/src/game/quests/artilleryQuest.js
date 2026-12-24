@@ -126,6 +126,7 @@ export class ArtilleryQuest extends RegionQuest {
 
   dropShell(x, y, delay, scale) {
     const shell = this.scene.add.rectangle(x + 90, y - 320, 8, 14, 0x1c1614).setAngle(16).setDepth(y + 340);
+    this.scene.time.delayedCall(delay, () => audio.sfx("whistle"));
     this.scene.tweens.add({
       targets: shell, x, y, delay, duration: 380, ease: "Quad.easeIn",
       onComplete: () => {
@@ -276,7 +277,7 @@ export class ArtilleryQuest extends RegionQuest {
   carveHere(number) {
     if (this.state.phase !== "carve") return;
     this.state = carve(this.state, number);
-    audio.sfx("move");
+    audio.sfx("carve");
     if (this.state.phase === "carve") {
       this.walkToStump();
       return;
@@ -293,7 +294,7 @@ export class ArtilleryQuest extends RegionQuest {
 
     if (this.state.mistake) this.handleMistake();
     else if (this.state.phase === "held") this.finishPass();
-    else audio.sfx("reveal");
+    else audio.sfx("shield");
   }
 
   handleMistake() {
@@ -337,7 +338,7 @@ export class ArtilleryQuest extends RegionQuest {
 
     scene.time.delayedCall(800, () => {
       scene.closeCodeTerminal();
-      audio.sfx("gate");
+      audio.sfx("fanfare");
       this.refresh();
       scene.time.delayedCall(900, () => scene.startDialogue(lines.SILENCE));
     });
@@ -393,7 +394,7 @@ export class ArtilleryQuest extends RegionQuest {
     const next = look(this.state);
     if (next === this.state) return;
     this.state = next;
-    audio.sfx("reveal");
+    audio.sfx("tablet");
     this.refresh();
     if (next.looks.length === LOOKS) this.scene.time.delayedCall(SHIELD_MS, () => this.raiseShield());
   }

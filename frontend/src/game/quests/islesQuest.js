@@ -272,7 +272,7 @@ export class IslesQuest extends RegionQuest {
   begin() {
     const { view, heroSpot } = this.plan;
     this.openPuzzle(view.x, view.y, VIEW_WIDTH);
-    audio.sfx("reveal");
+    audio.sfx("open");
     this.startRound(this.state.stage);
     this.walkHeroTo(heroSpot.x, heroSpot.y, "up");
   }
@@ -330,11 +330,15 @@ export class IslesQuest extends RegionQuest {
     else this.show(after, sound);
   }
 
+  get travelSound() {
+    return "splash";
+  }
+
   /** The paper boat carries the question to the next island. */
   sail(after) {
     const { x, y } = this.placeOf(after.at);
     this.isSailing = true;
-    audio.sfx("move");
+    audio.sfx(this.travelSound);
     this.boat.setFlipX(x - 34 < this.boat.x);
     this.scene.tweens.add({
       targets: this.boat, x: x - 34, y: y + 14,
@@ -407,7 +411,7 @@ export class IslesQuest extends RegionQuest {
     scene.triggerAutosave();
     scene.time.delayedCall(800, () => {
       scene.closeCodeTerminal();
-      audio.sfx("gate");
+      audio.sfx("fanfare");
       scene.time.delayedCall(700, () => scene.startDialogue(this.plan.lines.AWAKE, () => this.afterAwake()));
     });
   }
