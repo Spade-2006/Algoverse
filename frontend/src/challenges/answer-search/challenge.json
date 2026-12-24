@@ -1,0 +1,17 @@
+{
+  "id": "answer-search",
+  "title": "Binary Search on Answer — The Gentle Siege",
+  "domain": "PLAINS OF ORIGINS",
+  "functionName": "weakestStrength",
+  "timeComplexity": "O(n log s)",
+  "spaceComplexity": "O(1)",
+  "description": "Given the weights of a row of stones and a number of shots, return the weakest strength that clears the row in time. Each shot takes whole stones from the left while their total is at most the strength. Some walls have hundreds of thousands of stones: trying every strength in turn will run out of time.",
+  "inputSignature": [
+    { "name": "stones", "type": "array<integer>" },
+    { "name": "shots", "type": "integer" }
+  ],
+  "outputSignature": {
+    "type": "integer"
+  },
+  "notes": "s is the total weight. There is at least one stone and one shot. Weights are never negative, and the total fits in a 32-bit integer."
+}

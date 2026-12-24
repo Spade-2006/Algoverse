@@ -1,0 +1,13 @@
+{
+  "hidden": [
+    {"id":"hidden-1","name":"A tree nobody lit","input":{"tree":[]},"expected":[]},
+    {"id":"hidden-2","name":"One lonely lantern","input":{"tree":[7]},"expected":[7]},
+    {"id":"hidden-3","name":"Every value is below zero","input":{"tree":[-5,-9,-3,-8,null,null,-20]},"expected":[-5,-3,-8]},
+    {"id":"hidden-4","name":"Hanging down the left","input":{"tree":[5,4,null,3,null,2,null,1]},"expected":[5,4,3,2,1]},
+    {"id":"hidden-5","name":"Zigzag downwards","input":{"tree":[8,2,null,null,6,4,null,null,5]},"expected":[8,2,6,4,5]},
+    {"id":"hidden-6","name":"All equally bright","input":{"tree":[3,3,3,3,3,3,3]},"expected":[3,3,3]},
+    {"id":"hidden-7","name":"Brighter below than above","input":{"tree":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]},"expected":[1,3,7,15]},
+    {"id":"hidden-8","name":"Far apart on the same row","input":{"tree":[10,-4,0,7,null,null,25,40,null,null,31]},"expected":[10,0,25,40]},
+    {"id":"hidden-9","name":"One very long line","input":{"length":150000}}
+  ]
+}

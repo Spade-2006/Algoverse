@@ -1,0 +1,8 @@
+{
+  "_note": "Visible examples only. Hidden tests live in backend/challenges and must never be imported by the frontend.",
+  "visible": [
+    {"id":"visible-1","name":"The circle begins at the third room","input":{"values":[1,2,3,4,5],"loopAt":2},"expected":2},
+    {"id":"visible-2","name":"The path ends","input":{"values":[7,8,9],"loopAt":-1},"expected":-1},
+    {"id":"visible-3","name":"The whole path is a circle","input":{"values":[4,6],"loopAt":0},"expected":0}
+  ]
+}

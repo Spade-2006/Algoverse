@@ -1,0 +1,962 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { createBinaryTrial, readStone, MAX_LOOKS, STONE_COUNT } from "../src/game/puzzles/binaryTrial.js";
+import { createCrossing, letGo, plantLantern, slideWard, cross, isLastStretch, stretchTotal, explainMistake as explainMist } from "../src/game/puzzles/mistCorridor.js";
+import { createResonancePuzzle, currentSum, findPairs, movePointer, canMove } from "../src/game/puzzles/resonancePuzzle.js";
+import {
+  CRATER_COUNT, MAX_NUMBER, createField, runningTotals, currentStrike, carve, carvings, walk, look, raiseShield, DUCK, explainMistake as explainArtillery,
+} from "../src/game/puzzles/artilleryField.js";
+import { createWall, assignShots, countShots, knownRange, testStrength, cupOf, loadStone, throwLoad, fire, explainMistake as explainSiege } from "../src/game/puzzles/siegeWall.js";
+import { HALL_COUNT, createChain, follow, move, speak, explainMistake as explainWhisper } from "../src/game/puzzles/whisperChain.js";
+import { STAGE_COUNT, createPathState, isAtWall, walk as walkRooms, claim } from "../src/game/puzzles/circlingHall.js";
+import {
+  STAGE_COUNT as ARGUMENT_COUNT, createArgument, currentWord, put, take, stop, agree, explainMistake as explainArgument,
+} from "../src/game/puzzles/lastWords.js";
+import { STAGE_COUNT as LINE_COUNT, createLine, isArrival, place, serve, pour } from "../src/game/puzzles/waitingHall.js";
+import { STAGE_COUNT as WELL_COUNT, createRow, stopVoice, addVoice } from "../src/game/puzzles/theWell.js";
+import { STAGE_COUNT as MAZE_COUNT, createMaze, goDown, goUp, light } from "../src/game/puzzles/rootMaze.js";
+import { STAGE_COUNT as LANTERN_STAGES, createLanterns, lightNext, pick, putInLine } from "../src/game/puzzles/lanternTree.js";
+import {
+  BIRD_COUNT, STAGE_COUNT as NEST_STAGES, accuse, createNests, explainMistake as explainNests, fits, goDown as flyDown, goUp as flyUp, limitsAt,
+} from "../src/game/puzzles/nestingTree.js";
+import {
+  BOTH, STAGE_COUNT as PATH_STAGES, answer, createPaths, explainMistake as explainPaths, meetingPlace, point, walk as followTrail, whatItHears, whoIsHere,
+} from "../src/game/puzzles/twoPaths.js";
+import {
+  LEAST_URGENT, STAGE_COUNT as LETTER_STAGES, createLetters, explainMistake as explainLetters, stay, swap, takeNext, waysOut,
+} from "../src/game/puzzles/lastLetters.js";
+import { RANK_COUNT, createRank, strongestLines, chooseLine, marchOn, explainMistake } from "../src/game/puzzles/fallenArmy.js";
+
+const isSorted = (marks) => {
+  const known = marks.map((m, i) => [m, i]).filter(([m]) => m !== null);
+  return known.every(([m, i], k) => k === 0 || m - known[k - 1][0] >= i - known[k - 1][1]);
+};
+
+test("binary trial: halving always wins on the fourth look", () => {
+  for (let run = 0; run < 2000; run++) {
+    let trial = createBinaryTrial();
+    let low = 0, high = STONE_COUNT - 1, looks = 0;
+    while (trial.status === "active") {
+      const mid = (low + high) >> 1; // plays only from what the player can see
+      trial = readStone(trial, mid);
+      looks++;
+      if (trial.marks[mid] < trial.target) low = mid + 1;
+      else high = mid - 1;
+    }
+    assert.equal(trial.status, "won");
+    assert.equal(looks, MAX_LOOKS);
+    assert.ok(isSorted(trial.marks));
+  }
+});
+
+test("binary trial: scanning in order or guessing never wins, and marks stay sorted", () => {
+  for (let run = 0; run < 2000; run++) {
+    let scan = createBinaryTrial();
+    for (let i = 0; i < MAX_LOOKS; i++) scan = readStone(scan, i);
+    assert.equal(scan.status, "lost");
+
+    let guess = createBinaryTrial();
+    const picks = [];
+    while (guess.status === "active") {
+      const i = Math.floor(Math.random() * STONE_COUNT);
+      if (guess.marks[i] === null) picks.push(i);
+      guess = readStone(guess, i);
+    }
+    assert.ok(isSorted(guess.marks));
+    if (picks[0] !== 7) assert.equal(guess.status, "lost");
+  }
+});
+
+test("binary trial: rereading a stone costs nothing", () => {
+  const once = readStone(createBinaryTrial(), 3);
+  assert.equal(readStone(once, 3), once);
+});
+
+test("resonance: one answer, reached by the two-pointer rule without mistakes", () => {
+  for (let run = 0; run < 2000; run++) {
+    let puzzle = createResonancePuzzle();
+    assert.equal(findPairs(puzzle.frequencies, puzzle.target).length, 1);
+    let moves = 0;
+    while (currentSum(puzzle) !== puzzle.target) {
+      assert.ok(canMove(puzzle));
+      puzzle = movePointer(puzzle, currentSum(puzzle) < puzzle.target ? "left" : "right");
+      moves++;
+    }
+    assert.ok(moves >= 3);
+    assert.equal(puzzle.mistake, null);
+  }
+});
+
+test("resonance: the first wrong move is remembered", () => {
+  const puzzle = { frequencies: [1, 2, 3, 4], target: 7, leftIndex: 0, rightIndex: 3, mistake: null };
+  assert.deepEqual(movePointer(puzzle, "right").mistake, { sum: 5, side: "right", matched: false });
+});
+
+const playCrossing = (state, shouldPlant) => {
+  const seen = state.mist.slice(0, 3); // what the player remembers
+  let best = state.total;
+  while (!isLastStretch(state)) {
+    state = slideWard(state);
+    seen.push(state.mist[state.start + 2]);
+    state = letGo(state, seen.shift());
+    assert.equal(state.total, stretchTotal(state.mist, state.start));
+    if (shouldPlant(state.total, best)) state = plantLantern(state);
+    best = Math.min(best, state.total);
+  }
+  return cross(state);
+};
+
+test("mist: sliding the total and keeping the smallest always crosses", () => {
+  for (let run = 0; run < 2000; run++) {
+    assert.equal(playCrossing(createCrossing(), (t, best) => t < best).phase, "crossed");
+  }
+});
+
+test("mist: right totals are not enough if the lantern is never moved, or always moved", () => {
+  for (let run = 0; run < 2000; run++) {
+    assert.equal(playCrossing(createCrossing(), () => false).phase, "broken");
+  }
+  const early = { ...createCrossing(), mist: [9, 8, 7, 1, 1, 2, 9, 9, 8], total: 24 };
+  assert.equal(playCrossing(early, () => true).mistake, "lantern");
+});
+
+test("mist: each kind of slip is named, and the second breaks the ward", () => {
+  const base = { ...createCrossing(), mist: [4, 2, 7, 1, 9, 3, 5, 6, 8] };
+  const second = slideWard({ ...base, total: 13 }); // 4 leaves, 1 arrives
+  assert.equal(letGo(second, 1).mistake, "arrived");
+  assert.equal(letGo(second, 7).mistake, "stayed");
+  assert.equal(letGo(second, 9).mistake, "forgotten");
+  assert.equal(letGo(second, 9).phase, "leaving");
+  assert.equal(letGo(letGo(second, 9), 9).phase, "broken");
+  assert.deepEqual([letGo(second, 4).phase, letGo(second, 4).total], ["decide", 10]);
+  for (const number of [1, 7, 9]) assert.ok(!/undefined|NaN/.test(explainMist(letGo(second, number))));
+});
+
+test("mist: the ward cannot move before it knows what left, or cross early", () => {
+  const state = createCrossing();
+  assert.equal(cross(state), state);
+  assert.equal(letGo(state, state.mist[0]), state);
+  const moved = slideWard(state);
+  assert.equal(slideWard(moved), moved);
+  assert.equal(plantLantern(moved), moved);
+});
+
+const carveAll = (state, choose) => {
+  while (state.phase === "carve") state = carve(state, choose(state));
+  return state;
+};
+const together = (state) => carvings(state).together;
+const walkTo = (state, stump) => {
+  while (state.position !== stump) state = walk(state, Math.sign(stump - state.position));
+  return look(state);
+};
+
+test("artillery: running totals answer every strike with two looks", () => {
+  for (let run = 0; run < 2000; run++) {
+    let state = createField(run % 2);
+    const totals = runningTotals(state.damage);
+    assert.ok(totals.every((total) => total >= 0 && total <= MAX_NUMBER));
+    state = carveAll(state, together);
+    assert.deepEqual(state.stumps, totals);
+    while (state.phase === "strike") {
+      const { from, to } = currentStrike(state);
+      state = walkTo(walkTo(state, from - 1), to);
+      assert.equal(state.looks.length, 2);
+      state = raiseShield(state);
+    }
+    assert.equal(state.phase, "held");
+  }
+});
+
+test("artillery: other habits of carving cannot answer every strike", () => {
+  // Each stump is described by the craters it adds up, so luck plays no part
+  const covers = (from, to) => Array.from({ length: CRATER_COUNT }, (_, i) => Number(i + 1 >= from && i + 1 <= to));
+  const blocks = (size) => Array.from({ length: CRATER_COUNT + 1 }, (_, stump) => covers(stump - size + 1, stump));
+  const canAnswer = (stumps, { from, to }) => {
+    const wanted = covers(from, to).join();
+    return stumps.some((a) => a.join() === wanted || stumps.some((b) =>
+      a.map((n, i) => n + b[i]).join() === wanted || a.map((n, i) => n - b[i]).join() === wanted));
+  };
+
+  for (let run = 0; run < 1000; run++) {
+    const { strikes } = createField(run % 2);
+    assert.ok(strikes.every((strike) => canAnswer(blocks(CRATER_COUNT), strike)), "running totals");
+    for (const size of [1, 2, 3, 4]) {
+      assert.ok(!strikes.every((strike) => canAnswer(blocks(size), strike)), `last ${size} craters`);
+    }
+    // Two digits can hold two craters, so two looks show four at most
+    assert.ok(strikes.some(({ from, to }) => to - from + 1 >= 5));
+  }
+});
+
+test("artillery: each kind of slip is named, and the second breaks the shield", () => {
+  const field = { ...createField(), damage: [3, 1, 4, 2, 5, 9, 2, 6], strikes: [{ from: 3, to: 7 }] };
+  const good = carveAll(field, together);
+  const between = (state, one, other) => raiseShield(walkTo(walkTo(state, one), other));
+  const slip = (state, one, other) => {
+    const after = between(state, one, other);
+    assert.ok(!/undefined|NaN/.test(explainArtillery(after)));
+    return after.mistake;
+  };
+
+  assert.equal(slip(good, 3, 7), "first-crater-lost");
+  assert.equal(slip(good, 6, 2), "last-crater-lost");
+  assert.equal(slip(good, 0, 7), "from-the-beginning");
+  assert.equal(slip(good, 1, 4), "other-ground");
+  assert.equal(slip(carveAll(field, (state) => carvings(state).alone), 2, 7), "single-values");
+  assert.equal(slip(carveAll(field, (state) => carvings(state).duck), 2, 7), "ducks");
+  assert.equal(slip(carveAll(field, ({ position }) => position * position), 2, 7), "no-system");
+  assert.equal(slip(carveAll(field, (state) => (state.position === 7 ? DUCK : together(state))), 2, 7), "carving");
+  assert.equal(between(between(good, 1, 4), 1, 4).phase, "broken");
+  assert.equal(between(between(good, 1, 4), 7, 2).phase, "held"); // the order of the two does not matter
+});
+
+test("artillery: no third look, and no walking before the field is carved", () => {
+  const field = createField();
+  assert.equal(walk(field, 1), field);
+  let state = walkTo(carveAll(field, together), 1);
+  assert.equal(raiseShield(state), state);
+  state = walkTo(state, 4);
+  assert.deepEqual(walkTo(state, 6).looks, [1, 4]);
+});
+
+/** Loads a whole test: as many stones as fit, then a throw. */
+const loadAll = (state) => {
+  while (state.phase === "load") {
+    const { next, carried } = cupOf(state);
+    state = (carried + state.stones[next] <= state.loading ? loadStone : throwLoad)(state);
+    assert.equal(state.mistake, null);
+  }
+  return state;
+};
+
+/** Plays a wall: `choose` picks each strength to test from what is known. */
+const besiege = (state, choose) => {
+  while (state.phase === "aim" && state.testsLeft > 0) {
+    const { weak, enough } = knownRange(state);
+    if (enough - weak === 1) break;
+    state = testStrength(state, choose(weak, enough));
+    state = loadAll(state);
+  }
+  return fire(state, knownRange(state).enough);
+};
+
+test("siege: halving the range always opens the wall", () => {
+  for (let run = 0; run < 2000; run++) {
+    const state = besiege(createWall(run % 2), (weak, enough) => Math.floor((weak + enough) / 2));
+    assert.equal(state.phase, "opened");
+  }
+});
+
+test("siege: trying strengths one by one rarely does", () => {
+  for (const wall of [0, 1]) {
+    let opened = 0;
+    for (let run = 0; run < 1000; run++) {
+      if (besiege(createWall(wall), (weak) => weak + 1).phase === "opened") opened++;
+      if (besiege(createWall(wall), (_, enough) => enough - 1).phase === "opened") opened++;
+    }
+    assert.ok(opened < 700, `wall ${wall + 1}: ${opened} of 2000`);
+  }
+});
+
+test("siege: a shot takes whole stones, in order", () => {
+  assert.deepEqual(assignShots([4, 3, 5, 2, 2, 6], 9), [1, 1, 2, 2, 2, 3]);
+  assert.equal(assignShots([4, 3, 5], 4), null);
+  assert.equal(countShots([4, 3, 5], 4), Infinity);
+});
+
+test("siege: each kind of slip is named", () => {
+  const wall = { ...createWall(), stones: [5, 5, 5, 5, 5, 5], shots: 3 }; // weakest: 10
+  const loading = testStrength(wall, 12);
+  const first = loadStone(loading);
+  assert.equal(throwLoad(loading), loading); // the cup is empty
+  assert.equal(throwLoad(first).mistake, "half-empty");
+  assert.match(explainSiege(throwLoad(first)), /5 and 5 is only 10/);
+  const full = loadStone(first);
+  assert.equal(loadStone(full).mistake, "overloaded");
+  assert.match(explainSiege(loadStone(full)), /10 and 5 is 15. It can carry 12/);
+  assert.equal(loadStone(loadStone(loadStone(full))).phase, "lost");
+  assert.deepEqual(loadAll(full).loads, [[0, 1], [2, 3], [4, 5]]);
+  assert.deepEqual(loadAll(full).tested, [{ strength: 12, isEnough: true }]);
+
+  const seen = (...strengths) => ({ ...wall, tested: strengths.map((s) => ({ strength: s, isEnough: s >= 10 })) });
+  assert.equal(fire(seen(8, 12), 7).mistake, "known-weak");
+  assert.equal(fire(seen(8, 12), 13).mistake, "known-stronger");
+  assert.equal(fire(seen(8, 12), 9).mistake, "too-weak");
+  assert.equal(fire(seen(8, 12), 11).mistake, "too-strong");
+  assert.equal(fire(seen(5, 6, 7), 8).mistake, "one-by-one");
+  assert.equal(fire(seen(8, 12), 10).phase, "opened");
+});
+
+test("siege: a stone too heavy to move needs no loading, and repeats cost nothing", () => {
+  const wall = { ...createWall(), stones: [5, 5, 5, 5, 5, 5], shots: 3 };
+  const tested = testStrength(wall, 3);
+  assert.deepEqual(tested.tested, [{ strength: 3, isEnough: false }]);
+  assert.equal(testStrength(tested, 3), tested);
+  assert.equal(testStrength(wall, 16), wall);
+});
+
+/** Walks a rank. Both choices see only what the player can: this soldier, their line and the banner. */
+const command = (state, isKept, isPlanting) => {
+  while (state.phase === "choose" || state.phase === "banner") {
+    state = state.phase === "choose"
+      ? chooseLine(state, isKept(state.line, state.strengths[state.index]))
+      : marchOn(state, isPlanting(state.line, state.banner?.strength ?? -Infinity, state));
+  }
+  return state;
+};
+const isHelpful = (line) => line > 0;
+const isBest = (line, best) => line > best;
+
+test("army: carrying the line and the best one always holds the rank", () => {
+  for (let run = 0; run < 3000; run++) {
+    const state = command(createRank(run % RANK_COUNT), isHelpful, isBest);
+    assert.equal(state.phase, "held");
+    assert.equal(state.slip, null);
+  }
+});
+
+test("army: every shortcut fails on the first two ranks", () => {
+  const shortcuts = {
+    "never letting go": [() => true, isBest],
+    "starting again at every weak soldier": [(_, soldier) => soldier > 0, isBest],
+    "standing alone": [() => false, isBest],
+    "planting on the last line": [isHelpful, () => true],
+    "planting whenever the line grows": [isHelpful, (_line, _best, s) => s.strengths[s.index] > 0],
+    "planting once": [isHelpful, (line, best) => best === -Infinity && line > 0],
+  };
+  for (const [name, [isKept, isPlanting]] of Object.entries(shortcuts)) {
+    let held = 0;
+    for (let run = 0; run < 1000; run++) {
+      if (command(createRank(run % 2), isKept, isPlanting).phase === "held") held++;
+    }
+    // Planting once can be right by luck, when the line then never beats itself
+    assert.ok(held === 0 || (name === "planting once" && held < 200), `${name}: ${held} of 1000`);
+  }
+});
+
+test("army: guessing rarely holds a rank", () => {
+  const toss = () => Math.random() < 0.5;
+  for (const [rank, limit] of [[0, 150], [1, 100], [2, 350]]) {
+    let held = 0;
+    for (let run = 0; run < 1000; run++) if (command(createRank(rank), toss, toss).phase === "held") held++;
+    assert.ok(held < limit, `rank ${rank + 1}: ${held} of 1000`);
+  }
+});
+
+test("army: in the last rank everyone is weak, and someone must still be chosen", () => {
+  for (let run = 0; run < 500; run++) {
+    const rank = createRank(2);
+    assert.ok(rank.strengths.every((s) => s < 0));
+    assert.equal(strongestLines(rank.strengths)[0].strength, Math.max(...rank.strengths));
+    const nobody = command(rank, isHelpful, (line) => line > 0);
+    assert.equal(nobody.phase, "lost");
+    assert.equal(nobody.banner, null);
+    assert.match(explainMistake(nobody), /nowhere/);
+  }
+});
+
+test("army: a lost rank always has a reason, and each kind is named", () => {
+  const toss = () => Math.random() < 0.5;
+  for (let run = 0; run < 3000; run++) {
+    const state = command(createRank(run % RANK_COUNT), toss, toss);
+    if (state.phase !== "lost") continue;
+    assert.ok(!state.banner || state.slip);
+    assert.ok(!/undefined|NaN|Infinity/.test(explainMistake(state)));
+  }
+  const rank = { ...createRank(0), strengths: [-3, 4, -1, 5, -7, 2], line: -3 };
+  const kind = (...args) => command(rank, ...args).slip.kind;
+  assert.equal(kind(() => true, isBest), "dragged");
+  assert.equal(kind((line, soldier) => line > 0 && soldier > 0, isBest), "dropped");
+  assert.equal(kind(isHelpful, () => true), "lowered");
+  assert.equal(kind(isHelpful, () => false), "missed");
+});
+
+const ROUTINE = ["right", "turn", "left", "step"];
+const permutations = (list) =>
+  list.length < 2 ? [list] : list.flatMap((item, i) => permutations(list.toSpliced(i, 1)).map((rest) => [item, ...rest]));
+const turnAll = (chain, routine) => {
+  for (let i = 0; i < chain.words.length; i++) chain = routine.reduce(move, chain);
+  return speak(chain);
+};
+
+test("whispers: hold, turn, follow, step reverses both halls within the candle", () => {
+  for (let hall = 0; hall < HALL_COUNT; hall++) {
+    const chain = turnAll(createChain(hall), ROUTINE);
+    assert.equal(chain.phase, "spoken");
+    assert.equal(chain.here, null);
+    const { path } = follow(chain.next, chain.left);
+    assert.deepEqual(path.map((i) => chain.words[i]), [...chain.words].reverse());
+  }
+});
+
+test("whispers: of the 24 orders, only one works, and every other has a reason", () => {
+  const working = [];
+  for (const routine of permutations(ROUTINE)) {
+    const chain = turnAll(createChain(0), routine);
+    if (chain.phase === "spoken") working.push(routine.join());
+    else assert.ok(!/undefined|NaN|null/.test(explainWhisper(chain)), routine.join());
+  }
+  assert.deepEqual(working, [ROUTINE.join()]);
+});
+
+test("whispers: pressing at random does not work", () => {
+  for (let run = 0; run < 2000; run++) {
+    let chain = createChain(run % HALL_COUNT);
+    for (let i = 0; i < 60 && chain.phase === "turning"; i++) chain = move(chain, ROUTINE[Math.floor(Math.random() * 4)]);
+    assert.notEqual(speak(chain).phase, "spoken");
+  }
+});
+
+test("whispers: each kind of slip is what would happen in code", () => {
+  const after = (...moves) => moves.reduce(move, createChain(0));
+  assert.deepEqual(after("turn").slip, { kind: "turn", statue: 0, lost: [1, 2, 3, 4] });
+  assert.equal(after("right", "turn", "right").slip.kind, "right");
+  assert.equal(after("right", "turn", "step").slip.kind, "step");
+  assert.equal(after("right", "left", "turn").slip.kind, "loop");
+  assert.equal(speak(after("right", "turn", "left", "step")).slip.kind, "early");
+  // All of them can be heard from the first one, but in the old direction
+  assert.equal(speak(after("left")).slip.kind, "backwards");
+});
+
+test("whispers: a move that changes nothing is free, and one too many puts out the candle", () => {
+  const dark = createChain(1);
+  assert.equal(move(dark, "step").phase, "lost"); // no one is in the right hand yet
+  const held = move(dark, "right");
+  assert.equal(move(held, "right"), held);
+  const spent = { ...held, stepsLeft: 0 };
+  assert.equal(move(spent, "left").slip.kind, "dark");
+});
+
+const walkUntil = (state, name, isDone) => {
+  for (let i = 0; i < 40 && state.phase === "walking" && !isDone(state); i++) state = walkRooms(state, name);
+  return state;
+};
+
+test("circling hall: one room and two rooms settles every path", () => {
+  for (let run = 0; run < 3000; run++) {
+    const stage = run % STAGE_COUNT;
+    let state = createPathState(stage);
+    state = walkUntil(state, "double", (s) => s.meetings > 0 || isAtWall(s));
+    if (state.goal === "decide") {
+      assert.equal(claim(state, state.path.loop > 0 ? "circle" : "end").phase, "solved");
+      assert.equal(claim(state, state.path.loop > 0 ? "end" : "circle").phase, "lost");
+      continue;
+    }
+    assert.equal(claim(state, "here").slip, "met-once"); // the first meeting is never the answer
+    state = walkUntil(walkRooms(state, "back"), "same", (s) => s.justMet);
+    assert.equal(claim(state, "here").phase, "solved");
+  }
+});
+
+test("circling hall: an answer without proof loses, even when it is right", () => {
+  for (let stage = 0; stage < 3; stage++) {
+    const state = createPathState(stage);
+    assert.equal(claim(state, "circle").slip, "unproven");
+    assert.equal(claim(state, "end").slip, "unproven");
+  }
+  // Walking side by side the whole way proves nothing about a circle
+  const lockstep = walkUntil(createPathState(0), "same", () => false);
+  assert.equal(claim(lockstep, "circle").slip, "unproven");
+});
+
+test("circling hall: luck does not find the beginning in the dark", () => {
+  const names = ["same", "double", "back"];
+  let wins = 0;
+  for (let run = 0; run < 20000; run++) {
+    let state = createPathState(STAGE_COUNT - 1);
+    // Presses at random, and points at the room on some meeting
+    while (state.phase === "walking") {
+      state = state.justMet && Math.random() < 0.5 ? claim(state, "here") : walkRooms(state, names[Math.floor(Math.random() * 3)]);
+    }
+    if (state.phase === "solved") wins++;
+  }
+  assert.ok(wins / 20000 < 0.01, `${wins} of 20000`);
+});
+
+test("circling hall: walking on without going back runs out of oil", () => {
+  const state = walkUntil(createPathState(STAGE_COUNT - 1), "double", () => false);
+  assert.equal(state.slip, "dark");
+});
+
+/** Plays from the current word and the top of the pile alone. */
+const settleArgument = (state) => {
+  while (state.phase === "arguing") {
+    const word = currentWord(state);
+    const top = state.pile.at(-1);
+    if (!word) state = top === undefined ? agree(state) : stop(state);
+    else if (!word.isAnswer) state = put(state);
+    else state = word.kind === top ? take(state) : stop(state);
+  }
+  return state;
+};
+
+test("last words: comparing each answer with the top of the pile always settles it", () => {
+  for (let run = 0; run < 4000; run++) {
+    assert.equal(settleArgument(createArgument(run % ARGUMENT_COUNT)).phase, "settled");
+  }
+});
+
+test("last words: the crossed answer always has its own question waiting deeper", () => {
+  for (let run = 0; run < 500; run++) {
+    const { words, index, pile } = settleArgument(createArgument(1));
+    assert.ok(pile.includes(words[index].kind));
+    assert.notEqual(pile.at(-1), words[index].kind);
+  }
+});
+
+test("last words: luck does not settle the last argument", () => {
+  const moves = [put, take, stop, agree];
+  let random = 0;
+  let trusting = 0;
+  for (let run = 0; run < 10000; run++) {
+    let state = createArgument(ARGUMENT_COUNT - 1);
+    while (state.phase === "arguing") state = moves[Math.floor(Math.random() * 4)](state);
+    if (state.phase === "settled") random++;
+
+    // Knows a question from an answer, but never looks at the pile
+    state = createArgument(ARGUMENT_COUNT - 1);
+    while (state.phase === "arguing") {
+      const word = currentWord(state);
+      state = !word ? agree(state) : word.isAnswer ? take(state) : put(state);
+    }
+    if (state.phase === "settled") trusting++;
+  }
+  assert.ok(random < 100, `random: ${random}`);
+  assert.ok(trusting < 3000, `trusting: ${trusting}`); // right only when nothing is wrong
+});
+
+test("last words: every kind of slip is explained", () => {
+  const ask = (...kinds) => ({ ...createArgument(0), words: kinds.map(([kind, isAnswer]) => ({ kind, isAnswer })) });
+  const Q = (kind) => [kind, false];
+  const A = (kind) => [kind, true];
+  const cases = [
+    [put(ask(A(0))), "put-answer"], [take(ask(Q(0))), "take-question"], [take(ask(A(0))), "nobody-asked"],
+    [take(put(put(ask(Q(0), Q(1), A(0))))), "wrong-answer"], [stop(ask()), "all-answered"], [stop(ask(Q(0))), "only-asking"],
+    [stop(put(ask(Q(0), A(0)))), "it-fits"], [agree(put(ask(Q(0)))), "still-waiting"],
+  ];
+  for (const [state, slip] of cases) {
+    assert.equal(state.slip, slip);
+    assert.ok(explainArgument(state).length > 20);
+  }
+});
+
+/** Arrivals go left. Serve from the right, and pour only once it is empty. */
+const serveLine = (line, shouldPour = ({ right }) => right.length === 0) => {
+  for (let i = 0; i < 100 && line.phase === "waiting"; i++) {
+    if (isArrival(line)) {
+      line = place(line, "left");
+      continue;
+    }
+    if (shouldPour(line)) line = pour(line, "left");
+    line = serve(line, "right");
+  }
+  return line;
+};
+
+test("waiting hall: pouring only onto an empty pile serves every line in order", () => {
+  for (let run = 0; run < 4000; run++) {
+    assert.equal(serveLine(createLine(run % LINE_COUNT)).phase, "served");
+  }
+});
+
+test("waiting hall: pouring before every call serves someone out of turn", () => {
+  for (let run = 0; run < 1500; run++) {
+    const line = serveLine(createLine(1 + (run % (LINE_COUNT - 1))), () => true);
+    assert.equal(line.slip.kind, "out-of-turn");
+  }
+});
+
+test("waiting hall: pouring back and forth keeps the order but runs out of strength", () => {
+  let tired = 0;
+  for (let run = 0; run < 500; run++) {
+    let line = createLine(LINE_COUNT - 1);
+    while (line.phase === "waiting") {
+      // Everyone back to the left after each call
+      if (isArrival(line)) line = place(line, "left");
+      else line = pour(serve(pour(line, "left"), "right"), "right");
+    }
+    if (line.slip?.kind === "tired") tired++;
+    else assert.fail(line.slip?.kind ?? "served");
+  }
+  assert.equal(tired, 500);
+});
+
+test("waiting hall: luck does not serve the last line", () => {
+  const sides = ["left", "right"];
+  let wins = 0;
+  for (let run = 0; run < 10000; run++) {
+    let line = createLine(LINE_COUNT - 1);
+    while (line.phase === "waiting") {
+      const side = sides[Math.floor(Math.random() * 2)];
+      if (Math.random() < 0.3) line = pour(line, side);
+      else line = isArrival(line) ? place(line, side) : serve(line, side);
+    }
+    if (line.phase === "served") wins++;
+  }
+  assert.ok(wins < 100, `${wins} of 10000`);
+});
+
+const walkWell = (row, shouldStop) => {
+  while (row.phase === "walking") row = row.pile.length > 0 && shouldStop(row) ? stopVoice(row) : addVoice(row);
+  return row;
+};
+const inFront = ({ heights, index }) => heights[index];
+const onTop = ({ heights, pile }) => heights[pile.at(-1)];
+
+test("the well: stopping every shorter voice before walking on finds every answer", () => {
+  for (let run = 0; run < 4000; run++) {
+    const row = walkWell(createRow(run % WELL_COUNT), (state) => inFront(state) > onTop(state));
+    assert.equal(row.phase, "done");
+    row.stoppedBy.forEach((by, i) => {
+      const expected = row.heights.findIndex((height, j) => j > i && height > row.heights[i]);
+      assert.equal(by ?? -1, expected);
+    });
+  }
+});
+
+test("the well: stopping equals, or only one voice for each statue, loses in the dark", () => {
+  for (let run = 0; run < 1000; run++) {
+    const stage = 2 + (run % 2);
+    assert.equal(walkWell(createRow(stage), (state) => inFront(state) >= onTop(state)).slip.kind, "same");
+    const once = walkWell(createRow(stage), (state) => inFront(state) > onTop(state) && !state.stoppedBy.includes(state.index));
+    assert.equal(once.slip.kind, "passed");
+  }
+});
+
+test("the well: luck does not walk the last row", () => {
+  let wins = 0;
+  for (let run = 0; run < 20000; run++) {
+    if (walkWell(createRow(WELL_COUNT - 1), () => Math.random() < 0.5).phase === "done") wins++;
+  }
+  assert.ok(wins < 100, `${wins} of 20000`);
+});
+
+const walkMaze = (maze, chooseMove) => {
+  while (maze.phase === "walking") {
+    const next = chooseMove(maze);
+    if (next === maze) return { ...maze, phase: "stuck" };
+    maze = next;
+  }
+  return maze;
+};
+/** Left side, this knot, right side, back up: decided by where the hero came from. */
+const walkInOrder = (maze) => {
+  const { knots, at, cameFrom, litCount } = maze;
+  if (cameFrom === "above" && knots[at].left !== null) return goDown(maze, "left");
+  if (cameFrom === "right") return goUp(maze);
+  if (at >= litCount) return light(maze);
+  return knots[at].right === null ? goUp(maze) : goDown(maze, "right");
+};
+
+test("root maze: left side, knot, right side, back up lights every maze in order", () => {
+  for (let run = 0; run < 4000; run++) {
+    assert.equal(walkMaze(createMaze(run % MAZE_COUNT), walkInOrder).phase, "done");
+  }
+});
+
+test("root maze: lighting on arrival, or taking the right side first, breaks the order", () => {
+  const onArrival = (maze) => (maze.at >= maze.litCount ? light(maze) : walkInOrder(maze));
+  const rightFirst = (maze) => {
+    const { knots, at, cameFrom } = maze;
+    return cameFrom === "above" && knots[at].right !== null ? goDown(maze, "right") : light(maze);
+  };
+  for (let run = 0; run < 1000; run++) {
+    assert.equal(walkMaze(createMaze(run % MAZE_COUNT), onArrival).slip, "out-of-order");
+    assert.equal(walkMaze(createMaze(run % MAZE_COUNT), rightFirst).slip, "out-of-order");
+  }
+});
+
+test("root maze: turning back before a side is finished means going down it twice", () => {
+  let maze = goDown(goUp(goDown(createMaze(0), "left")), "left");
+  assert.equal(maze.slip, "again");
+  maze = goUp(createMaze(0));
+  assert.equal(maze.slip, "left-early");
+});
+
+test("root maze: luck does not light the last one", () => {
+  let wins = 0;
+  for (let run = 0; run < 20000; run++) {
+    const maze = walkMaze(createMaze(MAZE_COUNT - 1), (state) => {
+      const { knots, at, litCount } = state;
+      const moves = [goUp(state)];
+      if (at >= litCount) moves.push(light(state));
+      for (const side of ["left", "right"]) if (knots[at][side] !== null) moves.push(goDown(state, side));
+      return moves[Math.floor(Math.random() * moves.length)];
+    });
+    if (maze.phase === "done") wins++;
+  }
+  assert.ok(wins < 40, `${wins} of 20000`);
+});
+
+/** Lights lanterns until the end. `sides` and `end` say how each one's lanterns join the line. */
+const lightLanterns = (stage, sides, end) => {
+  let tree = createLanterns(stage);
+  while (tree.phase === "lighting") {
+    tree = lightNext(tree);
+    for (const side of sides) tree = putInLine(pick(tree, side), end);
+  }
+  return tree;
+};
+
+test("lantern tree: left then right to the back of the line lights every tree", () => {
+  for (let run = 0; run < 4000; run++) {
+    assert.equal(lightLanterns(run % LANTERN_STAGES, ["left", "right"], "back").phase, "done");
+  }
+});
+
+test("lantern tree: every other habit fails on every tree, and says why", () => {
+  for (let run = 0; run < 2000; run++) {
+    const stage = run % LANTERN_STAGES;
+    assert.equal(lightLanterns(stage, ["right", "left"], "back").slip, "wrong-side-first");
+    assert.equal(lightLanterns(stage, ["right", "left"], "front").slip, "too-deep");
+    assert.equal(lightLanterns(stage, ["left", "right"], "front").phase, "lost");
+    assert.equal(lightLanterns(stage, ["right"], "back").slip, "forgotten");
+    assert.equal(lightLanterns(stage, ["left"], "back").slip, "forgotten");
+  }
+});
+
+test("lantern tree: a lantern joins the line once, and nothing is lit while one is held", () => {
+  let tree = lightNext(createLanterns(0));
+  tree = pick(tree, "left");
+  assert.equal(lightNext(tree), tree);
+  tree = putInLine(tree, "back");
+  assert.equal(pick(tree, "left"), tree);
+  assert.equal(putInLine(tree, "back"), tree);
+  assert.deepEqual(tree.line, [1]);
+});
+
+test("lantern tree: luck does not light the last one", () => {
+  let wins = 0;
+  for (let run = 0; run < 20000; run++) {
+    let tree = createLanterns(LANTERN_STAGES - 1);
+    while (tree.phase === "lighting") {
+      const moves = [
+        lightNext(tree), pick(tree, "left"), pick(tree, "right"), putInLine(tree, "front"), putInLine(tree, "back"),
+      ].filter((next) => next !== tree);
+      tree = moves[Math.floor(Math.random() * moves.length)];
+    }
+    if (tree.phase === "done") wins++;
+  }
+  assert.ok(wins < 40, `${wins} of 20000`);
+});
+
+/** Leads every bird home, or walks on until one is lost. */
+const leadBirds = (tree, chooseSide) => {
+  while (tree.phase === "walking") {
+    tree = flyDown(tree, chooseSide(tree.nests[tree.birds[tree.homeCount]].number, tree.nests[tree.at].number));
+  }
+  return tree;
+};
+
+test("nesting tree: smaller left, larger right leads every bird home", () => {
+  for (let run = 0; run < 4000; run++) {
+    const tree = leadBirds(createNests(run % 2), (bird, nest) => (bird < nest ? "left" : "right"));
+    assert.equal(tree.phase, "done");
+    assert.equal(tree.homeCount, BIRD_COUNT);
+  }
+});
+
+test("nesting tree: guessing the way loses a bird, and the first wrong turn is named", () => {
+  let wins = 0;
+  for (let run = 0; run < 20000; run++) {
+    const tree = leadBirds(createNests(1), () => (Math.random() < 0.5 ? "left" : "right"));
+    if (tree.phase === "done") wins++;
+    else {
+      const { bird, nest, side } = tree.slip;
+      assert.equal(side, bird < nest ? "left" : "right");
+      assert.ok(explainNests(tree).includes(String(nest)));
+    }
+  }
+  assert.ok(wins < 120, `${wins} of 20000`);
+});
+
+test("nesting tree: carrying the limits down finds the one stranger", () => {
+  for (let run = 0; run < 4000; run++) {
+    let tree = createNests(2 + (run % (NEST_STAGES - 2)));
+    // Walks the whole tree and carries only the two limits, never a list of numbers
+    const search = (above, below) => {
+      const { number, left, right } = tree.nests[tree.at];
+      if (number <= above || number >= below) return true;
+      for (const [side, next, limits] of [["left", left, [above, number]], ["right", right, [number, below]]]) {
+        if (next === null) continue;
+        tree = flyDown(tree, side);
+        if (search(...limits)) return true;
+        tree = flyUp(tree);
+      }
+      return false;
+    };
+    assert.ok(search(-Infinity, Infinity));
+    assert.equal(accuse(tree).phase, "done");
+  }
+});
+
+test("nesting tree: the stranger is the only misfit, and agrees with the nest above it", () => {
+  for (let run = 0; run < 4000; run++) {
+    const { nests, stranger } = createNests(2 + (run % 2));
+    assert.deepEqual(nests.map((_, i) => i).filter((i) => !fits(nests, i)), [stranger]);
+    for (const { left, right, number } of nests) {
+      assert.ok(left === null || nests[left].number < number);
+      assert.ok(right === null || nests[right].number > number);
+    }
+    assert.equal(new Set(nests.map(({ number }) => number)).size, nests.length);
+    const { above, below } = limitsAt(nests, stranger);
+    assert.ok(above !== null && below !== null);
+  }
+});
+
+test("nesting tree: no way back up while a bird is following, and one accusation for each tree", () => {
+  const leading = flyDown(createNests(0), "left");
+  assert.equal(flyUp(leading), leading);
+  assert.equal(accuse(leading), leading);
+  const accused = accuse(createNests(3)); // the top nest is never the stranger
+  assert.equal(accused.slip.reason, "innocent");
+  assert.equal(accuse(accused), accused);
+});
+
+const answerAll = (paths, choose) => {
+  while (paths.phase === "asking") paths = answer(paths, choose(paths));
+  return paths;
+};
+const listen = (paths) => whatItHears(paths, paths.at);
+/** Goes down while one side still says "both". */
+const followBoth = (paths) => {
+  for (;;) {
+    const { places, answers, at } = paths;
+    const side = ["left", "right"].find((way) => places[at][way] !== null && answers[places[at][way]] === BOTH);
+    if (!side) return paths;
+    paths = followTrail(paths, side);
+  }
+};
+
+test("two paths: passing on what the sides say, then following both down, finds the place", () => {
+  for (let run = 0; run < 4000; run++) {
+    const paths = answerAll(createPaths(run % PATH_STAGES), listen);
+    assert.equal(paths.phase, "pointing");
+    assert.equal(point(followBoth(paths)).phase, "done");
+    assert.equal(point(paths).slip.reason, "too-high"); // the top hears both, and is never the place
+  }
+});
+
+test("two paths: one wrong answer reaches the top, and is found again", () => {
+  for (let run = 0; run < 4000; run++) {
+    const start = createPaths(run % PATH_STAGES);
+    const wrongAt = start.order[Math.floor(Math.random() * start.order.length)];
+    const paths = answerAll(start, (state) => (state.at === wrongAt ? (listen(state) + 1 + Math.floor(Math.random() * 3)) % 4 : listen(state)));
+    assert.equal(paths.phase, "lost");
+    assert.equal(paths.at, wrongAt);
+    assert.ok(explainPaths(paths).includes("should have said"));
+  }
+});
+
+test("two paths: forgetting who stands at the fork fails when one is on the other's way", () => {
+  for (let run = 0; run < 1000; run++) {
+    const start = createPaths(2);
+    assert.ok(start.meet === start.bucket || start.meet === start.lantern);
+    const sidesOnly = (state) => {
+      const { left, right } = state.places[state.at];
+      if (left === null && right === null) return whoIsHere(state, state.at);
+      return (state.answers[left] ?? 0) | (state.answers[right] ?? 0);
+    };
+    assert.equal(answerAll(start, sidesOnly).phase, "lost");
+  }
+});
+
+test("two paths: the travellers part below the top, and on both sides unless one is on the way", () => {
+  for (let run = 0; run < 2000; run++) {
+    const { places, bucket, lantern, meet, stage } = createPaths(run % PATH_STAGES);
+    assert.notEqual(bucket, lantern);
+    assert.ok(places[meet].depth > 0);
+    assert.equal(meetingPlace(places, lantern, bucket), meet);
+    if (stage < 2) assert.ok(Math.min(bucket, lantern) < meet && meet < Math.max(bucket, lantern));
+  }
+});
+
+test("two paths: luck does not get past the first trail", () => {
+  let wins = 0;
+  for (let run = 0; run < 20000; run++) if (answerAll(createPaths(0), () => Math.floor(Math.random() * 4)).phase !== "lost") wins++;
+  assert.ok(wins < 20, `${wins} of 20000`);
+});
+
+// ─── The Last Letters ────────────────────────────────────────────────────────
+/** Plays only from the loose letter and its neighbours. */
+function heapMove(state) {
+  const { letters, loose, isSinking } = state;
+  const near = Object.entries(waysOut(state)).filter(([, place]) => (isSinking ? letters[place] > letters[loose] : letters[place] < letters[loose]));
+  return near.sort((a, b) => letters[b[1]] - letters[a[1]])[0]?.[0] ?? "stay";
+}
+
+function playLetters(state, choose, onEvent = () => {}) {
+  while (state.phase === "ready" || state.phase === "moving") {
+    if (state.phase === "ready") {
+      onEvent(state);
+      state = takeNext(state);
+      continue;
+    }
+    const move = choose(state);
+    state = move === "stay" ? stay(state) : swap(state, move);
+  }
+  return state;
+}
+
+const isInOrder = (letters) => letters.every((number, i) => i === 0 || letters[(i - 1) >> 1] > number);
+
+test("last letters: looking only at the neighbours always sends the most urgent", () => {
+  for (let run = 0; run < 2000; run++) {
+    const start = createLetters(run % LETTER_STAGES);
+    const waiting = [...start.letters];
+    const expected = [];
+    for (const { type, number } of start.events) {
+      if (type === "arrive") waiting.push(number);
+      else expected.push(...waiting.sort((a, b) => a - b).splice(-1));
+    }
+    const end = playLetters(start, heapMove, ({ letters }) => assert.ok(isInOrder(letters)));
+    assert.equal(end.phase, "done");
+    assert.deepEqual(end.sent, expected);
+    assert.ok(isInOrder(end.letters));
+  }
+});
+
+test("last letters: every shortcut fails on every tree", () => {
+  const instead = (from, to) => (state) => (heapMove(state) === from && to in { stay: 1, ...waysOut(state) } ? to : heapMove(state));
+  const stopEarly = () => "stay";
+  const alwaysSink = (state) => {
+    const { letters, isSinking } = state;
+    if (!isSinking) return heapMove(state);
+    const ways = Object.entries(waysOut(state));
+    return ways.sort((a, b) => letters[b[1]] - letters[a[1]])[0][0]; // never stops in time
+  };
+  for (let run = 0; run < 1000; run++) {
+    const start = createLetters(run % LETTER_STAGES);
+    for (const choose of [stopEarly, alwaysSink, instead("right", "left")]) {
+      const end = playLetters(start, choose);
+      assert.equal(end.phase, "lost");
+      assert.ok(explainLetters(end).includes(end.slip.letter) || end.slip.reason === "wrong-side");
+      assert.ok(!explainLetters(end).includes("undefined"));
+    }
+    if (start.stage < 2) continue;
+    const alwaysRise = (state) => (state.isSinking ? heapMove(state) : "up");
+    assert.equal(playLetters(start, alwaysRise).slip.reason, "rose-too-far");
+  }
+});
+
+test("last letters: the last letter is never sent, and impossible moves change nothing", () => {
+  for (let run = 0; run < 300; run++) {
+    const start = createLetters(LETTER_STAGES - 1);
+    assert.ok(playLetters(start, heapMove).letters.includes(LEAST_URGENT));
+    assert.equal(swap(start, "left"), start);
+    const moving = takeNext(start); // a letter arrives first, and can only rise
+    assert.equal(swap(moving, "left"), moving);
+    assert.equal(takeNext(moving), moving);
+  }
+});
+
+test("last letters: luck does not get past the first tree", () => {
+  let wins = 0;
+  const guess = (state) => {
+    const moves = ["stay", ...Object.keys(waysOut(state))];
+    return moves[Math.floor(Math.random() * moves.length)];
+  };
+  for (let run = 0; run < 20000; run++) if (playLetters(createLetters(0), guess).phase === "done") wins++;
+  assert.ok(wins < 60, `${wins} of 20000`);
+});

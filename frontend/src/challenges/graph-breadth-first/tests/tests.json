@@ -1,0 +1,8 @@
+{
+  "_note": "Visible examples only. Hidden tests live in backend/challenges and must never be imported by the frontend.",
+  "visible": [
+    {"id":"visible-1","name":"A shorter way round","input":{"n":5,"bridges":[[0,1],[1,2],[2,3],[3,4],[4,0]],"start":0,"goal":3},"expected":2},
+    {"id":"visible-2","name":"No bridge leads there","input":{"n":4,"bridges":[[0,1],[2,3]],"start":0,"goal":3},"expected":-1},
+    {"id":"visible-3","name":"Already there","input":{"n":3,"bridges":[[0,1],[1,2]],"start":1,"goal":1},"expected":0}
+  ]
+}

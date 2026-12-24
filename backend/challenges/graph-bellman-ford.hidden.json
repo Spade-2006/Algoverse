@@ -1,0 +1,16 @@
+{
+  "hidden": [
+    {"id":"hidden-1","name":"Only the gate","input":{"n":1,"roads":[]},"expected":[0]},
+    {"id":"hidden-2","name":"One road that pays","input":{"n":2,"roads":[[0,1,-7]]},"expected":[0,-7]},
+    {"id":"hidden-3","name":"Two towns that pay each other","input":{"n":3,"roads":[[0,1,1],[1,2,3],[2,1,-4]]},"expected":[]},
+    {"id":"hidden-4","name":"A circle that gives back what it took","input":{"n":4,"roads":[[0,1,5],[1,2,3],[2,3,-7],[3,1,4]]},"expected":[0,5,8,1]},
+    {"id":"hidden-5","name":"The tickets in the worst order","input":{"n":7,"roads":[[5,6,1],[4,5,-2],[3,4,3],[2,3,-1],[1,2,4],[0,1,2],[0,6,20]]},"expected":[0,2,6,5,8,6,7]},
+    {"id":"hidden-6","name":"Cheap at first, and too dear in the end","input":{"n":6,"roads":[[0,1,1],[0,2,6],[1,3,5],[2,1,-6],[3,4,2],[4,5,-3],[1,5,9]]},"expected":[0,0,6,5,7,4]},
+    {"id":"hidden-7","name":"Two prices for the same road","input":{"n":4,"roads":[[0,1,5],[0,1,3],[1,2,-1],[1,2,-2],[2,3,4],[0,3,6],[2,3,2]]},"expected":[0,3,1,3]},
+    {"id":"hidden-8","name":"Everything pays","input":{"n":5,"roads":[[0,1,-3],[1,2,-2],[2,3,-5],[0,4,-1],[4,3,-20],[1,4,-4]]},"expected":[0,-3,-5,-27,-7]},
+    {"id":"hidden-9","name":"A circle through the gate","input":{"n":4,"roads":[[0,1,2],[1,2,-4],[2,0,1],[2,3,5]]},"expected":[]},
+    {"id":"hidden-10","name":"A circle seen in the last round only","input":{"n":6,"roads":[[4,5,-3],[3,4,1],[2,3,1],[1,2,1],[0,1,9],[5,1,-1]]},"expected":[]},
+    {"id":"hidden-11","name":"Large gifts","input":{"n":5,"roads":[[0,1,250000000],[1,2,-500000000],[2,3,100000000],[0,3,-100000000],[3,4,-300000000]]},"expected":[0,250000000,-250000000,-150000000,-450000000]},
+    {"id":"hidden-12","name":"Fifteen hundred towns","input":{"length":1500}}
+  ]
+}

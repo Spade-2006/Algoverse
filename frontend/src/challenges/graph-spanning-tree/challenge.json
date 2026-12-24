@@ -1,0 +1,17 @@
+{
+  "id": "graph-spanning-tree",
+  "title": "Minimum Spanning Tree — The Least Rope",
+  "domain": "THE PAPER ISLES",
+  "functionName": "leastRope",
+  "timeComplexity": "O(r log r)",
+  "spaceComplexity": "O(n)",
+  "description": "There are n islands, numbered from 0 to n - 1, and a list of ropes that could be tied. Each rope has three numbers: [a, b, length] can join islands a and b, and it takes that much from the roll. Choose ropes so that every island can be reached from every other one, and return the smallest total length that this needs. If the ropes can't join everybody, return -1. One test has 200,000 islands and almost 400,000 ropes. Looking through all of them for every knot is too slow, and so is asking for a captain if rafts are tied together carelessly.",
+  "inputSignature": [
+    { "name": "n", "type": "int" },
+    { "name": "ropes", "type": "int[][]" }
+  ],
+  "outputSignature": {
+    "type": "int"
+  },
+  "notes": "The ropes come in no order. There may be several between the same two islands, and several of the same length. One island alone needs no rope, so the answer is 0. Every total fits in an int."
+}

@@ -1,6 +1,13 @@
 import Phaser from "phaser";
 import DungeonScene from "../scenes/DungeonScene";
 import PlainsOfOriginsScene from "../scenes/PlainsOfOriginsScene";
+import TempleOfEchoesScene from "../scenes/TempleOfEchoesScene";
+import VerdantArborScene from "../scenes/VerdantArborScene";
+import PaperIslesScene from "../scenes/PaperIslesScene";
+import SaltRoadsScene from "../scenes/SaltRoadsScene";
+import LongWaterScene from "../scenes/LongWaterScene";
+
+const SCENES = { DungeonScene, PlainsOfOriginsScene, TempleOfEchoesScene, VerdantArborScene, PaperIslesScene, SaltRoadsScene, LongWaterScene };
 
 export const createGameConfig = (parentElement, initialSaveData = null) => ({
   type: Phaser.AUTO,
@@ -23,20 +30,15 @@ export const createGameConfig = (parentElement, initialSaveData = null) => ({
     roundPixels: true,
   },
   backgroundColor: "#080a10",
-  scene: [DungeonScene, PlainsOfOriginsScene],
+  // Scenes are added in postBoot so only the one we want starts, exactly once.
+  scene: [],
   callbacks: {
     postBoot: (game) => {
-      if (initialSaveData) {
-        const targetSceneKey = initialSaveData.world?.scene || "DungeonScene";
+      Object.entries(SCENES).forEach(([key, scene]) => game.scene.add(key, scene));
 
-        if (targetSceneKey === "PlainsOfOriginsScene") {
-          game.scene.stop("DungeonScene");
-          game.scene.start("PlainsOfOriginsScene", { initialSaveData, isContinueLoad: true });
-        } else {
-          game.scene.stop("DungeonScene");
-          game.scene.start("DungeonScene", { initialSaveData, isContinueLoad: true });
-        }
-      }
+      const savedKey = initialSaveData?.world?.scene;
+      const startKey = Object.hasOwn(SCENES, savedKey ?? "") ? savedKey : "DungeonScene";
+      game.scene.start(startKey, initialSaveData ? { initialSaveData } : {});
     },
   },
 });

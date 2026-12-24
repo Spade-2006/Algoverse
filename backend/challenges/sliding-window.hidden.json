@@ -1,0 +1,11 @@
+{
+  "hidden": [
+    { "id": "hidden-1", "name": "Calmest at the end", "input": {"mist":[9,8,7,2,1],"k":2}, "expected": 3 },
+    { "id": "hidden-2", "name": "Ward of one slab", "input": {"mist":[6,4,9,2,7],"k":1}, "expected": 2 },
+    { "id": "hidden-3", "name": "All slabs equal", "input": {"mist":[5,5,5,5],"k":2}, "expected": 10 },
+    { "id": "hidden-4", "name": "Negative values", "input": {"mist":[3,-2,-5,4,-1,-4],"k":3}, "expected": -4 },
+    { "id": "hidden-5", "name": "Single slab", "input": {"mist":[8],"k":1}, "expected": 8 },
+    { "id": "hidden-6", "name": "Total above zero everywhere", "input": {"mist":[10,20,30,40],"k":2}, "expected": 30 },
+    { "id": "hidden-7", "name": "A corridor of a million slabs", "input": {"length":1000000,"k":500000} }
+  ]
+}

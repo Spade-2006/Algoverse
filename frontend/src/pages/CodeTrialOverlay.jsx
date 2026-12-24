@@ -1,16 +1,50 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { getChallengeById } from "../challenges";
+import { audio } from "../game/audio/audioManager";
 import { gameEvents } from "../game/events/gameEvents";
+import { runJsFallback } from "../services/jsFallbackRunner";
+import { SaveManager } from "../services/saveManager";
 
-export default function CodeTrialOverlay({ challengeId = "binary-search", onClose }) {
+const ERROR_STATUSES = ["COMPILATION_ERROR", "RUNTIME_ERROR", "TIME_LIMIT_EXCEEDED", "EXECUTION_ERROR"];
+
+/** False when the game is published as files only. Then nothing but JavaScript can be run. */
+const HAS_RUNNER = import.meta.env.VITE_CODE_RUNNER !== "none";
+
+/** Shown for every language but JavaScript, which the browser can run by itself. */
+const NO_RUNNER = {
+  serviceUnavailable: true,
+  isConfigured: true,
+  status: "RUNTIME_ERROR",
+  errorTitle: "CODE RUNNER NOT AVAILABLE",
+  errorMessage: "Only JavaScript can be run right now. It runs in your browser: choose the JavaScript tab.",
+};
+
+/** How long the Grandmaster's note can be read before the story goes on. */
+const NOTE_MS = 1600;
+
+/**
+ * The window where the player writes code. In the game, passing the trial moves the story on, and
+ * so does letting the Grandmaster write it. Opened from the Codex (`isPractice`), it does neither.
+ */
+export default function CodeTrialOverlay({ challengeId = "binary-search", onClose, isPractice = false }) {
   const challenge = useMemo(() => getChallengeById(challengeId), [challengeId]);
 
-  const [selectedLanguage, setSelectedLanguage] = useState("cpp");
-  const [drafts, setDrafts] = useState(() => ({ ...challenge.starterTemplates }));
+  const [selectedLanguage, setSelectedLanguage] = useState(HAS_RUNNER ? "cpp" : "javascript");
+  const [drafts, setDrafts] = useState(() => ({
+    ...challenge.starterTemplates,
+    ...SaveManager.loadDrafts(challenge.id),
+  }));
   const [isRunning, setIsRunning] = useState(false);
   const [executionResult, setExecutionResult] = useState(null);
+  const [isWrittenForHero, setIsWrittenForHero] = useState(false);
 
   const textareaRef = useRef(null);
+  const resultsRef = useRef(null);
+
+  // Keep unfinished code when the panel closes
+  useEffect(() => {
+    SaveManager.saveDrafts(challenge.id, drafts);
+  }, [challenge.id, drafts]);
 
   // Focus editor on mount / language switch
   useEffect(() => {
@@ -18,6 +52,11 @@ export default function CodeTrialOverlay({ challengeId = "binary-search", onClos
       textareaRef.current.focus();
     }
   }, [selectedLanguage]);
+
+  // On a small screen the results appear below the part that can be seen
+  useEffect(() => {
+    resultsRef.current?.scrollIntoView({ block: "nearest" });
+  }, [executionResult]);
 
   // Handle global ESC key when not inside textarea
   useEffect(() => {
@@ -76,51 +115,51 @@ export default function CodeTrialOverlay({ challengeId = "binary-search", onClos
     setExecutionResult(null);
   };
 
-  const runJsClientFallback = (sourceCode) => {
-    try {
-      const visibleResults = challenge.visibleTests.map((t) => {
-        let recVal;
-        let passVal;
-        try {
-          const inputData = t.input.frequencies || t.input.arr;
-          const fn = Function(
-            "frequencies",
-            "arr",
-            "target",
-            `${sourceCode}\n if (typeof findResonancePair === "function") return findResonancePair(frequencies || arr, target); if (typeof Solution === "function" && new Solution().findResonancePair) return new Solution().findResonancePair(frequencies || arr, target); if (typeof search === "function") return search(arr || frequencies, target); return -1;`
-          );
-          recVal = fn(inputData, inputData, t.input.target);
-          passVal = JSON.stringify(recVal) === JSON.stringify(t.expected);
-        } catch (e) {
-          recVal = e.message;
-          passVal = false;
-        }
-        return {
-          id: t.id,
-          name: t.name,
-          input: t.input,
-          expected: t.expected,
-          received: recVal,
-          passed: passVal,
-        };
-      });
+  const requestExecution = async (sourceCode) => {
+    if (!HAS_RUNNER) return NO_RUNNER;
 
-      const allPassed = visibleResults.length > 0 && visibleResults.every((r) => r.passed);
-      return {
-        isConfigured: true,
-        status: allPassed ? "ALL_PASSED" : "TESTS_FAILED",
-        allPassed,
-        visibleResults,
-        hiddenResults: [],
-      };
-    } catch (e) {
+    let response;
+    try {
+      response = await fetch(`${import.meta.env.BASE_URL}api/code/run`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          challengeId: challenge.id,
+          language: selectedLanguage,
+          sourceCode,
+        }),
+      });
+    } catch {
+      return NO_RUNNER;
+    }
+
+    const data = await response.json().catch(() => null);
+
+    // The dev proxy answers 5xx when the backend isn't running. A host that has only the
+    // game's files answers with a page of its own, which is not JSON.
+    if (response.status >= 500 || !data) return NO_RUNNER;
+
+    if (!response.ok) {
       return {
         isConfigured: true,
         status: "RUNTIME_ERROR",
-        errorTitle: "EXECUTION ERROR",
-        errorMessage: e.message,
+        errorTitle: "API ERROR",
+        errorMessage: data.error || `HTTP ${response.status}: ${response.statusText}`,
       };
     }
+
+    if (!data.isConfigured) return NO_RUNNER;
+
+    return { ...data, serviceUnavailable: data.status === "EXECUTION_ERROR" };
+  };
+
+  /** The story goes on without any code. The trial can still be taken later, from the Codex. */
+  const handleLetGrandmasterWrite = () => {
+    if (isRunning || isWrittenForHero) return;
+    setIsWrittenForHero(true);
+    setExecutionResult(null);
+    audio.sfx("reveal");
+    window.setTimeout(() => gameEvents.emit("code-trial-passed", { challengeId: challenge.id }), NOTE_MS);
   };
 
   const handleRunTests = async () => {
@@ -132,58 +171,23 @@ export default function CodeTrialOverlay({ challengeId = "binary-search", onClos
     const sourceCode = drafts[selectedLanguage];
 
     try {
-      const response = await fetch("/api/code/run", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          challengeId: challenge.id,
-          language: selectedLanguage,
-          sourceCode,
-        }),
-      });
-
-      if (!response.ok) {
-        // Fallback for JS client-side evaluation if backend API is unreachable or returned error
-        if (selectedLanguage === "javascript") {
-          const fallbackRes = runJsClientFallback(sourceCode);
-          setExecutionResult(fallbackRes);
-          if (fallbackRes.allPassed) {
-            gameEvents.emit("code-trial-passed", { challengeId: challenge.id });
-          }
-          return;
-        }
-
-        const errorData = await response.json().catch(() => ({}));
-        setExecutionResult({
-          isConfigured: true,
-          status: "RUNTIME_ERROR",
-          errorTitle: "API ERROR",
-          errorMessage: errorData.error || `HTTP ${response.status}: ${response.statusText}`,
-        });
-        return;
+      let result = await requestExecution(sourceCode);
+      if (result.serviceUnavailable && selectedLanguage === "javascript") {
+        result = await runJsFallback(challenge, sourceCode);
       }
 
-      const data = await response.json();
-      setExecutionResult(data);
-
-      if (data && data.allPassed) {
-        gameEvents.emit("code-trial-passed", { challengeId: challenge.id });
+      setExecutionResult(result);
+      audio.sfx(result.allPassed ? "success" : "wrong");
+      if (result.allPassed) {
+        SaveManager.saveSolution(challenge.id, selectedLanguage, sourceCode);
+        if (!isPractice) gameEvents.emit("code-trial-passed", { challengeId: challenge.id });
       }
     } catch (err) {
-      if (selectedLanguage === "javascript") {
-        const fallbackRes = runJsClientFallback(sourceCode);
-        setExecutionResult(fallbackRes);
-        if (fallbackRes.allPassed) {
-          gameEvents.emit("code-trial-passed", { challengeId: challenge.id });
-        }
-        return;
-      }
-
       setExecutionResult({
         isConfigured: true,
         status: "RUNTIME_ERROR",
-        errorTitle: "CONNECTION ERROR",
-        errorMessage: `Failed to connect to execution endpoint: ${err.message}`,
+        errorTitle: "EXECUTION ERROR",
+        errorMessage: err.message,
       });
     } finally {
       setIsRunning(false);
@@ -238,6 +242,12 @@ export default function CodeTrialOverlay({ challengeId = "binary-search", onClos
           ))}
         </div>
 
+        {!HAS_RUNNER && selectedLanguage !== "javascript" && (
+          <p className="code-trial-note" role="status">
+            You can write here, but only JavaScript can be run on this website.
+          </p>
+        )}
+
         {/* Code Editor */}
         <div className="code-trial-editor-wrapper">
           <textarea
@@ -255,13 +265,8 @@ export default function CodeTrialOverlay({ challengeId = "binary-search", onClos
 
         {/* Execution Results Feedback */}
         {executionResult && (
-          <section className="code-trial-results">
-            {!executionResult.isConfigured ? (
-              <div className="code-trial-result-card code-trial-result-card--unconfigured">
-                <p className="code-trial-result-card__title">⚠️ SERVICE NOT CONFIGURED</p>
-                <p className="code-trial-result-card__msg">{executionResult.message || "Code execution service is not configured."}</p>
-              </div>
-            ) : executionResult.status === "COMPILATION_ERROR" || executionResult.status === "RUNTIME_ERROR" || executionResult.status === "TIME_LIMIT_EXCEEDED" ? (
+          <section className="code-trial-results" ref={resultsRef}>
+            {ERROR_STATUSES.includes(executionResult.status) ? (
               <div className="code-trial-result-card code-trial-result-card--error">
                 <p className="code-trial-result-card__title">❌ {executionResult.errorTitle || executionResult.status}</p>
                 <pre className="code-trial-result-card__pre">{executionResult.errorMessage}</pre>
@@ -299,16 +304,33 @@ export default function CodeTrialOverlay({ challengeId = "binary-search", onClos
           </section>
         )}
 
+        {isWrittenForHero && (
+          <p className="code-trial-note" role="status">
+            Grandmaster: &quot;I have written it down for you. My handwriting is better anyway.&quot;
+          </p>
+        )}
+
         {/* Actions Footer */}
         <footer className="code-trial-actions">
           <button
             type="button"
             className="code-trial-btn code-trial-btn--run"
             onClick={handleRunTests}
-            disabled={isRunning}
+            disabled={isRunning || isWrittenForHero}
           >
             {isRunning ? "RUNNING TRIAL..." : "[RUN TESTS]"}
           </button>
+          {!isPractice && (
+            <button
+              type="button"
+              className="code-trial-btn"
+              onClick={handleLetGrandmasterWrite}
+              disabled={isRunning || isWrittenForHero}
+              title="Go on with the story. The trial stays in the Ancient Codex for whenever you like."
+            >
+              [LET THE GRANDMASTER WRITE IT]
+            </button>
+          )}
           <button
             type="button"
             className="code-trial-btn code-trial-btn--reset"

@@ -1,0 +1,12 @@
+{
+  "hidden": [
+    {"id":"hidden-1","name":"No roots at all","input":{"tree":[]},"expected":[]},
+    {"id":"hidden-2","name":"Only the trunk","input":{"tree":[7]},"expected":[7]},
+    {"id":"hidden-3","name":"Always to the left","input":{"tree":[5,4,null,3,null,2,null,1]},"expected":[1,2,3,4,5]},
+    {"id":"hidden-4","name":"Always to the right","input":{"tree":[1,null,2,null,3,null,4]},"expected":[1,2,3,4]},
+    {"id":"hidden-5","name":"Back and forth","input":{"tree":[8,2,null,null,6,4,null,null,5]},"expected":[2,4,5,6,8]},
+    {"id":"hidden-6","name":"The same value more than once","input":{"tree":[3,3,3,null,3,1]},"expected":[3,3,3,1,3]},
+    {"id":"hidden-7","name":"Values in no order","input":{"tree":[10,-4,0,7,null,-9,25,null,1,3]},"expected":[7,1,-4,10,3,-9,0,25]},
+    {"id":"hidden-8","name":"A full tree","input":{"tree":[8,4,12,2,6,10,14,1,3,5,7,9,11,13,15]},"expected":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]}
+  ]
+}

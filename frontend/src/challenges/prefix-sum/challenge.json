@@ -1,0 +1,17 @@
+{
+  "id": "prefix-sum",
+  "title": "Prefix Sum — The Counted Field",
+  "domain": "PLAINS OF ORIGINS",
+  "functionName": "strikeDamage",
+  "timeComplexity": "O(n + q)",
+  "spaceComplexity": "O(n)",
+  "description": "Given each crater's damage and a list of strikes [from, to], return the total damage of every strike, in order. Both ends are included, counting from 0. Some fields have a million craters: walking them again for every strike will run out of time.",
+  "inputSignature": [
+    { "name": "field", "type": "array<integer>" },
+    { "name": "strikes", "type": "array<array<integer>>" }
+  ],
+  "outputSignature": {
+    "type": "array<integer>"
+  },
+  "notes": "q is the number of strikes. Every strike satisfies 0 <= from <= to < field length. Damage can be negative."
+}

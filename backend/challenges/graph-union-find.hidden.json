@@ -1,0 +1,15 @@
+{
+  "hidden": [
+    {"id":"hidden-1","name":"One island, asked about itself","input":{"n":1,"calls":[[0,0,0]]},"expected":[1]},
+    {"id":"hidden-2","name":"No calls at all","input":{"n":4,"calls":[]},"expected":[]},
+    {"id":"hidden-3","name":"Ropes, and nobody asks","input":{"n":3,"calls":[[1,0,1],[1,1,2]]},"expected":[]},
+    {"id":"hidden-4","name":"Tied by the ones at the bottom","input":{"n":6,"calls":[[1,0,1],[1,2,3],[1,4,5],[1,1,3],[0,0,2],[0,0,4],[1,2,5],[0,0,4],[0,1,5]]},"expected":[1,0,1,1]},
+    {"id":"hidden-5","name":"A long row, asked at both ends","input":{"n":7,"calls":[[1,0,1],[1,1,2],[1,2,3],[1,3,4],[1,4,5],[0,0,5],[0,5,0],[0,0,6]]},"expected":[1,1,0]},
+    {"id":"hidden-6","name":"The same row from the other end","input":{"n":7,"calls":[[1,6,5],[1,5,4],[1,4,3],[1,3,2],[1,2,1],[0,6,1],[0,6,0],[0,3,5]]},"expected":[1,0,1]},
+    {"id":"hidden-7","name":"The answer changes","input":{"n":4,"calls":[[0,0,3],[1,0,1],[0,0,3],[1,2,3],[0,0,3],[1,1,2],[0,0,3]]},"expected":[0,0,0,1]},
+    {"id":"hidden-8","name":"The same rope again and again","input":{"n":4,"calls":[[1,0,1],[1,0,1],[1,1,0],[0,0,1],[0,1,2],[1,1,2],[0,0,2],[0,0,3]]},"expected":[1,0,1,0]},
+    {"id":"hidden-9","name":"Everybody to one captain","input":{"n":6,"calls":[[1,5,0],[1,5,1],[1,5,2],[1,5,3],[0,0,3],[0,4,5],[1,4,2],[0,4,1]]},"expected":[1,0,1]},
+    {"id":"hidden-10","name":"Four rafts, then two, then one","input":{"n":8,"calls":[[1,0,1],[1,2,3],[1,4,5],[1,6,7],[1,0,2],[1,5,7],[0,1,3],[0,3,4],[0,4,6],[1,3,6],[0,1,5],[0,0,7]]},"expected":[1,0,1,1,1]},
+    {"id":"hidden-11","name":"Almost four hundred thousand calls","input":{"length":200000}}
+  ]
+}

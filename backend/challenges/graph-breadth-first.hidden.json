@@ -1,0 +1,15 @@
+{
+  "hidden": [
+    {"id":"hidden-1","name":"One lonely island","input":{"n":1,"bridges":[],"start":0,"goal":0},"expected":0},
+    {"id":"hidden-2","name":"An island with no bridge","input":{"n":3,"bridges":[[0,1]],"start":2,"goal":0},"expected":-1},
+    {"id":"hidden-3","name":"Bridges written backwards","input":{"n":5,"bridges":[[4,3],[3,2],[2,1],[1,0]],"start":0,"goal":4},"expected":4},
+    {"id":"hidden-4","name":"From the highest number to the lowest","input":{"n":6,"bridges":[[0,1],[1,2],[2,5],[0,3],[3,5],[4,5]],"start":5,"goal":0},"expected":2},
+    {"id":"hidden-5","name":"The first way found is the long one","input":{"n":7,"bridges":[[0,1],[1,2],[2,3],[3,6],[0,4],[4,5],[5,6]],"start":0,"goal":6},"expected":3},
+    {"id":"hidden-6","name":"Everybody next to everybody","input":{"n":4,"bridges":[[0,1],[0,2],[0,3],[1,2],[1,3],[2,3]],"start":3,"goal":1},"expected":1},
+    {"id":"hidden-7","name":"Joined twice","input":{"n":4,"bridges":[[0,1],[1,0],[1,2],[1,2],[2,3]],"start":0,"goal":3},"expected":3},
+    {"id":"hidden-8","name":"Two circles with one island in common","input":{"n":9,"bridges":[[0,1],[1,2],[2,3],[3,4],[4,0],[3,5],[5,6],[6,7],[7,8],[8,3]],"start":1,"goal":7},"expected":4},
+    {"id":"hidden-9","name":"A circle, but not the right one","input":{"n":6,"bridges":[[0,1],[1,2],[2,0],[3,4],[4,5],[5,3]],"start":0,"goal":4},"expected":-1},
+    {"id":"hidden-10","name":"The last way found is the long one","input":{"n":7,"bridges":[[0,4],[4,5],[5,6],[0,1],[1,2],[2,3],[3,6]],"start":0,"goal":6},"expected":3},
+    {"id":"hidden-11","name":"Two hundred thousand islands","input":{"length":200000}}
+  ]
+}

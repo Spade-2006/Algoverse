@@ -1,0 +1,17 @@
+{
+  "id": "graph-hierholzer",
+  "title": "Every Road Once — The Last Round",
+  "domain": "THE SALT ROADS",
+  "functionName": "everyRoadOnce",
+  "timeComplexity": "O(n + r log r)",
+  "spaceComplexity": "O(n + r)",
+  "description": "There are n towns, numbered from 0 to n - 1. Each road [a, b] joins two towns and can be walked either way. Return the towns in the order of a round that goes down every road exactly once. If there are several, return the one with the smallest first number, and among those the one with the smallest second number, and so on. If there is no such round, return an empty list. One test has 200,000 roads. Looking through all of them at every step runs out of time, and so does a function that calls itself 200,000 times deep. Keep your string in a list.",
+  "inputSignature": [
+    { "name": "n", "type": "int" },
+    { "name": "roads", "type": "int[][]" }
+  ],
+  "outputSignature": {
+    "type": "int[]"
+  },
+  "notes": "There is at least one road, and every town has at least one. There may be several roads between the same two towns, and each of them must be walked. No road leads from a town to itself. A round may end where it began."
+}

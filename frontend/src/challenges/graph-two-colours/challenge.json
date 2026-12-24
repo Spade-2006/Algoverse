@@ -1,0 +1,17 @@
+{
+  "id": "graph-two-colours",
+  "title": "Two Colours — The Two Postmasters",
+  "domain": "THE PAPER ISLES",
+  "functionName": "canBeShared",
+  "timeComplexity": "O(n + b)",
+  "spaceComplexity": "O(n + b)",
+  "description": "There are n islands, numbered from 0 to n - 1, and each bridge is a pair [a, b]. Every island gets one of two colours. Return true if the colours can be given so that the two ends of every bridge are different, and false if they can't. The bridges come in no order. The islands may be in several pieces with no bridge between them, and two islands may be joined twice. Two tests have about 200,000 islands in one long ring. That is too deep for a function that calls itself, so keep the islands you still have to visit in a list of your own.",
+  "inputSignature": [
+    { "name": "n", "type": "int" },
+    { "name": "bridges", "type": "int[][]" }
+  ],
+  "outputSignature": {
+    "type": "boolean"
+  },
+  "notes": "Islands without any bridge can have either colour."
+}

@@ -1,0 +1,17 @@
+{
+  "id": "common-subsequence",
+  "title": "Longest Common Subsequence — The Two Diaries",
+  "domain": "THE LONG WATER",
+  "functionName": "sharedDays",
+  "timeComplexity": "O(a * b)",
+  "spaceComplexity": "O(a * b)",
+  "description": "Two people walked the same road and kept a diary each. A number stands for what happened on a day. Both forgot some days, so the diaries don't line up. Return the largest number of days that can be tied together, so that both ends of a thread have the same number and no two threads cross. One test has 1,500 days in each diary. Compare the last days: if they are the same, tie them. If not, one of the two is not needed.",
+  "inputSignature": [
+    { "name": "a", "type": "int[]" },
+    { "name": "b", "type": "int[]" }
+  ],
+  "outputSignature": {
+    "type": "int"
+  },
+  "notes": "A diary can be empty, and then the answer is 0. The same number can stand in a diary many times. Each day has at most one thread. Days without a thread may lie between two that have one."
+}

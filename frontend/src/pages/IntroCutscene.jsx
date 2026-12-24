@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import kingdomPeaceful   from "../../../assets/cutscenes/intro/kingdom_peaceful.png";
-import kingdomScholars   from "../../../assets/cutscenes/intro/kingdom-scholars.png";
-import castleGlory       from "../../../assets/cutscenes/intro/castle-glory.png";
-import kingdomFall       from "../../../assets/cutscenes/intro/kingdom-fall.png";
-import kingdomRuins      from "../../../assets/cutscenes/intro/kingdom-ruins.png";
-import dungeonAwakening  from "../../../assets/cutscenes/intro/dungeon-awakening.png";
+import kingdomPeaceful   from "../../../assets/cutscenes/intro/kingdom_peaceful.webp";
+import kingdomScholars   from "../../../assets/cutscenes/intro/kingdom-scholars.webp";
+import castleGlory       from "../../../assets/cutscenes/intro/castle-glory.webp";
+import kingdomFall       from "../../../assets/cutscenes/intro/kingdom-fall.webp";
+import kingdomRuins      from "../../../assets/cutscenes/intro/kingdom-ruins.webp";
+import dungeonAwakening  from "../../../assets/cutscenes/intro/dungeon-awakening.webp";
 
 // ─── Timing constants (milliseconds) ─────────────────────────────────────────
 const T = {
@@ -53,14 +53,14 @@ const SCENES = [
     image: kingdomScholars,
     alt: "The intellectual heart of the kingdom — scholars and citizens learning",
     kbClass: "cutscene__image--kb-pan-right",
-    narration: ["Its paths were ordered.", "Its towers stood tall."],
+    narration: ["Its paths were ordered. Its towers stood tall.", "Its queues were a pleasure to stand in."],
   },
   {
     id: "castle-glory",
     image: castleGlory,
     alt: "The royal castle at the height of the kingdom",
     kbClass: "cutscene__image--kb-zoom-out",
-    narration: ["Every problem had an answer."],
+    narration: ["Every problem had an answer.", "Some had two, which led to arguments."],
   },
   {
     id: "kingdom-fall",
@@ -82,14 +82,15 @@ const SCENES = [
 // ─── Passage-of-time data ─────────────────────────────────────────────────────
 const PASSAGE = [
   { id: "years-passed",   text: "Years passed." },
-  { id: "kingdom-waited", text: "The kingdom waited." },
+  { id: "kingdom-waited", text: "The kingdom waited. It had always been good at queues." },
   { id: "until-now",      text: "Until now.", extraPause: T.PASSAGE_FINAL_PAUSE },
 ];
 
 // ─── Dungeon narration beats ───────────────────────────────────────────────────
 const DUNGEON_NARRATION = [
   { id: "cold-stone", text: "Cold stone beneath you.",        pauseAfter: T.DUNGEON_BEAT_PAUSE },
-  { id: "awaken",     text: "You awaken... but remember nothing.", pauseAfter: 0 },
+  { id: "awaken",     text: "You awaken... but remember nothing.", pauseAfter: T.DUNGEON_BEAT_PAUSE },
+  { id: "nobody", text: "Nobody has come to explain. This will be a theme.", pauseAfter: 0 },
 ];
 
 // ─── Dungeon step identifiers ─────────────────────────────────────────────────

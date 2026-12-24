@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import "./App.css";
-import titleScreen from "../../assets/background/title-screen.png";
+import titleScreen from "../../assets/background/title-screen.webp";
 import titleTaglineScroll from "../../assets/ui/title-tagline-scroll-wide.png";
 import AncientCodex from "./pages/AncientCodex";
 import ExitConfirmation from "./pages/ExitConfirmation";
@@ -9,6 +9,7 @@ import IntroCutscene from "./pages/IntroCutscene";
 import MainMenu from "./pages/MainMenu";
 import NewGameConfirmation from "./pages/NewGameConfirmation";
 import SettingsPanel, { DEFAULT_MASTER_VOLUME, DEFAULT_MUSIC_VOLUME, DEFAULT_SFX_VOLUME } from "./pages/SettingsPanel";
+import { audio } from "./game/audio/audioManager";
 import { SaveManager } from "./services/saveManager";
 
 function App() {
@@ -64,6 +65,39 @@ function App() {
     setSfxVolume(val);
     SaveManager.saveSettings({ masterVolume, musicVolume, sfxVolume: val });
   };
+
+  const resetVolumes = () => {
+    setMasterVolume(DEFAULT_MASTER_VOLUME);
+    setMusicVolume(DEFAULT_MUSIC_VOLUME);
+    setSfxVolume(DEFAULT_SFX_VOLUME);
+    SaveManager.saveSettings({}); // missing values fall back to the defaults
+  };
+
+  useEffect(() => {
+    audio.setVolumes({ master: masterVolume, music: musicVolume, sfx: sfxVolume });
+  }, [masterVolume, musicVolume, sfxVolume]);
+
+  // Browsers block sound until the first click or key press
+  useEffect(() => {
+    audio.playMusic("title");
+
+    const unlock = () => audio.unlock();
+    const playClick = (event) => {
+      if (event.target.closest?.("button")) audio.sfx("select");
+    };
+    const handleVisibility = () => audio.setHidden(document.hidden);
+
+    window.addEventListener("pointerdown", unlock, true);
+    window.addEventListener("keydown", unlock, true);
+    window.addEventListener("click", playClick, true);
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () => {
+      window.removeEventListener("pointerdown", unlock, true);
+      window.removeEventListener("keydown", unlock, true);
+      window.removeEventListener("click", playClick, true);
+      document.removeEventListener("visibilitychange", handleVisibility);
+    };
+  }, []);
 
   const handleProgressionUpdate = useCallback((updates) => {
     setProgressionState((prev) => ({ ...prev, ...updates }));
@@ -180,6 +214,7 @@ function App() {
         onMasterChange={updateMasterVolume}
         onMusicChange={updateMusicVolume}
         onSfxChange={updateSfxVolume}
+        onResetVolumes={resetVolumes}
       />
     );
   }
@@ -277,6 +312,7 @@ function App() {
             onMasterChange={updateMasterVolume}
             onMusicChange={updateMusicVolume}
             onSfxChange={updateSfxVolume}
+            onReset={resetVolumes}
             onBack={() => {
               setIsSettingsOpen(false);
               setShouldFocusSettings(true);

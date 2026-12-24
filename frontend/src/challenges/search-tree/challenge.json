@@ -1,0 +1,19 @@
+{
+  "id": "search-tree",
+  "title": "Search Tree — The Nesting Tree",
+  "domain": "VERDANT ARBOR",
+  "functionName": "isInOrder",
+  "timeComplexity": "O(n)",
+  "spaceComplexity": "O(h)",
+  "description": "You are given the nest at the top of a tree. Return true if every bird is where it belongs: for every nest, everything on its left side is smaller, and everything on its right side is larger. Return false if anything is out of place, however far down it sits. The tests show each tree row by row from the top, with null for a missing side.",
+  "inputSignature": [
+    {
+      "name": "root",
+      "type": "TreeNode"
+    }
+  ],
+  "outputSignature": {
+    "type": "boolean"
+  },
+  "notes": "TreeNode has three fields: val, left and right. A missing side is null (None in Python, nullptr in C++). An empty tree is in order. The same number twice is not. Numbers go from -2147483647 to 2147483647, both of which can appear."
+}

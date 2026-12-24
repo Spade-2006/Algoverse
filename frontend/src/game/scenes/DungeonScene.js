@@ -6,6 +6,10 @@ import dungeonMapJson         from "../../../../assets/maps/dungeon/maps/dungeon
 import tilesetMain            from "../../../../assets/maps/dungeon/tilesets/Tiny Top Down 32x32.png";
 import tilesetDecor           from "../../../../assets/maps/dungeon/tilesets/dungoen_tileset_png.png";
 import { gameEvents }         from "../events/gameEvents";
+import { audio }              from "../audio/audioManager";
+import { makeClickable, wayToPointer } from "../controls";
+import { Guide, KeyReport }   from "../guide";
+import { createBinaryTrial, readStone, getFailureHint, MAX_LOOKS, STONE_COUNT } from "../puzzles/binaryTrial";
 
 // ─── Verified directional row mapping (1024×1536, 3 cols × 4 rows, 341×384) ──
 const DIRECTIONS = {
@@ -54,96 +58,107 @@ const INTERACTION_RADIUS = 48; // proximity radius in pixels around object
 
 // ─── Sealed Door Story Dialogue ──────────────────────────────────────────────
 const DOOR_STORY_DIALOGUE = [
-  { speaker: "???",    text: "You expected it to open?" },
-  { speaker: "Player", text: "Who said that?" },
+  { speaker: "???", text: "You expected it to open?" },
+  { speaker: "Hero", text: "It's a DOOR." },
+  { speaker: "???", text: "It is a gate. Doors have manners." },
+  { speaker: "Hero", text: "Who said that?" },
+  { speaker: "???", text: "I did. Behind you. I have been here the whole time. I waved." },
 ];
 
 // ─── Grandmaster Dialogue Data ───────────────────────────────────────────────
 const GRANDMASTER_INTRO_DIALOGUE = [
   { speaker: "Grandmaster", text: "Interesting." },
-  { speaker: "Player",      text: "What's interesting?" },
+  { speaker: "Hero", text: "What's interesting?" },
   { speaker: "Grandmaster", text: "You survived the fall." },
-  { speaker: "Player",      text: "What fall? Where am I?" },
+  { speaker: "Hero", text: "WHAT fall? Where am I?" },
   { speaker: "Grandmaster", text: "You remember nothing?" },
-  { speaker: "Player",      text: "I remember waking up here. That's about it." },
-  { speaker: "Grandmaster", text: "Then perhaps that's a mercy." },
-  { speaker: "Player",      text: "Can you stop speaking in riddles and tell me how to open this gate?" },
+  { speaker: "Hero", text: "I remember waking up here. That's about it." },
+  { speaker: "Grandmaster", text: "Then perhaps that is a mercy. It was not an elegant fall." },
+  { speaker: "Hero", text: "Can you stop speaking in riddles and tell me how to open this gate?" },
   { speaker: "Grandmaster", text: "I cannot." },
-  { speaker: "Player",      text: "Great." },
+  { speaker: "Hero", text: "Great." },
   { speaker: "Grandmaster", text: "But you can." },
-  { speaker: "Player",      text: "How?" },
-  { speaker: "Grandmaster", text: "This place was not built to keep you imprisoned." },
+  { speaker: "Hero", text: "HOW?" },
+  { speaker: "Grandmaster", text: "This place was not built to keep you in." },
   { speaker: "Grandmaster", text: "It was built to decide whether you should be allowed to continue." },
-  { speaker: "Player",      text: "Continue to where?" },
+  { speaker: "Hero", text: "And who decides that?" },
+  { speaker: "Grandmaster", text: "Some stones." },
+  { speaker: "Hero", text: "...Stones." },
+  { speaker: "Grandmaster", text: "They are very fair. They have no friends." },
+  { speaker: "Hero", text: "Continue to WHERE, though?" },
   { speaker: "Grandmaster", text: "To the realms beyond these walls." },
-  { speaker: "Player",      text: "And what's waiting there?" },
-  { speaker: "Grandmaster", text: "Answers." },
-  { speaker: "Player",      text: "To what?" },
-  { speaker: "Grandmaster", text: "Why you were brought here." },
-  { speaker: "Grandmaster", text: "And why AlgoVerse is dying." },
-  { speaker: "Player",      text: "...Dying?" },
-  { speaker: "Grandmaster", text: "Open the first gate." },
-  { speaker: "Grandmaster", text: "Then I'll know whether you're worth telling the rest." },
+  { speaker: "Hero", text: "And what's waiting there?" },
+  { speaker: "Grandmaster", text: "Answers. And a long bridge. Mostly answers." },
+  { speaker: "Grandmaster", text: "Why you were brought here. And why AlgoVerse is dying." },
+  { speaker: "Hero", text: "...Dying?" },
+  { speaker: "Grandmaster", text: "It has been dying for four hundred years. It is taking its time. We need not." },
+  { speaker: "Grandmaster", text: "Open the first gate. Then I shall know whether you are worth telling the rest." },
+  { speaker: "Hero", text: "And if I'm not?" },
+  { speaker: "Grandmaster", text: "Then we shall talk about the weather." },
 ];
 
 const GRANDMASTER_BRIEFING_DIALOGUE = [
   { speaker: "Grandmaster", text: "The gate before you has no key." },
-  { speaker: "Player",      text: "Of course it doesn't." },
+  { speaker: "Hero", text: "Of course it doesn't." },
   { speaker: "Grandmaster", text: "It has something better." },
-  { speaker: "Player",      text: "Which is?" },
+  { speaker: "Hero", text: "A handle?" },
   { speaker: "Grandmaster", text: "A choice." },
-  { speaker: "Grandmaster", text: "Fifteen stones lie before the gate." },
-  { speaker: "Grandmaster", text: "Hidden within one of them is the trigger that breaks its seal." },
-  { speaker: "Player",      text: "So I check all fifteen." },
+  { speaker: "Hero", text: "I'd have liked the handle." },
+  { speaker: "Grandmaster", text: "Fifteen stones lie before the gate. One of them holds the trigger that breaks its seal." },
+  { speaker: "Hero", text: "So I check all fifteen." },
   { speaker: "Grandmaster", text: "No." },
-  { speaker: "Grandmaster", text: "The gate will permit only four activations." },
-  { speaker: "Player",      text: "Four... out of fifteen?" },
-  { speaker: "Grandmaster", text: "Precisely." },
-  { speaker: "Player",      text: "And I'm supposed to guess?" },
-  { speaker: "Grandmaster", text: "If you rely on guessing, you will fail." },
-  { speaker: "Grandmaster", text: "I know the mark carved upon the stone that holds the trigger." },
-  { speaker: "Grandmaster", text: "When the trial begins, I will give you that mark." },
-  { speaker: "Player",      text: "And the rest?" },
-  { speaker: "Grandmaster", text: "Observe." },
-  { speaker: "Grandmaster", text: "Think." },
-  { speaker: "Grandmaster", text: "Choose." },
-  { speaker: "Grandmaster", text: "Approach the stones when you are ready." },
+  { speaker: "Grandmaster", text: "Each stone hides its mark until you touch it. And the gate permits only four touches." },
+  { speaker: "Hero", text: "Four? Out of FIFTEEN?" },
+  { speaker: "Grandmaster", text: "It used to be three. There were complaints." },
+  { speaker: "Hero", text: "So I guess." },
+  { speaker: "Grandmaster", text: "If you guess, you will fail. The stones find it hurtful." },
+  { speaker: "Grandmaster", text: "When the trial begins, I will tell you the mark you are looking for." },
+  { speaker: "Hero", text: "You KNOW the mark? Do you know which STONE?" },
+  { speaker: "Grandmaster", text: "Yes." },
+  { speaker: "Hero", text: "Will you TELL me which stone?" },
+  { speaker: "Grandmaster", text: "No." },
+  { speaker: "Hero", text: "Why NOT?" },
+  { speaker: "Grandmaster", text: "Then there would be nothing to decide, and the stones would have come all this way for nothing." },
+  { speaker: "Grandmaster", text: "Look at how they stand. They are in a row for a reason." },
+  { speaker: "Hero", text: "What reason?" },
+  { speaker: "Grandmaster", text: "Walk up to them. They will not start without you." },
 ];
 
 // ─── Grandmaster Post-Code-Trial Dialogue ────────────────────────────────────
 const GRANDMASTER_POST_CODE_TRIAL_DIALOGUE = [
-  { speaker: "Grandmaster", text: "The trial has judged your code worthy." },
-  { speaker: "Player",      text: "That's... it? It actually worked." },
-  { speaker: "Grandmaster", text: "The gate recognizes you now." },
-  { speaker: "Player",      text: "Then it'll open?" },
-  { speaker: "Grandmaster", text: "Beyond it lie the Plains of Origins." },
-  { speaker: "Grandmaster", text: "An ancient expanse untouched by those who came before you." },
-  { speaker: "Grandmaster", text: "Go. The path beyond the Gate is yours." },
+  { speaker: "Grandmaster", text: "It is written, and it is right. The gate has read it twice." },
+  { speaker: "Hero", text: "The gate can READ?" },
+  { speaker: "Grandmaster", text: "It has had a great deal of time." },
+  { speaker: "Hero", text: "Then it'll open?" },
+  { speaker: "Grandmaster", text: "It is only waiting for the right moment. It has a sense of theatre." },
+  { speaker: "Grandmaster", text: "Beyond it lie the Plains of Origins. Nobody has crossed them in a very long time." },
+  { speaker: "Hero", text: "Because it's dangerous?" },
+  { speaker: "Grandmaster", text: "Because of the gate." },
+  { speaker: "Hero", text: "...Right." },
+  { speaker: "Grandmaster", text: "Go. The path is yours. I shall meet you there." },
+  { speaker: "Hero", text: "You're not coming WITH me?" },
+  { speaker: "Grandmaster", text: "I shall be there first. You will find that I usually am." },
 ];
 
 const POST_TRIAL_DIALOGUE = [
-  { speaker: "Player",      text: "Found it." },
+  { speaker: "Hero", text: "FOUND it!" },
   { speaker: "Grandmaster", text: "You did." },
-  { speaker: "Player",      text: "Four chances for fifteen stones... that wasn't exactly fair." },
+  { speaker: "Hero", text: "Four looks for fifteen stones. That wasn't exactly fair." },
   { speaker: "Grandmaster", text: "Yet you found it." },
-  { speaker: "Player",      text: "Because the marks had an order." },
-  { speaker: "Grandmaster", text: "And once you understood that?" },
-  { speaker: "Player",      text: "I didn't need to search everything." },
-  { speaker: "Grandmaster", text: "Exactly." },
-  { speaker: "Grandmaster", text: "You divided what remained... again and again." },
-  { speaker: "Grandmaster", text: "Until there was nowhere left for the answer to hide." },
-  { speaker: "Player",      text: "So that's what this place wanted me to understand?" },
-  { speaker: "Grandmaster", text: "Understand?" },
-  { speaker: "Grandmaster", text: "No." },
+  { speaker: "Hero", text: "Because the marks had an ORDER." },
+  { speaker: "Grandmaster", text: "And once you knew that?" },
+  { speaker: "Hero", text: "Every look told me about half the row. I didn't need to see the rest." },
+  { speaker: "Grandmaster", text: "The rest were a little disappointed. They had dressed up." },
+  { speaker: "Grandmaster", text: "You divided what remained, again and again, until there was nowhere left for the answer to hide." },
+  { speaker: "Hero", text: "So that's what this place wanted me to understand?" },
   { speaker: "Grandmaster", text: "Understanding is only half the trial." },
-  { speaker: "Player",      text: "I knew there'd be another catch." },
-  { speaker: "Grandmaster", text: "You discovered the path." },
-  { speaker: "Grandmaster", text: "Now build it." },
-  { speaker: "Player",      text: "Build what?" },
-  { speaker: "Grandmaster", text: "The method you just used." },
-  { speaker: "Grandmaster", text: "Others once called it Binary Search." },
-  { speaker: "Player",      text: "And if I can recreate it?" },
-  { speaker: "Grandmaster", text: "Then the gate will have no reason to remain closed." },
+  { speaker: "Hero", text: "I KNEW there'd be a catch." },
+  { speaker: "Grandmaster", text: "You found the path. Now write it down, so that the gate can follow it without you." },
+  { speaker: "Hero", text: "Write it down WHERE?" },
+  { speaker: "Grandmaster", text: "There is a very old stone with a keyboard." },
+  { speaker: "Hero", text: "That sentence doesn't make SENSE." },
+  { speaker: "Grandmaster", text: "Others once called the method Binary Search." },
+  { speaker: "Grandmaster", text: "And if you would rather not write today, say so. I will write it for you. I have nothing else planned until the end of the world." },
 ];
 
 // ─── Helper: tight bounding box from spritesheet frame ───────────────────────
@@ -167,15 +182,19 @@ function getFrameBounds(scene, frameIndex) {
   const data = ctx.getImageData(0, 0, FRAME_W, FRAME_H).data;
   let minX = FRAME_W, maxX = -1, minY = FRAME_H, maxY = -1;
 
-  for (let y = 0; y < FRAME_H; y++) {
+  // From the feet up to the first empty row: some frames hold a strip of the one above
+  for (let y = FRAME_H - 1; y >= 0; y--) {
+    let isEmpty = true;
     for (let x = 0; x < FRAME_W; x++) {
       if (data[(y * FRAME_W + x) * 4 + 3] > ALPHA_THRESHOLD) {
+        isEmpty = false;
         if (x < minX) minX = x;
         if (x > maxX) maxX = x;
         if (y < minY) minY = y;
         if (y > maxY) maxY = y;
       }
     }
+    if (isEmpty && maxY >= 0) break;
   }
 
   return { minX, maxX, minY, maxY };
@@ -252,6 +271,7 @@ export default class DungeonScene extends Phaser.Scene {
     this.binaryTrialReady              = false;
     this.trialActive                   = false;
     this.trialSuccess                  = false;
+    this.isTrialResetting              = false;
     this.binaryPhysicalTrialCompleted = false;
     this.binaryCodeTrialReady          = false;
     this.isCodeTrialOpen               = false;
@@ -266,9 +286,9 @@ export default class DungeonScene extends Phaser.Scene {
     // Gate trigger zone (from DungeonExit object on map)
     this.gateTriggerActive             = false;
 
-    this.targetValue          = null;
-    this.activationsRemaining = 4;
-    this.trialSlots           = [];
+    this.trial          = null; // rules and state: see puzzles/binaryTrial.js
+    this.failedAttempts = 0;
+    this.trialSlots     = [];
 
     // Trial HUD UI elements
     this.trialHUDPanel           = null;
@@ -343,6 +363,7 @@ export default class DungeonScene extends Phaser.Scene {
     this.binaryTrialReady              = false;
     this.trialActive                   = false;
     this.trialSuccess                  = false;
+    this.isTrialResetting              = false;
     this.binaryPhysicalTrialCompleted = false;
     this.binaryCodeTrialReady          = false;
     this.isCodeTrialOpen               = false;
@@ -353,9 +374,9 @@ export default class DungeonScene extends Phaser.Scene {
     this.isTransitioningToPlains       = false;
     this.gateTriggerActive             = false;
 
-    this.targetValue          = null;
-    this.activationsRemaining = 4;
-    this.trialSlots           = [];
+    this.trial          = null; // rules and state: see puzzles/binaryTrial.js
+    this.failedAttempts = 0;
+    this.trialSlots     = [];
 
     // Reset dialogue state
     this.isDialogueActive                    = false;
@@ -464,10 +485,7 @@ export default class DungeonScene extends Phaser.Scene {
           id: `stone-${i - 1}`,
           x: slotObj.x,
           y: slotObj.y,
-          value: null,
-          isActivated: false,
-          tempLabelTimer: null,
-          worldLabelText: null,
+          labelText: null,
           sprite: null,
         });
       }
@@ -538,6 +556,8 @@ export default class DungeonScene extends Phaser.Scene {
     });
 
     // Keydown-C: Code Trial Interaction
+    // Captured so the keypress isn't also typed into the editor it opens
+    this.input.keyboard.addCapture("C");
     this.input.keyboard.on("keydown-C", () => {
       if (this.binaryCodeTrialReady && !this.isDialogueActive && !this.isCodeTrialOpen) {
         this.openCodeTrialPlaceholder();
@@ -551,18 +571,15 @@ export default class DungeonScene extends Phaser.Scene {
       }
     });
 
-    // Event-driven listener for ENTER key (dialogue advance OR stone activation)
+    // Event-driven listener for ENTER key (dialogue advance OR reading a stone)
     this.input.keyboard.on("keydown-ENTER", (event) => {
       if (this.isDialogueActive) {
         if (event && typeof event.stopPropagation === "function") {
           event.stopPropagation();
         }
         this.advanceDialogue();
-      } else if (!this.isCodeTrialOpen && this.activeInteractable && this.activeInteractable.slotData) {
-        const slot = this.activeInteractable.slotData;
-        if (!slot.isActivated && !this.trialSuccess) {
-          this.onActivateStone(slot);
-        }
+      } else if (!this.isCodeTrialOpen && this.activeInteractable?.slotData) {
+        this.activeInteractable.onInteract();
       }
     });
 
@@ -597,6 +614,7 @@ export default class DungeonScene extends Phaser.Scene {
     const handleCodeTrialPassed = ({ challengeId } = {}) => {
       if (challengeId === "binary-search" && !this.binaryCodeTrialCompleted) {
         this.binaryCodeTrialCompleted = true;
+        this.binaryCodeTrialReady = false;
         this.triggerAutosave();
 
         // Close the overlay first (brief delay for the success banner to be seen)
@@ -622,23 +640,41 @@ export default class DungeonScene extends Phaser.Scene {
     };
     gameEvents.on("request-save", handleRequestSave);
 
-    // Cleanup event listeners when scene shuts down
-    this.events.once("shutdown", () => {
+    // Cleanup when the scene shuts down or the whole game is destroyed (Phaser
+    // emits only "destroy" then). gameEvents outlives the game, so listeners left
+    // behind would run against a dead scene in the next session.
+    const cleanup = () => {
+      this.events.off("shutdown", cleanup);
+      this.events.off("destroy", cleanup);
+      this.isTransitioningToPlains = false;
       gameEvents.off("close-code-trial", handleReactCloseCodeTrial);
       gameEvents.off("code-trial-passed", handleCodeTrialPassed);
       gameEvents.off("request-save", handleRequestSave);
-      this.input.keyboard.off("keydown-C");
-      this.input.keyboard.off("keydown-E");
-      this.input.keyboard.off("keydown-ENTER");
-      this.input.keyboard.off("keydown-SPACE");
-      this.input.keyboard.off("keydown-ESC");
-    });
+      // Phaser removes this scene's own keyboard listeners itself
+    };
+    this.events.once("shutdown", cleanup);
+    this.events.once("destroy", cleanup);
+
+    audio.playMusic("dungeon");
 
     // ── Create UI Elements ───────────────────────────────────────────────────
     this.createInteractionUI();
     this.createDialogueUI();
     this.createTrialHUD();
     this.createCodeTrialUI();
+
+    // ── Mouse and touch, and the arrow to the next step ─────────────────────
+    makeClickable(this.promptTextUI);
+    makeClickable(this.codeTrialPromptKey);
+    this.isWalkingToPointer = false;
+    this.input.on("pointerdown", (pointer, under) => {
+      this.isWalkingToPointer = false;
+      if (under.length > 0 || this.isCodeTrialOpen || this.isTransitioningToPlains) return;
+      if (this.isDialogueActive) this.advanceDialogue();
+      else this.isWalkingToPointer = true;
+    });
+    this.guide = new Guide(this);
+    this.keyReport = new KeyReport();
 
     // ── Restore Game Progression State from Save Data ────────────────────────
     if (this.initSaveData?.progression) {
@@ -664,11 +700,16 @@ export default class DungeonScene extends Phaser.Scene {
       if (this.binaryPhysicalTrialCompleted) {
         this.trialSuccess = true;
         this.trialActive = false;
-        this.binaryCodeTrialReady = true;
+        this.binaryCodeTrialReady = !this.binaryCodeTrialCompleted;
       }
 
-      if (this.gateUnlocked) {
+      if (this.gateUnlocked || this.grandmasterPostTrialDone) {
         this.unlockGate({ silent: true });
+      } else if (this.binaryCodeTrialCompleted) {
+        // The game was closed between passing the trial and the gate opening
+        this.time.delayedCall(1200, () => {
+          this.startGrandmasterPostTrialDialogue();
+        });
       }
     }
   }
@@ -721,16 +762,13 @@ export default class DungeonScene extends Phaser.Scene {
             { speaker: "Grandmaster", text: "What waits beyond it is yours to discover." },
           ]);
         } else if (this.binaryCodeTrialCompleted) {
-          // In case they talk again mid-post-trial sequence
-          this.startDialogue([
-            { speaker: "Grandmaster", text: "Your code has already spoken for you." },
-          ]);
+          this.startGrandmasterPostTrialDialogue();
         } else if (this.trialSuccess) {
           this.showMessage("The stone answers.");
         } else if (this.trialActive) {
           this.startDialogue([
-            { speaker: "Grandmaster", text: "Four activations." },
-            { speaker: "Grandmaster", text: "Make them count." },
+            { speaker: "Grandmaster", text: `You seek the mark ${this.trial.target}. Looks left: ${this.trial.looksRemaining}.` },
+            { speaker: "Grandmaster", text: "Every mark you see speaks for more than its own stone." },
           ]);
         } else if (this.binaryTrialReady) {
           this.startDialogue([
@@ -769,18 +807,15 @@ export default class DungeonScene extends Phaser.Scene {
         radius: 36,
         slotData: slot,
         get promptText() {
-          if (self.trialSuccess || slot.isActivated) {
-            return "[ACTIVATED]";
-          }
-          return "[E] Inspect     [ENTER] Activate";
+          const name = `Stone ${slot.index + 1} of ${STONE_COUNT}`;
+          if (!self.trialActive) return name;
+          const mark = self.trial.marks[slot.index];
+          return mark === null ? `[E] Read ${name}` : `${name}: ${mark}`;
         },
-        onInteract: () => {
-          if (!self.trialSuccess && !slot.isActivated) {
-            self.inspectStone(slot);
-          }
-        },
+        onInteract: () => self.onReadStone(slot),
       });
     });
+    this.refreshStones();
   }
 
   // ── Trial 01 Implementation ──────────────────────────────────────────────
@@ -788,143 +823,85 @@ export default class DungeonScene extends Phaser.Scene {
   startTrial() {
     if (this.trialActive || this.trialSuccess) return;
 
-    // Generate 15 UNIQUE random integers between 1 and 100
-    const uniqueVals = new Set();
-    while (uniqueVals.size < 15) {
-      uniqueVals.add(Phaser.Math.Between(1, 100));
-    }
-    const sortedVals = Array.from(uniqueVals).sort((a, b) => a - b);
-
-    // Assign values LEFT -> RIGHT to BinarySlot01..15
-    this.trialSlots.forEach((slot, idx) => {
-      slot.value = sortedVals[idx];
-      slot.isActivated = false;
-      if (slot.tempLabelTimer) {
-        slot.tempLabelTimer.remove();
-        slot.tempLabelTimer = null;
-      }
-      if (slot.worldLabelText) {
-        slot.worldLabelText.destroy();
-        slot.worldLabelText = null;
-      }
-    });
-
-    // Randomly select ONE slot as hidden trigger stone
-    const targetIndex = Phaser.Math.Between(0, 14);
-    this.targetValue = this.trialSlots[targetIndex].value;
-
-    this.activationsRemaining = 4;
+    this.trial = createBinaryTrial();
     this.trialActive = true;
+    this.refreshStones();
 
     this.startDialogue([
       { speaker: "Grandmaster", text: "The mark you seek is..." },
-      { speaker: "Grandmaster", text: `TARGET MARK: ${this.targetValue}` },
-      { speaker: "Grandmaster", text: "Four activations." },
+      { speaker: "Grandmaster", text: `TARGET MARK: ${this.trial.target}` },
+      { speaker: "Grandmaster", text: `You may look at ${MAX_LOOKS} stones. No more.` },
       { speaker: "Grandmaster", text: "Make them count." },
     ]);
   }
 
-  inspectStone(slot) {
-    if (!this.trialActive || slot.value === null) return;
+  /** Reading a stone is the only action: it shows the mark and spends a look. */
+  onReadStone(slot) {
+    if (!this.trialActive || this.trial.marks[slot.index] !== null) return;
 
-    if (slot.tempLabelTimer) {
-      slot.tempLabelTimer.remove();
-      slot.tempLabelTimer = null;
-    }
-    if (slot.worldLabelText) {
-      slot.worldLabelText.destroy();
-      slot.worldLabelText = null;
-    }
+    this.trial = readStone(this.trial, slot.index);
+    this.refreshStones();
 
-    const labelText = this.add.text(slot.x, slot.y - 20, `${slot.value}`, {
-      fontFamily: '"Press Start 2P", monospace',
-      fontSize: "9px",
-      color: "#00ffcc",
-      backgroundColor: "rgba(10, 14, 20, 0.9)",
-      padding: { x: 4, y: 2 },
-    });
-    labelText.setOrigin(0.5, 1);
-    labelText.setDepth(slot.y + 100);
-    slot.worldLabelText = labelText;
-
-    slot.tempLabelTimer = this.time.delayedCall(1800, () => {
-      if (slot.worldLabelText) {
-        slot.worldLabelText.destroy();
-        slot.worldLabelText = null;
-      }
-      slot.tempLabelTimer = null;
-    });
-  }
-
-  onActivateStone(slot) {
-    if (!this.trialActive || slot.isActivated || this.activationsRemaining <= 0 || this.trialSuccess) return;
-
-    slot.isActivated = true;
-    this.activationsRemaining--;
-
-    if (slot.value === this.targetValue) {
-      // SUCCESS!
+    if (this.trial.status === "won") {
       this.trialSuccess = true;
       this.trialActive  = false;
       this.binaryPhysicalTrialCompleted = true;
+      audio.sfx("success");
       this.showMessage("The stone answers.");
-
       this.triggerAutosave();
 
-      if (this.promptTextUI) {
-        this.promptTextUI.setVisible(false);
-      }
-
-      // Short pause, then start post-trial dialogue
       this.time.delayedCall(1500, () => {
         this.startDialogue(POST_TRIAL_DIALOGUE, { isPostTrial: true });
       });
+    } else if (this.trial.status === "lost") {
+      this.trialActive   = false;
+      this.isTrialResetting = true;
+      this.failedAttempts++;
+      audio.sfx("wrong");
+      this.showMessage("The gate falls silent.");
+
+      // Leave the four marks on screen for a moment so they can be studied
+      this.time.delayedCall(1800, () => {
+        this.startDialogue([
+          { speaker: "Grandmaster", text: getFailureHint(this.failedAttempts) },
+          { speaker: "Grandmaster", text: "The stones forget. Again." },
+        ], { isTrialFailure: true });
+      });
     } else {
-      // WRONG ACTIVATION
-      if (this.activationsRemaining > 0) {
-        this.showMessage("Not that one.");
-      } else {
-        // FAILURE -> RESTART
-        this.trialActive = false;
-        this.restartTrial();
-      }
+      audio.sfx("reveal");
     }
   }
 
-  restartTrial() {
-    this.showMessage("Again.");
+  /** Draws every stone from the trial state. */
+  refreshStones() {
+    this.trialSlots.forEach((slot) => {
+      const mark = this.trial?.marks[slot.index] ?? null;
 
-    this.time.delayedCall(1500, () => {
-      const uniqueVals = new Set();
-      while (uniqueVals.size < 15) {
-        uniqueVals.add(Phaser.Math.Between(1, 100));
+      if (slot.labelText) {
+        slot.labelText.destroy();
+        slot.labelText = null;
       }
-      const sortedVals = Array.from(uniqueVals).sort((a, b) => a - b);
+      if (!slot.sprite) return;
 
-      this.trialSlots.forEach((slot, idx) => {
-        slot.value = sortedVals[idx];
-        slot.isActivated = false;
-        if (slot.tempLabelTimer) {
-          slot.tempLabelTimer.remove();
-          slot.tempLabelTimer = null;
-        }
-        if (slot.worldLabelText) {
-          slot.worldLabelText.destroy();
-          slot.worldLabelText = null;
-        }
+      const isTrigger = mark !== null && mark === this.trial.target;
+      // After a failed attempt, stones that can't hold the trigger fade out, so
+      // the player can see the row being halved.
+      const isRuledOut = this.failedAttempts > 0 && this.trial
+        && (slot.index < this.trial.low || slot.index > this.trial.high);
+      slot.sprite.setAlpha(isRuledOut ? 0.35 : 1);
+
+      // The label sits over the numeral painted on the stone, which would
+      // otherwise look like its mark
+      slot.labelText = this.add.text(slot.x, slot.y - 6, mark === null ? "?" : `${mark}`, {
+        fontFamily: '"Press Start 2P", monospace',
+        fontSize: "8px",
+        color: isTrigger ? "#ffe08a" : mark === null ? "#8fa3ad" : "#00ffcc",
+        backgroundColor: "#0a0e14",
+        padding: { x: 3, y: 3 },
       });
-
-      const targetIndex = Phaser.Math.Between(0, 14);
-      this.targetValue = this.trialSlots[targetIndex].value;
-      this.activationsRemaining = 4;
-      this.trialActive = true;
-
-      this.startDialogue([
-        { speaker: "Grandmaster", text: "The mark you seek is..." },
-        { speaker: "Grandmaster", text: `TARGET MARK: ${this.targetValue}` },
-        { speaker: "Grandmaster", text: "Four activations." },
-        { speaker: "Grandmaster", text: "Make them count." },
-      ]);
+      slot.labelText.setOrigin(0.5, 0.5);
+      slot.labelText.setAlpha(isRuledOut && mark === null ? 0.35 : 1);
+      slot.labelText.setDepth(slot.y + 100);
     });
   }
 
@@ -1096,7 +1073,7 @@ export default class DungeonScene extends Phaser.Scene {
   // ── Post-Code-Trial: Grandmaster acknowledges + unlocks gate ─────────────
 
   startGrandmasterPostTrialDialogue() {
-    if (this.grandmasterPostTrialDone) return;
+    if (this.grandmasterPostTrialDone || this.isPostCodeTrialConversation) return;
     this.startDialogue(GRANDMASTER_POST_CODE_TRIAL_DIALOGUE, { isPostCodeTrial: true });
   }
 
@@ -1119,6 +1096,7 @@ export default class DungeonScene extends Phaser.Scene {
 
     // Visual: brief flash/glow to signal gate open (unless silent load)
     if (!options.silent) {
+      audio.sfx("gate");
       this.cameras.main.flash(400, 210, 180, 100, false);
     }
 
@@ -1134,8 +1112,10 @@ export default class DungeonScene extends Phaser.Scene {
   }
 
   triggerAutosave() {
-    const pX = this.player && this.player.body ? this.player.body.center.x : (this.player ? this.player.x : null);
-    const pY = this.player && this.player.body ? this.player.body.center.y : (this.player ? this.player.y : null);
+    // Save the sprite position, since that's what create() restores. The physics
+    // body sits at the feet, so saving its centre would shift the player each load.
+    const pX = this.player ? this.player.x : null;
+    const pY = this.player ? this.player.y : null;
 
     const progression = {
       hasTriggeredSealedGate:       this.hasTriggeredSealedGate,
@@ -1179,7 +1159,9 @@ export default class DungeonScene extends Phaser.Scene {
     this.cameras.main.fadeOut(800, 0, 0, 0);
     this.cameras.main.once("camerafadeoutcomplete", () => {
       gameEvents.emit("progression-update", { plainsDiscovered: true });
-      this.scene.start("PlainsOfOriginsScene");
+      // Carry over saved progression, but not the Dungeon player position
+      const progression = this.initSaveData?.progression;
+      this.scene.start("PlainsOfOriginsScene", progression ? { initialSaveData: { progression } } : {});
     });
   }
 
@@ -1194,6 +1176,7 @@ export default class DungeonScene extends Phaser.Scene {
     this.isPostTrialConversation             = !!config.isPostTrial;
     this.isDoorStoryConversation             = !!config.isDoorStory;
     this.isPostCodeTrialConversation         = !!config.isPostCodeTrial;
+    this.isTrialFailureConversation          = !!config.isTrialFailure;
 
     if (this.promptTextUI) this.promptTextUI.setVisible(false);
 
@@ -1208,6 +1191,7 @@ export default class DungeonScene extends Phaser.Scene {
   displayDialogueEntry() {
     const entry = this.currentDialogue[this.currentDialogueIndex];
     if (!entry) return;
+    audio.sfx("talk");
 
     const speakerName = entry.speaker.toUpperCase();
     this.dialogueSpeakerUI.setText(speakerName);
@@ -1266,6 +1250,13 @@ export default class DungeonScene extends Phaser.Scene {
       this.isPostTrialConversation = false;
     }
 
+    if (this.isTrialFailureConversation) {
+      this.isTrialFailureConversation = false;
+      this.isTrialResetting = false;
+      this.startTrial();
+      return;
+    }
+
     if (this.isDoorStoryConversation) {
       this.spawnGrandmaster();
       this.isDoorStoryConversation = false;
@@ -1301,23 +1292,24 @@ export default class DungeonScene extends Phaser.Scene {
     }
 
     // ── Trial HUD Positioning ───────────────────────────────────────────────
-    if ((this.trialActive || this.trialSuccess) && this.trialHUDPanel) {
-      const panelW = 160 / zoom;
-      const panelH = 34 / zoom;
-      const rightX = camW / 2 + (camW / 2 - (175 / zoom));
-      const topY   = camH / 2 - (camH / 2 - (16 / zoom));
+    // Fixed UI is drawn at camera zoom, so positions are in screen size / zoom
+    if ((this.trialActive || this.isTrialResetting) && this.trialHUDPanel) {
+      this.trialHUDTargetText.setText(`FIND MARK: ${this.trial.target}`);
+      this.trialHUDActivationsText.setText(`LOOKS LEFT: ${this.trial.looksRemaining}`);
+
+      const panelW = Math.max(this.trialHUDTargetText.width, this.trialHUDActivationsText.width) + 16;
+      const panelH = 34;
+      const leftX  = camW / 2 - camW / 2 / zoom + 8; // the menu button is on the right
+      const topY   = camH / 2 - camH / 2 / zoom + 8;
 
       this.trialHUDPanel.clear();
       this.trialHUDPanel.fillStyle(0x110e08, 0.9);
-      this.trialHUDPanel.fillRect(rightX, topY, panelW, panelH);
+      this.trialHUDPanel.fillRect(leftX, topY, panelW, panelH);
       this.trialHUDPanel.lineStyle(1.5 / zoom, 0x00ffcc, 0.85);
-      this.trialHUDPanel.strokeRect(rightX, topY, panelW, panelH);
+      this.trialHUDPanel.strokeRect(leftX, topY, panelW, panelH);
 
-      this.trialHUDTargetText.setPosition(rightX + (8 / zoom), topY + (6 / zoom));
-      this.trialHUDTargetText.setText(`TARGET MARK: ${this.targetValue || "---"}`);
-
-      this.trialHUDActivationsText.setPosition(rightX + (8 / zoom), topY + (19 / zoom));
-      this.trialHUDActivationsText.setText(`ACTIVATIONS: ${this.activationsRemaining}`);
+      this.trialHUDTargetText.setPosition(leftX + 8, topY + 7);
+      this.trialHUDActivationsText.setPosition(leftX + 8, topY + 20);
 
       this.trialHUDPanel.setVisible(true);
       this.trialHUDTargetText.setVisible(true);
@@ -1330,10 +1322,10 @@ export default class DungeonScene extends Phaser.Scene {
 
     // ── Code Trial Notification Positioning ────────────────────────────────
     if (this.binaryCodeTrialReady && !this.isDialogueActive && !this.isCodeTrialOpen && this.codeTrialPromptGraphics) {
-      const notifW = 200 / zoom;
-      const notifH = 38 / zoom;
+      const notifW = Math.max(this.codeTrialPromptTitle.width, this.codeTrialPromptKey.width) + 24;
+      const notifH = 48;
       const notifX = centerX - notifW / 2;
-      const notifY = camH / 2 + (camH / 2 - (65 / zoom));
+      const notifY = camH / 2 - camH / 2 / zoom + 8;
 
       this.codeTrialPromptGraphics.clear();
       this.codeTrialPromptGraphics.fillStyle(0x110e08, 0.92);
@@ -1341,9 +1333,9 @@ export default class DungeonScene extends Phaser.Scene {
       this.codeTrialPromptGraphics.lineStyle(1.5 / zoom, 0x00ffcc, 0.85);
       this.codeTrialPromptGraphics.strokeRect(notifX, notifY, notifW, notifH);
 
-      this.codeTrialPromptTitle.setPosition(centerX, notifY + (8 / zoom));
-      this.codeTrialPromptSub.setPosition(centerX, notifY + (19 / zoom));
-      this.codeTrialPromptKey.setPosition(centerX, notifY + (29 / zoom));
+      this.codeTrialPromptTitle.setPosition(centerX, notifY + 12);
+      this.codeTrialPromptSub.setPosition(centerX, notifY + 24);
+      this.codeTrialPromptKey.setPosition(centerX, notifY + 37);
 
       this.codeTrialPromptGraphics.setVisible(true);
       this.codeTrialPromptTitle.setVisible(true);
@@ -1359,8 +1351,8 @@ export default class DungeonScene extends Phaser.Scene {
     // ── Dialogue UI Screen Positioning & Word Wrapping ──────────────────────
     if (this.isDialogueActive) {
       const boxW  = (camW * 0.8) / zoom;
-      const boxH  = 96 / zoom;
-      const boxY  = camH / 2 + (camH / 2 - 60) / zoom;
+      const boxH  = 72;
+      const boxY  = camH / 2 + camH / 2 / zoom - boxH / 2 - 8;
       const leftX = centerX - boxW / 2;
       const topY  = boxY - boxH / 2;
 
@@ -1375,7 +1367,7 @@ export default class DungeonScene extends Phaser.Scene {
 
       this.dialogueSpeakerUI.setPosition(leftX + padX, topY + padY);
 
-      const textTopY = topY + padY + (34 / zoom);
+      const textTopY = topY + padY + 18;
       const maxTextW = boxW - (padX * 2);
 
       this.dialogueTextUI.setPosition(leftX + padX, textTopY);
@@ -1400,6 +1392,22 @@ export default class DungeonScene extends Phaser.Scene {
     });
   }
 
+  /** Where the story goes on. */
+  goal() {
+    if (this.gateUnlocked || !this.hasTriggeredSealedGate) return this.dungeonExit;
+    if (!this.hasCompletedBriefing) return this.grandmasterSpawn;
+    if (this.trialActive || this.isTrialResetting || this.trialSuccess) return null; // among the stones already
+    return this.trialSlots[Math.floor(STONE_COUNT / 2)];
+  }
+
+  /** The keys that mean something now, as they are written on the screen. */
+  currentHelp() {
+    if (this.isCodeTrialOpen || this.isTransitioningToPlains) return "";
+    if (this.isDialogueActive) return "[ENTER] Next   [SPACE] Skip";
+    const trial = this.binaryCodeTrialReady ? "   [C] Code Trial" : "";
+    return `${this.promptTextUI.visible ? this.promptTextUI.text : ""}${trial}`;
+  }
+
   update() {
     const { player, cursors, wasd } = this;
     if (!player) return;
@@ -1417,9 +1425,11 @@ export default class DungeonScene extends Phaser.Scene {
 
     // ── Keep HUD & Dialogue UI elements positioned at bottom of viewport ───────
     this.updateHUDPositions();
+    this.guide.update(this.isDialogueActive || this.isCodeTrialOpen || this.isTransitioningToPlains ? null : this.goal());
+    this.keyReport.update(this.currentHelp());
 
     // ── Auto-Start Trial 01 when player reaches stones area ──────────────────
-    if (this.binaryTrialReady && this.stonesSpawned && !this.trialActive && !this.trialSuccess) {
+    if (this.binaryTrialReady && this.stonesSpawned && !this.trialActive && !this.trialSuccess && !this.isTrialResetting && !this.isDialogueActive) {
       const pFeetX = player.body ? player.body.center.x : player.x;
       const pFeetY = player.body ? player.body.center.y : player.y;
 
@@ -1466,10 +1476,13 @@ export default class DungeonScene extends Phaser.Scene {
     if (movingUp)    vy -= 1;
     if (movingDown)  vy += 1;
 
+    const way = vx === 0 && vy === 0 ? wayToPointer(this, player) : null;
+    if (way) [vx, vy] = [way.x, way.y];
+
     const isMoving = vx !== 0 || vy !== 0;
 
     // ── Diagonal normalisation ──────────────────────────────────────────────
-    if (vx !== 0 && vy !== 0) {
+    if (!way && vx !== 0 && vy !== 0) {
       const INV_SQRT2 = 0.7071067811865476;
       vx *= INV_SQRT2;
       vy *= INV_SQRT2;
@@ -1480,7 +1493,8 @@ export default class DungeonScene extends Phaser.Scene {
 
     // ── Facing direction (vertical priority for diagonals) ──────────────────
     if (isMoving) {
-      if (vy < 0)      this.lastFacing = "up";
+      if (way && Math.abs(vx) > Math.abs(vy)) this.lastFacing = vx < 0 ? "left" : "right";
+      else if (vy < 0) this.lastFacing = "up";
       else if (vy > 0) this.lastFacing = "down";
       else if (vx < 0) this.lastFacing = "left";
       else             this.lastFacing = "right";

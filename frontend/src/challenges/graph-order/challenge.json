@@ -1,0 +1,17 @@
+{
+  "id": "graph-order",
+  "title": "Topological Sort — The After-Yous",
+  "domain": "THE PAPER ISLES",
+  "functionName": "startingOrder",
+  "timeComplexity": "O(n + r)",
+  "spaceComplexity": "O(n + r)",
+  "description": "There are n clerks, numbered from 0 to n - 1. Each ribbon is a pair [a, b], and it says that clerk b can't go in before clerk a. Return a list of all the clerks in an order that keeps to every ribbon. If there are several such orders, any of them is right. If there is none, because some clerks wait for each other in a circle, return an empty list. One test has 200,000 clerks and only one order that works. It is too long to look through everybody again for each clerk, and too deep for a function that calls itself.",
+  "inputSignature": [
+    { "name": "n", "type": "int" },
+    { "name": "ribbons", "type": "int[][]" }
+  ],
+  "outputSignature": {
+    "type": "int[]"
+  },
+  "notes": "The ribbons come in no order, and the same one may be there twice. A clerk without any ribbon must be in the list too."
+}

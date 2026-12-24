@@ -1,0 +1,17 @@
+{
+  "id": "graph-union-find",
+  "title": "Union-Find — The Loose Isles",
+  "domain": "THE PAPER ISLES",
+  "functionName": "sameRaft",
+  "timeComplexity": "O(n + c), almost",
+  "spaceComplexity": "O(n)",
+  "description": "There are n islands, numbered from 0 to n - 1, and at the start each one is a raft of its own. The calls come one after the other, and each has three numbers. [1, a, b] ties islands a and b together, so that their rafts become one. [0, a, b] asks whether a and b are on the same raft at that moment. Return a list with one answer for every question, in order: 1 if they are on the same raft, and 0 if not. One test has 200,000 islands and almost 400,000 calls, with ties and questions mixed. If you tie rafts together carelessly, the way up to a captain gets 100,000 ropes long. That is too slow, and too deep for a function that calls itself.",
+  "inputSignature": [
+    { "name": "n", "type": "int" },
+    { "name": "calls", "type": "int[][]" }
+  ],
+  "outputSignature": {
+    "type": "int[]"
+  },
+  "notes": "A tie may join two islands that are on one raft already, and a question may be about one island twice. If there is no question, return an empty list."
+}

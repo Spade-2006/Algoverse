@@ -1,0 +1,8 @@
+{
+  "_note": "Visible examples only. Hidden tests live in backend/challenges and must never be imported by the frontend.",
+  "visible": [
+    {"id":"visible-1","name":"Ask, tie, ask again","input":{"n":3,"calls":[[0,0,1],[1,0,1],[0,0,1],[0,1,2]]},"expected":[0,1,0]},
+    {"id":"visible-2","name":"Two rafts become one","input":{"n":5,"calls":[[1,0,1],[1,2,3],[0,1,2],[1,3,0],[0,1,2],[0,4,0]]},"expected":[0,1,0]},
+    {"id":"visible-3","name":"A rope for one raft","input":{"n":4,"calls":[[1,0,1],[1,1,2],[1,2,0],[0,0,2],[0,2,3]]},"expected":[1,0]}
+  ]
+}

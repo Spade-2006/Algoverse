@@ -1,0 +1,18 @@
+{
+  "id": "common-ancestor",
+  "title": "Common Ancestor — The Two Paths",
+  "domain": "VERDANT ARBOR",
+  "functionName": "whereTheyMeet",
+  "timeComplexity": "O(n)",
+  "spaceComplexity": "O(h)",
+  "description": "You are given the place at the top of a trail that forks downhill, and the values a and b of the two places where the travellers stopped. Return the value of the lowest place that lies above both of them. If one of them stopped on the other one's way, that place is the answer. The tests show each tree row by row from the top, with null for a missing side.",
+  "inputSignature": [
+    { "name": "root", "type": "TreeNode" },
+    { "name": "a", "type": "int" },
+    { "name": "b", "type": "int" }
+  ],
+  "outputSignature": {
+    "type": "int"
+  },
+  "notes": "TreeNode has three fields: val, left and right. A missing side is null (None in Python, nullptr in C++). Every value appears once, a and b are different, and both are in the tree. The values are in no order, so this is not a search tree."
+}

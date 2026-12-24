@@ -1,0 +1,14 @@
+{
+  "hidden": [
+    {"id":"hidden-1","name":"Nothing to pack","input":{"limit":5,"weights":[],"worths":[]},"expected":0},
+    {"id":"hidden-2","name":"The mule says no to everything","input":{"limit":0,"weights":[1,2],"worths":[9,9]},"expected":0},
+    {"id":"hidden-3","name":"All of it too heavy","input":{"limit":3,"weights":[4,5,6],"worths":[10,10,10]},"expected":0},
+    {"id":"hidden-4","name":"Only one of each","input":{"limit":9,"weights":[3,8],"worths":[5,9]},"expected":9},
+    {"id":"hidden-5","name":"Leaving some room is better","input":{"limit":10,"weights":[9,4,4,1],"worths":[14,8,8,0]},"expected":16},
+    {"id":"hidden-6","name":"Heavy and worth nothing","input":{"limit":7,"weights":[7,3,3],"worths":[0,2,2]},"expected":4},
+    {"id":"hidden-7","name":"Not the lightest first","input":{"limit":12,"weights":[2,3,4,8,8],"worths":[1,2,3,9,3]},"expected":12},
+    {"id":"hidden-8","name":"Exactly at the limit","input":{"limit":11,"weights":[5,6,7,4],"worths":[7,8,10,5]},"expected":15},
+    {"id":"hidden-9","name":"Twelve things","input":{"limit":30,"weights":[7,3,9,4,8,5,2,6,11,3,10,4],"worths":[13,4,17,6,16,9,3,12,22,6,19,7]},"expected":59},
+    {"id":"hidden-10","name":"A hundred things","input":{"limit":10000,"weights":[174,145,317,149,346,235,110,202,241,185,144,334,250,163,291,245,180,241,123,70,247,224,199,143,198,67,310,111,82,338,251,256,367,127,208,178,261,278,121,107,256,40,139,312,308,191,168,218,129,142,336,139,248,60,347,281,197,101,330,141,117,199,311,167,40,187,78,387,137,242,248,355,293,382,130,119,213,178,315,217,371,313,216,361,176,245,351,202,158,301,355,346,103,126,159,57,87,272,326,122],"worths":[55,29,19,60,64,91,91,25,68,12,82,34,31,69,11,84,36,28,61,47,56,93,45,98,8,58,65,17,61,76,58,6,89,48,43,82,75,16,90,33,10,22,7,76,76,58,2,41,81,44,19,22,16,60,58,31,66,13,85,11,99,14,26,9,69,44,68,4,7,1,12,49,7,98,32,16,22,33,47,51,98,71,60,16,29,79,75,50,9,72,74,6,12,32,22,26,64,56,85,54]},"expected":3470}
+  ]
+}

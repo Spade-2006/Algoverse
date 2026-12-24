@@ -1,0 +1,8 @@
+{
+  "_note": "Visible examples only. Hidden tests live in backend/challenges and must never be imported by the frontend.",
+  "visible": [
+    {"id":"visible-1","name":"One letter crossed out","input":{"from":"never","to":"ever"},"expected":1},
+    {"id":"visible-2","name":"The order matters","input":{"from":"late","to":"tea"},"expected":3},
+    {"id":"visible-3","name":"From nothing","input":{"from":"","to":"soon"},"expected":4}
+  ]
+}

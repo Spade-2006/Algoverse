@@ -1,0 +1,18 @@
+{
+  "hidden": [
+    {"id":"hidden-1","name":"One road","input":{"n":2,"roads":[[1,0]]},"expected":[0,1]},
+    {"id":"hidden-2","name":"The same two towns, three times","input":{"n":2,"roads":[[0,1],[1,0],[0,1]]},"expected":[0,1,0,1]},
+    {"id":"hidden-3","name":"Two rounds that never meet","input":{"n":6,"roads":[[0,1],[1,2],[2,0],[3,4],[4,5],[5,3]]},"expected":[]},
+    {"id":"hidden-4","name":"Begins at the larger end of the map","input":{"n":5,"roads":[[3,4],[4,0],[0,1],[1,4],[4,2]]},"expected":[2,4,0,1,4,3]},
+    {"id":"hidden-5","name":"Wrong way first","input":{"n":5,"roads":[[2,0],[2,1],[1,3],[3,2],[0,4]]},"expected":[2,1,3,2,0,4]},
+    {"id":"hidden-6","name":"Three petals","input":{"n":7,"roads":[[0,6],[6,5],[5,0],[0,4],[4,3],[3,0],[0,2],[2,1],[1,0]]},"expected":[0,1,2,0,3,4,0,5,6,0]},
+    {"id":"hidden-7","name":"A detour in a detour","input":{"n":7,"roads":[[0,1],[1,2],[2,0],[1,3],[3,4],[4,1],[4,5],[5,6],[6,4]]},"expected":[0,1,3,4,5,6,4,1,2,0]},
+    {"id":"hidden-8","name":"A star with three points","input":{"n":4,"roads":[[3,0],[3,1],[3,2]]},"expected":[]},
+    {"id":"hidden-9","name":"Everybody knows everybody","input":{"n":5,"roads":[[0,1],[0,2],[0,3],[0,4],[1,2],[1,3],[1,4],[2,3],[2,4],[3,4]]},"expected":[0,1,2,0,3,1,4,2,3,4,0]},
+    {"id":"hidden-10","name":"Four neighbours, all of them odd","input":{"n":4,"roads":[[0,1],[0,2],[0,3],[1,2],[1,3],[2,3]]},"expected":[]},
+    {"id":"hidden-11","name":"Not beginning at nought","input":{"n":6,"roads":[[5,1],[1,0],[0,2],[2,1],[1,4],[4,3],[3,2],[2,5],[2,4]]},"expected":[2,0,1,2,3,4,1,5,2,4]},
+    {"id":"hidden-12","name":"Two pieces, and only two odd towns","input":{"n":5,"roads":[[0,1],[2,3],[3,4],[4,2]]},"expected":[]},
+    {"id":"hidden-13","name":"Every road twice","input":{"n":4,"roads":[[0,1],[1,0],[1,2],[2,1],[2,3],[3,2],[0,3],[3,0]]},"expected":[0,1,0,3,2,1,2,3,0]},
+    {"id":"hidden-14","name":"Two hundred thousand roads","input":{"length":100000}}
+  ]
+}

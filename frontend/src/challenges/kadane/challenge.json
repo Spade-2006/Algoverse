@@ -1,0 +1,16 @@
+{
+  "id": "kadane",
+  "title": "Kadane's Algorithm — The Fallen Army",
+  "domain": "PLAINS OF ORIGINS",
+  "functionName": "strongestLine",
+  "timeComplexity": "O(n)",
+  "spaceComplexity": "O(1)",
+  "description": "Given the strength of each soldier in a rank, return the greatest total strength of any unbroken line of soldiers. A line has at least one soldier, so if everyone is below zero, the answer is too. Some ranks have hundreds of thousands of soldiers: trying every line will run out of time.",
+  "inputSignature": [
+    { "name": "strengths", "type": "array<integer>" }
+  ],
+  "outputSignature": {
+    "type": "integer"
+  },
+  "notes": "There is at least one soldier. Every total fits in a 32-bit integer."
+}

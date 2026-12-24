@@ -1,0 +1,19 @@
+{
+  "id": "stack",
+  "title": "Stack — The Hall of Last Words",
+  "domain": "TEMPLE OF ECHOES",
+  "functionName": "isAnswered",
+  "timeComplexity": "O(n)",
+  "spaceComplexity": "O(n)",
+  "description": "You are given an argument, written as one string. There are three kinds of question, ( and [ and {, and each has its own answer, ) and ] and }. An answer always belongs to the last question still waiting. Return true if every answer fits and nobody is left waiting, and false if not. Some arguments are hundreds of thousands deep: crossing out one pair at a time will run out of time.",
+  "inputSignature": [
+    {
+      "name": "words",
+      "type": "string"
+    }
+  ],
+  "outputSignature": {
+    "type": "boolean"
+  },
+  "notes": "An empty argument is settled: return true."
+}

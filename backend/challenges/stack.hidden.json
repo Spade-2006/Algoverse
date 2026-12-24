@@ -1,0 +1,12 @@
+{
+  "hidden": [
+    {"id":"hidden-1","name":"Nobody says anything","input":{"words":""},"expected":true},
+    {"id":"hidden-2","name":"An answer nobody asked for","input":{"words":"())"},"expected":false},
+    {"id":"hidden-3","name":"It starts with an answer","input":{"words":"]["},"expected":false},
+    {"id":"hidden-4","name":"One after another","input":{"words":"()[]{}()"},"expected":true},
+    {"id":"hidden-5","name":"The right number, the wrong kind","input":{"words":"{[(])}"},"expected":false},
+    {"id":"hidden-6","name":"A lone question","input":{"words":"["},"expected":false},
+    {"id":"hidden-7","name":"Deep, and settled","input":{"words":"{[({[()]})]}[]"},"expected":true},
+    {"id":"hidden-8","name":"300,000 questions deep","input":{"depth":300000},"expected":true}
+  ]
+}

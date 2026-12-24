@@ -1,0 +1,45 @@
+{
+  "hidden": [
+    {
+      "id": "hidden-1",
+      "name": "Adjacent pair at start",
+      "input": {"frequencies":[-96,-32,10,40,80],"target":-128},
+      "expected": [-96,-32]
+    },
+    {
+      "id": "hidden-2",
+      "name": "Adjacent pair at end",
+      "input": {"frequencies":[5,15,25,60,64],"target":124},
+      "expected": [60,64]
+    },
+    {
+      "id": "hidden-3",
+      "name": "Target less than smallest possible sum",
+      "input": {"frequencies":[10,20,30,40],"target":5},
+      "expected": []
+    },
+    {
+      "id": "hidden-4",
+      "name": "Target greater than largest possible sum",
+      "input": {"frequencies":[10,20,30,40],"target":100},
+      "expected": []
+    },
+    {
+      "id": "hidden-5",
+      "name": "Negative and positive numbers pair to zero",
+      "input": {"frequencies":[-45,-20,0,20,50],"target":0},
+      "expected": [-20,20]
+    },
+    {
+      "id": "hidden-6",
+      "name": "Large sorted list with target near center",
+      "input": {"frequencies":[-200,-150,-96,-50,0,40,64,120,180],"target":-32},
+      "expected": [-96,64]
+    },
+    {
+      "id": "hidden-7",
+      "name": "A million runes, and no answer among them",
+      "input": {"length":1000000,"target":3000001}
+    }
+  ]
+}

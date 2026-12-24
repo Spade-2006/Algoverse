@@ -1,0 +1,19 @@
+{
+  "id": "fast-slow",
+  "title": "Fast and Slow Pointers — The Circling Hall",
+  "domain": "TEMPLE OF ECHOES",
+  "functionName": "circleStart",
+  "timeComplexity": "O(n)",
+  "spaceComplexity": "O(1)",
+  "description": "You are given the first room of a path. Each room has a value and leads to the next. If the path circles, return the room where the circle begins. If it ends, return null. In the tests, loopAt is the position the last room leads back to, or -1 if the path ends, and the answer is shown as a position too. Two rooms may hold the same value, so compare the rooms, not their values. Try it without keeping a list of the rooms you have seen.",
+  "inputSignature": [
+    {
+      "name": "head",
+      "type": "ListNode"
+    }
+  ],
+  "outputSignature": {
+    "type": "ListNode"
+  },
+  "notes": "ListNode has two fields, val and next. An empty path is null."
+}

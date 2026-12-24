@@ -1,0 +1,19 @@
+{
+  "id": "queue",
+  "title": "Queue — The Waiting Hall",
+  "domain": "TEMPLE OF ECHOES",
+  "functionName": "serveInOrder",
+  "timeComplexity": "O(n)",
+  "spaceComplexity": "O(n)",
+  "description": "You are given what happened in the hall, in order. A number above zero is the ticket of someone who arrives and joins the line. A zero is a call for the next in line. Return the tickets in the order they were served, with -1 for each call when nobody was waiting. Tickets are not in order, and people may still be waiting at the end. Some lines are hundreds of thousands long: moving everyone up one place after each call may run out of time.",
+  "inputSignature": [
+    {
+      "name": "calls",
+      "type": "int[]"
+    }
+  ],
+  "outputSignature": {
+    "type": "int[]"
+  },
+  "notes": "One answer for each zero, in order."
+}

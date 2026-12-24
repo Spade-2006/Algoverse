@@ -1,0 +1,17 @@
+{
+  "id": "edit-distance",
+  "title": "Edit Distance — One Word",
+  "domain": "THE LONG WATER",
+  "functionName": "fewestChanges",
+  "timeComplexity": "O(from * to)",
+  "spaceComplexity": "O(from * to)",
+  "description": "One change is to put in a letter, to cross out a letter, or to turn a letter into another one. Return the smallest number of changes that turns the word from into the word to. One test has two very long words, with 1,500 letters each. The Grandmaster has been trying this for years, one letter at a time. Work out how to change every beginning of one word into every beginning of the other.",
+  "inputSignature": [
+    { "name": "from", "type": "string" },
+    { "name": "to", "type": "string" }
+  ],
+  "outputSignature": {
+    "type": "int"
+  },
+  "notes": "The words have only small letters, from a to z. A word can be empty. If the words are the same, the answer is 0."
+}

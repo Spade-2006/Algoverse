@@ -1,0 +1,16 @@
+{
+  "id": "linked-list",
+  "title": "Linked List — The Hall of Whispers",
+  "domain": "TEMPLE OF ECHOES",
+  "functionName": "reverseChain",
+  "timeComplexity": "O(n)",
+  "spaceComplexity": "O(1)",
+  "description": "You are given the first statue of a chain. Each one has a value and a thread to the next. Turn every thread around, and return the new first statue. The tests show each chain as a list of its values. Some chains have hundreds of thousands of statues: walking to the end again for each one will run out of time.",
+  "inputSignature": [
+    { "name": "head", "type": "ListNode" }
+  ],
+  "outputSignature": {
+    "type": "ListNode"
+  },
+  "notes": "ListNode has two fields, val and next. The last statue's next is null (None in Python, nullptr in C++). An empty chain is null."
+}

@@ -1,0 +1,11 @@
+{
+  "hidden": [
+    {"id":"hidden-1","name":"Nothing happens","input":{"calls":[]},"expected":[]},
+    {"id":"hidden-2","name":"Nobody is ever called","input":{"calls":[1,2,3]},"expected":[]},
+    {"id":"hidden-3","name":"The same ticket twice","input":{"calls":[6,6,1,0,0,0]},"expected":[6,6,1]},
+    {"id":"hidden-4","name":"Empty, and then busy again","input":{"calls":[2,0,0,8,5,0,0]},"expected":[2,-1,8,5]},
+    {"id":"hidden-5","name":"Some are still waiting","input":{"calls":[9,4,7,0,1,0]},"expected":[9,4]},
+    {"id":"hidden-6","name":"Only calls","input":{"calls":[0,0]},"expected":[-1,-1]},
+    {"id":"hidden-7","name":"A line of 400,000","input":{"length":600000}}
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "hidden": [
+    { "id": "hidden-1", "name": "A single stone", "input": {"stones":[6],"shots":1}, "expected": 6 },
+    { "id": "hidden-2", "name": "All stones equal", "input": {"stones":[5,5,5,5,5,5],"shots":3}, "expected": 10 },
+    { "id": "hidden-3", "name": "Sharing evenly is not possible", "input": {"stones":[1,9,1,9,1],"shots":2}, "expected": 11 },
+    { "id": "hidden-4", "name": "One very heavy stone", "input": {"stones":[1,1,50,1,1],"shots":3}, "expected": 50 },
+    { "id": "hidden-5", "name": "Order matters", "input": {"stones":[7,2,5,10,8],"shots":2}, "expected": 18 },
+    { "id": "hidden-6", "name": "One shot for each stone", "input": {"stones":[3,1,4,1,5],"shots":5}, "expected": 5 },
+    { "id": "hidden-7", "name": "A wall of 300,000 stones", "input": {"length":300000,"shots":2} }
+  ]
+}

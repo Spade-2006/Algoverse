@@ -1,0 +1,19 @@
+{
+  "id": "graph-dijkstra",
+  "title": "Dijkstra's Algorithm — The Toll Gates",
+  "domain": "THE SALT ROADS",
+  "functionName": "cheapestWay",
+  "timeComplexity": "O((n + r) log n)",
+  "spaceComplexity": "O(n + r)",
+  "description": "There are n towns, numbered from 0 to n - 1. Each road has three numbers: [a, b, price] joins towns a and b, can be used both ways, and costs that much each time. Return the lowest price of getting from the town start to the town goal, or -1 if there is no way. One test has 100,000 towns and almost 250,000 roads. Looking through every town to find the cheapest one on the list, again and again, runs out of time. The tree from the Last Letters always has the right one on top.",
+  "inputSignature": [
+    { "name": "n", "type": "int" },
+    { "name": "roads", "type": "int[][]" },
+    { "name": "start", "type": "int" },
+    { "name": "goal", "type": "int" }
+  ],
+  "outputSignature": {
+    "type": "int"
+  },
+  "notes": "A price is never below 0, and it can be 0. There may be several roads between the same two towns, with different prices. If start and goal are the same town, the answer is 0. Every total fits in an int."
+}

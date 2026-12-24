@@ -1,9 +1,14 @@
 {
-  "scripts": {
-    "backend": "nodemon backend/server.js",
-    "frontend": "npm --prefix frontend run dev"
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
   },
-  "devDependencies": {
-    "nodemon": "^3.1.14"
+  "scripts": {
+    "backend": "node --watch backend/server.js",
+    "frontend": "npm --prefix frontend run dev",
+    "build": "npm --prefix frontend ci --include=dev && npm --prefix frontend run build",
+    "start": "node backend/server.js",
+    "test": "node --test \"backend/test/*.test.js\" \"frontend/test/*.test.js\""
   }
 }

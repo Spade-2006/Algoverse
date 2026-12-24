@@ -1,0 +1,8 @@
+{
+  "_note": "Visible examples only. Hidden tests live in backend/challenges and must never be imported by the frontend.",
+  "visible": [
+    {"id":"visible-1","name":"Everyone is answered","input":{"words":"([]{})"},"expected":true},
+    {"id":"visible-2","name":"Answered out of turn","input":{"words":"([)]"},"expected":false},
+    {"id":"visible-3","name":"Someone is still waiting","input":{"words":"{()"},"expected":false}
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "hidden": [
+    {"id":"hidden-1","name":"The parcel is for this town","input":{"n":3,"roads":[[0,1,4],[1,2,4]],"start":2,"goal":2},"expected":0},
+    {"id":"hidden-2","name":"One town alone","input":{"n":1,"roads":[],"start":0,"goal":0},"expected":0},
+    {"id":"hidden-3","name":"Towns without a road","input":{"n":3,"roads":[],"start":0,"goal":2},"expected":-1},
+    {"id":"hidden-4","name":"Backwards along every road","input":{"n":5,"roads":[[1,0,3],[2,1,4],[3,2,5],[4,3,6],[4,0,19]],"start":0,"goal":4},"expected":18},
+    {"id":"hidden-5","name":"From the end to the beginning","input":{"n":5,"roads":[[0,1,7],[1,2,1],[2,3,1],[3,4,1],[0,4,3]],"start":3,"goal":0},"expected":4},
+    {"id":"hidden-6","name":"Several roads between two towns","input":{"n":3,"roads":[[0,1,8],[1,0,3],[0,1,5],[1,2,6],[2,1,2]],"start":0,"goal":2},"expected":5},
+    {"id":"hidden-7","name":"Roads that cost nothing","input":{"n":6,"roads":[[0,1,0],[1,2,0],[2,5,7],[0,3,2],[3,4,0],[4,5,4]],"start":0,"goal":5},"expected":6},
+    {"id":"hidden-8","name":"The cheapest gate leads away","input":{"n":6,"roads":[[0,1,1],[1,2,1],[2,3,1],[3,5,20],[0,4,6],[4,5,6]],"start":0,"goal":5},"expected":12},
+    {"id":"hidden-9","name":"A price that falls three times","input":{"n":6,"roads":[[0,5,30],[0,1,2],[1,5,24],[1,2,2],[2,5,18],[2,3,2],[3,5,9],[3,4,3],[4,5,7]],"start":0,"goal":5},"expected":15},
+    {"id":"hidden-10","name":"Dear roads","input":{"n":4,"roads":[[0,1,250000000],[1,2,250000000],[2,3,250000000],[0,2,600000000],[1,3,450000000]],"start":0,"goal":3},"expected":700000000},
+    {"id":"hidden-11","name":"Nine towns, and the roads mixed up","input":{"n":9,"roads":[[7,8,6],[0,1,4],[2,5,4],[1,7,11],[0,7,8],[6,7,1],[1,2,8],[2,8,2],[6,8,6],[5,6,2],[2,3,7],[3,5,14],[3,4,9],[4,5,10]],"start":0,"goal":4},"expected":21},
+    {"id":"hidden-12","name":"A hundred thousand towns","input":{"length":100000}}
+  ]
+}

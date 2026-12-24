@@ -1,457 +1,163 @@
-# GAME ARCHITECTURE
-
-## 1. Purpose
-
-This document defines the internal architecture of AlgoVerse.
-
-Its objective is to ensure that every system has a clear responsibility, allowing the project to remain modular, scalable, maintainable, and easy to extend.
-
----
-
-# 2. High-Level Architecture
-
-Player
-
-↓
-
-React Frontend
-
-↓
-
-React Router
-
-↓
-
-Scene Manager
-
-↓
-
-Game Manager
-
-↓
-
-Subsystem Managers
-
-↓
-
-REST API
-
-↓
-
-C++ Backend
-
-↓
-
-DSA Algorithm Engine
-
----
-
-# 3. Core Components
-
-## Frontend
-
-Technology:
-- React
-- React Router
-
-Responsibilities:
-- User Interface
-- Screen Navigation
-- User Input
-- HUD
-- Menus
-- Animations
-- Communication with Backend
-
----
-
-## Backend
-
-Technology:
-- C++
-
-Responsibilities:
-- DSA Algorithms
-- Quest Validation
-- Hint Logic
-- Complexity Analysis
-- Game Logic
-
----
-
-## Assets
-
-Contains:
-- Backgrounds
-- Sprites
-- NPCs
-- Audio
-- Fonts
-- Icons
-- Tilesets
-
----
-
-## Documentation
-
-Contains:
-- Story
-- World Design
-- Architecture
-- UI
-- Development Notes
-
----
-
-# 4. Game Managers
-
-The application is divided into independent managers.
-
-Each manager has a single responsibility.
-
-Managers communicate through the Game Manager.
-
----
-
-## Game Manager
-
-Responsibilities:
-- Manage overall game state
-- Initialize core systems
-- Coordinate managers
-- Handle global events
-
----
-
-## Scene Manager
-
-Purpose:
-
-Controls all game screens and scene transitions.
-
-Responsibilities:
-- Splash Screen
-- Title Screen
-- Main Menu
-- Cutscenes
-- Gameplay
-- Pause Menu
-- Victory Screen
-- Game Over Screen
-
-Transitions:
-- Fade In
-- Fade Out
-- Scene Loading
-- Scene Unloading
-
----
-
-## UI Manager
-
-Responsibilities:
-- Menus
-- Buttons
-- Windows
-- HUD
-- Screen Transitions
-
----
-
-## Dialogue Manager
-
-Responsibilities:
-- NPC Conversations
-- Cutscenes
-- Story Dialogues
-- Hint Dialogues
-
----
-
-## Quest Manager
-
-Responsibilities:
-- Quest Creation
-- Quest Tracking
-- Rewards
-- Progress
-
----
-
-## Inventory Manager
-
-Responsibilities:
-- Coins
-- Books
-- Scrolls
-- Keys
-- Artifacts
-- Potions
-
----
-
-## Save Manager
-
-Responsibilities:
-- Save Game
-- Load Game
-- Checkpoints
-- Player Progress
-
----
-
-## Audio Manager
-
-Responsibilities:
-- Background Music
-- Ambient Sounds
-- Sound Effects
-- Volume Controls
-
----
-
-## Animation Manager
-
-Responsibilities:
-- Character Animations
-- UI Animations
-- Fade Effects
-- Scene Transitions
-
----
-
-# 5. Game States
-
-Splash
-
-↓
-
-Title Screen
-
-↓
-
-Main Menu
-
-↓
-
-Intro Cutscene
-
-↓
-
-Gameplay
-
-↓
-
-Dialogue
-
-↓
-
-Quest
-
-↓
-
-Inventory
-
-↓
-
-Pause
-
-↓
-
-Victory
-
-↓
-
-Game Over
-
----
-
-# 6. Player Flow
-
-Game Launch
-
-↓
-
-Splash Screen
-
-↓
-
-Title Screen
-
-↓
-
-Main Menu
-
-↓
-
-Intro Cutscene
-
-↓
-
-Gameplay
-
-↓
-
-Quest
-
-↓
-
-Reward
-
-↓
-
-Next Region
-
-↓
-
-Final Boss
-
-↓
-
-Game Complete
-
----
-
-# 7. Communication Flow
-
-Player
-
-↓
-
-React Frontend
-
-↓
-
-REST API
-
-↓
-
-C++ Backend
-
-↓
-
-DSA Algorithm Engine
-
-↓
-
-Response
-
-↓
-
-React Frontend
-
----
-
-# 8. Folder Responsibilities
-
-frontend/
-
-Responsible for:
-- UI
-- Screens
-- Navigation
-- Animations
-
-backend/
-
-Responsible for:
-- DSA Logic
-- Quest Validation
-- Hint Engine
-
-assets/
-
-Stores:
-- Backgrounds
-- Sprites
-- Audio
-- Fonts
-- Tilesets
-- Icons
-
-docs/
-
-Stores:
-- Documentation
-- Story
-- Architecture
-- Planning
-
-scripts/
-
-Utility scripts.
-
-.github/
-
-GitHub configuration and workflows.
-
----
-
-# 9. Design Principles
-
-- Modular
-- Reusable
-- Readable
-- Scalable
-- Maintainable
-- Separation of Concerns
-- Single Responsibility Principle
-
----
-
-# 10. Coding Standards
-
-- PascalCase → Components
-- camelCase → Variables & Functions
-- UPPER_CASE → Constants
-- One Responsibility per File
-- One Feature per Branch
-- Consistent Folder Structure
-
----
-
-# 11. Future Expansion
-
-Potential future features:
-
-- Multiplayer
-- Achievements
-- Cloud Save
-- Leaderboards
-- Daily Challenges
-- Additional Kingdoms
-- Mod Support
-
----
-
-# 12. Architecture Diagram
-
+# Game architecture
+
+How AlgoVerse is put together, and where to change what.
+
+```text
+Browser                                            Server                      Code runner
+┌──────────────────────────────────────────┐      ┌─────────────────────┐     ┌──────────────┐
+│ React: menus, Codex, Code Trial, saves   │ HTTP │ backend/server.js   │ HTTP│ Judge0 or    │
+│   ▲ gameEvents ▼                         │─────▶│ joins the solution  │────▶│ Piston       │
+│ Phaser: maps, hero, puzzles, dialogue    │      │ to the tests        │     │ (sandboxed)  │
+└──────────────────────────────────────────┘      └─────────────────────┘     └──────────────┘
 ```
-                    Player
-                       │
-                       ▼
-               React Frontend
-                       │
-                 React Router
-                       │
-                 Scene Manager
-                       │
-                       ▼
-                  Game Manager
-        ┌────────┼────────┬────────┬────────┐
-        ▼        ▼        ▼        ▼
-       UI    Dialogue   Quest  Inventory
-        │        │        │        │
-        └────────┴────────┴────────┘
-                 │
-        Audio • Save • Animation
-                 │
-                 ▼
-              REST API
-                 │
-                 ▼
-            C++ Backend
-                 │
-                 ▼
-        DSA Algorithm Engine
-```
+
+- **React** (`frontend/src/pages`) draws everything made of text and buttons.
+- **Phaser** (`frontend/src/game`) draws the world.
+- **The server** (`backend`) is plain Node with no dependencies. It serves the built game and
+  checks solutions. It never runs a player's code itself.
+
+There are no accounts and there is no database. Saves live in the player's browser.
+
+## From the title to a quest
+
+`App.jsx` shows the title, the intro or the game. `GameScreen.jsx` creates one Phaser game when
+it opens and destroys it when it closes. It must never create another when React's state changes.
+
+The two halves talk only through `gameEvents`:
+
+| Event | From | Meaning |
+|---|---|---|
+| `open-code-trial`, `close-code-trial` | the world | Show or hide the trial window |
+| `code-trial-passed` | the trial window | The solution passed, so the story can go on |
+| `progression-update` | the world | Something was solved, found or read |
+| `autosave` | the world | Write the save now |
+
+## Scenes
+
+| Scene | What it is |
+|---|---|
+| `DungeonScene` | The start, and Quest 1. Older than the rest, so it does everything itself |
+| `PlainsOfOriginsScene` | Quests 2 to 6. Quest 2 is inside the scene |
+| `TempleOfEchoesScene` | Quests 7 to 11 |
+| `VerdantArborScene` | Quests 12 to 16 |
+| `PaperIslesScene` | Quests 17 to 21 |
+| `SaltRoadsScene` | Quests 22 to 25, and the end of the chapter after Quest 30 |
+| `LongWaterScene` | Quests 26 to 30 |
+
+The last five extend `RegionScene` (`regionScene.js`), which has the hero, the controls, the
+dialogue box, the camera, saving and travelling. A new region needs a map, a list of quests and
+whatever is special about the place.
+
+Maps are made in Tiled and stored in `assets/maps`, as `.tmx` for Tiled and `.json` for the game.
+Change both. Object layers say where quests, blocks and exits are.
+
+## A quest
+
+Each quest from Quest 3 on is made of the same parts:
+
+| Part | Where | Job |
+|---|---|---|
+| Rules | `game/puzzles/<name>.js` | The puzzle as plain functions, with no Phaser. This is what the tests play |
+| World | `game/quests/<name>Quest.js` | Draws the puzzle and reads keys. Extends `RegionQuest` |
+| Words | `game/quests/<name>Dialogue.js` | Everything that is said |
+| Trial | `challenges/<id>/` | Task, starter code, visible tests and reference solutions |
+| Hidden tests | `backend/challenges/<id>.hidden.json` | Read only by the server |
+| Codex | `codex/codexEntries.js` | The page that is unlocked |
+
+`RegionQuest.openPuzzle(x, y, width)` moves the camera so that the puzzle fits on low screens too.
+
+**Keys, clicks and touch.** A puzzle only reads keys. It writes them in the help line of
+`describePanel()` as `[D] Load it`, and the rest follows from that text: `controls.js` makes the words
+clickable, and `guide.js` reports them to `GameControls.jsx`, which shows them as buttons on a touch
+screen. `[A] [D] Look` becomes two arrows, `[Arrows]` four, and `[1] - [9]` a number pad. For a click on
+the puzzle itself, a quest overrides `handleClick(x, y)`.
+
+**Mistakes.** `RegionQuest.handleLoss()` explains a mistake and takes it back three times a round, by
+going back to the state before it. Quests whose rules count their own mistakes set `chances` to null.
+
+**The way on.** `goal()` of the next quest, or `wayOn()` of the region once all are solved, is where the
+golden arrow points.
+
+Numbers in the code are one behind the story: story Quest 16 is `quest15` in the code, because
+the Dungeon's quest came before the counting began.
+
+## Adding a quest
+
+1. Write the rules, and tests which prove that the right method always wins and that guessing
+   does not. [ROADMAP.md](../ROADMAP.md) explains why.
+2. Add the quest, its words and its place on the map, and list the quest in its scene.
+3. Add the trial to `challenges/index.js` and `verify.js`, its harness to `backend/harnesses.js`,
+   and its hidden tests to `backend/challenges`.
+4. Add its flags to `services/saveManager.js`, with defaults so that old saves still load.
+5. Add the Codex entry.
+6. Run `npm test` and play it from start to finish.
+
+## Checking a solution
+
+1. The trial window sends the language and the code to `POST /api/code/run`.
+2. The server loads the visible and the hidden tests. `harnesses.js` wraps the code in a program
+   that runs all of them and prints the results behind a random tag, so that a solution can't
+   print a pass of its own.
+3. `executionService.js` sends the program to the code runner.
+4. `isCorrectAnswer` in `verify.js` judges each result. Of a hidden test, players see only
+   whether it passed.
+
+If there is no code runner, `jsFallbackRunner.js` runs JavaScript in a worker in the browser,
+against the visible tests and random ones. The other three languages then can't be run.
+
+Large inputs are made inside the program from a length and a formula, because sending them would
+be too much. Those tests are what tells a fast method from a slow one.
+
+Solutions have to run on what the code runners have, and Judge0's are old: GCC 9.2 (C++14),
+Java 13, Python 3.8 and Node 12. The code around a solution must not use anything newer.
+
+## Saves
+
+`saveManager.js` keeps one save in `localStorage`, under `algoverse_save_v1`, along with drafts,
+passed solutions and settings. A save that can't be read is ignored and never crashes the game.
+
+## Hosting
+
+There are two ways.
+
+### Only the files: GitHub Pages
+
+Free, never asleep, and enough to play everything. Only JavaScript solutions can be run, in the
+player's browser and without the hidden tests. The editor says so and opens on JavaScript.
+
+1. Once: Settings > Pages > Source: "GitHub Actions".
+2. Actions > Publish > Run workflow. Do this again whenever a new version should go online.
+3. For a domain of your own: enter it under Settings > Pages, set the DNS records that GitHub
+   shows, tick "Enforce HTTPS", and run Publish again, because the address of the files changes.
+
+Saves belong to an address. Players who move from `github.io` to a new domain start again, so choose
+the domain before telling many people.
+
+Any other host for files works as well: `VITE_CODE_RUNNER=none npm run build`, then upload
+`frontend/dist`.
+
+### With a server: all four languages
+
+This needs two things: a host for Node, and a code runner. Don't run Judge0 on the same machine as
+anything you care about, since it runs strangers' code.
+
+`npm run build` and then `npm start` serve the game and its API from one address. The settings are in
+`.env.example`:
+
+| Setting | On a hosting service |
+|---|---|
+| `HOST` | `0.0.0.0`, so that others can reach it |
+| `PORT` | Usually set by the service |
+| `TRUST_PROXY` | `1` if the service puts one proxy in front. Otherwise all players share one limit |
+| `CODE_EXECUTION_URL` | The code runner. It should accept requests only from this server |
+
+`GET /api/health` answers when the server is up.
+
+## Checks
+
+`.github/workflows/checks.yml` runs these on every push:
+
+- `npm test`: every puzzle, the saves, the server, and every reference solution in all four
+  languages. A language whose compiler is missing is skipped, except on GitHub.
+- Lint and the production build.
+- `scripts/check-bundle.mjs`: no hidden test has slipped into the files that players download.
