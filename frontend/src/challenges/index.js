@@ -26,6 +26,16 @@ import graphBreadthFirstMeta from "./graph-breadth-first/challenge.json";
 import graphBreadthFirstTests from "./graph-breadth-first/tests/tests.json";
 import graphBellmanFordMeta from "./graph-bellman-ford/challenge.json";
 import graphBellmanFordTests from "./graph-bellman-ford/tests/tests.json";
+import stepTableMeta from "./step-table/challenge.json";
+import stepTableTests from "./step-table/tests/tests.json";
+import fewestCoinsMeta from "./fewest-coins/challenge.json";
+import fewestCoinsTests from "./fewest-coins/tests/tests.json";
+import knapsackMeta from "./knapsack/challenge.json";
+import knapsackTests from "./knapsack/tests/tests.json";
+import commonSubsequenceMeta from "./common-subsequence/challenge.json";
+import commonSubsequenceTests from "./common-subsequence/tests/tests.json";
+import editDistanceMeta from "./edit-distance/challenge.json";
+import editDistanceTests from "./edit-distance/tests/tests.json";
 import graphHierholzerMeta from "./graph-hierholzer/challenge.json";
 import graphHierholzerTests from "./graph-hierholzer/tests/tests.json";
 import graphFloydWarshallMeta from "./graph-floyd-warshall/challenge.json";
@@ -148,6 +158,56 @@ const CHALLENGE_REGISTRY = {
       java: `static int[] whoAnswers(int[] heights) {\n    // Write your Monotonic Stack solution here\n    \n}`,
       python: `def whoAnswers(heights):\n    # Write your Monotonic Stack solution here\n    pass`,
       javascript: `function whoAnswers(heights) {\n    // Write your Monotonic Stack solution here\n    \n}`,
+    },
+  },
+  "step-table": {
+    meta: stepTableMeta,
+    tests: stepTableTests,
+    starters: {
+      cpp: `int fewestHonks(vector<int> geese) {\n    // The last two steps are all you need\n    \n}`,
+      java: `static int fewestHonks(int[] geese) {\n    // The last two steps are all you need\n    \n}`,
+      python: `def fewestHonks(geese):\n    # The last two steps are all you need\n    pass`,
+      javascript: `function fewestHonks(geese) {\n    // The last two steps are all you need\n    \n}`,
+    },
+  },
+  "fewest-coins": {
+    meta: fewestCoinsMeta,
+    tests: fewestCoinsTests,
+    starters: {
+      cpp: `int fewestBuckets(vector<int> sizes, int jar) {\n    // Fill the smaller jars first\n    \n}`,
+      java: `static int fewestBuckets(int[] sizes, int jar) {\n    // Fill the smaller jars first\n    \n}`,
+      python: `def fewestBuckets(sizes, jar):\n    # Fill the smaller jars first\n    pass`,
+      javascript: `function fewestBuckets(sizes, jar) {\n    // Fill the smaller jars first\n    \n}`,
+    },
+  },
+  "knapsack": {
+    meta: knapsackMeta,
+    tests: knapsackTests,
+    starters: {
+      cpp: `int bestPack(int limit, vector<int> weights, vector<int> worths) {\n    // Take it, or leave it?\n    \n}`,
+      java: `static int bestPack(int limit, int[] weights, int[] worths) {\n    // Take it, or leave it?\n    \n}`,
+      python: `def bestPack(limit, weights, worths):\n    # Take it, or leave it?\n    pass`,
+      javascript: `function bestPack(limit, weights, worths) {\n    // Take it, or leave it?\n    \n}`,
+    },
+  },
+  "common-subsequence": {
+    meta: commonSubsequenceMeta,
+    tests: commonSubsequenceTests,
+    starters: {
+      cpp: `int sharedDays(vector<int> a, vector<int> b) {\n    // Compare the last day of each\n    \n}`,
+      java: `static int sharedDays(int[] a, int[] b) {\n    // Compare the last day of each\n    \n}`,
+      python: `def sharedDays(a, b):\n    # Compare the last day of each\n    pass`,
+      javascript: `function sharedDays(a, b) {\n    // Compare the last day of each\n    \n}`,
+    },
+  },
+  "edit-distance": {
+    meta: editDistanceMeta,
+    tests: editDistanceTests,
+    starters: {
+      cpp: `int fewestChanges(string from, string to) {\n    // Put in, cross out, or change\n    \n}`,
+      java: `static int fewestChanges(String from, String to) {\n    // Put in, cross out, or change\n    \n}`,
+      python: `def fewestChanges(from_word, to_word):\n    # Put in, cross out, or change\n    pass`,
+      javascript: `function fewestChanges(from, to) {\n    // Put in, cross out, or change\n    \n}`,
     },
   },
   "graph-hierholzer": {

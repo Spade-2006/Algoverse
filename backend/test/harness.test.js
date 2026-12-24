@@ -16,6 +16,11 @@ import { MONOTONIC_STACK_SOLUTIONS } from "../../frontend/src/challenges/monoton
 import { DEPTH_FIRST_SOLUTIONS } from "../../frontend/src/challenges/depth-first/solutions.js";
 import { GRAPH_BREADTH_FIRST_SOLUTIONS } from "../../frontend/src/challenges/graph-breadth-first/solutions.js";
 import { GRAPH_BELLMAN_FORD_SOLUTIONS } from "../../frontend/src/challenges/graph-bellman-ford/solutions.js";
+import { STEP_TABLE_SOLUTIONS } from "../../frontend/src/challenges/step-table/solutions.js";
+import { FEWEST_COINS_SOLUTIONS } from "../../frontend/src/challenges/fewest-coins/solutions.js";
+import { KNAPSACK_SOLUTIONS } from "../../frontend/src/challenges/knapsack/solutions.js";
+import { COMMON_SUBSEQUENCE_SOLUTIONS } from "../../frontend/src/challenges/common-subsequence/solutions.js";
+import { EDIT_DISTANCE_SOLUTIONS } from "../../frontend/src/challenges/edit-distance/solutions.js";
 import { GRAPH_HIERHOLZER_SOLUTIONS } from "../../frontend/src/challenges/graph-hierholzer/solutions.js";
 import { GRAPH_FLOYD_WARSHALL_SOLUTIONS } from "../../frontend/src/challenges/graph-floyd-warshall/solutions.js";
 import { GRAPH_DIJKSTRA_SOLUTIONS } from "../../frontend/src/challenges/graph-dijkstra/solutions.js";
@@ -30,7 +35,7 @@ import { BREADTH_FIRST_SOLUTIONS } from "../../frontend/src/challenges/breadth-f
 import { KADANE_SOLUTIONS } from "../../frontend/src/challenges/kadane/solutions.js";
 
 const readJson = (path) => JSON.parse(fs.readFileSync(new URL(path, import.meta.url), "utf8"));
-const IDS = ["binary-search", "two-pointers", "sliding-window", "prefix-sum", "answer-search", "kadane", "linked-list", "fast-slow", "stack", "queue", "monotonic-stack", "depth-first", "breadth-first", "search-tree", "common-ancestor", "heap", "graph-breadth-first", "graph-two-colours", "graph-order", "graph-union-find", "graph-spanning-tree", "graph-dijkstra", "graph-bellman-ford", "graph-floyd-warshall", "graph-hierholzer"];
+const IDS = ["binary-search", "two-pointers", "sliding-window", "prefix-sum", "answer-search", "kadane", "linked-list", "fast-slow", "stack", "queue", "monotonic-stack", "depth-first", "breadth-first", "search-tree", "common-ancestor", "heap", "graph-breadth-first", "graph-two-colours", "graph-order", "graph-union-find", "graph-spanning-tree", "graph-dijkstra", "graph-bellman-ford", "graph-floyd-warshall", "graph-hierholzer", "step-table", "fewest-coins", "knapsack", "common-subsequence", "edit-distance"];
 
 test("every stored expected answer satisfies the verifier", () => {
   for (const id of IDS) {
@@ -309,6 +314,90 @@ test("first round: the usual mistakes give a wrong number", () => {
     assert.ok(!checkAnswers("graph-breadth-first", tests, runJs("graph-breadth-first", code, tests).stdout).every(Boolean), name);
   }
 });
+
+// The five trials of the Long Water, each with a program that tries every way
+const TABLES = {
+  "step-table": [STEP_TABLE_SOLUTIONS, `function fewestHonks(geese) {
+    const from = (i) => (i >= geese.length ? 0 : geese[i] + Math.min(from(i + 1), from(i + 2)));
+    return Math.min(from(0), from(1));
+  }`, {
+    "always beginning on the first step": (right) => right.replace("let twoBelow = 0;", "let twoBelow = Infinity;").replace("for (const count of geese) {", "for (const count of geese) {\n if (below === 0 && twoBelow === 0) below = Infinity;").replace("twoBelow = below;", "twoBelow = twoBelow === Infinity ? Infinity : below;"),
+    "always ending on the last step": (right) => right.replace("return Math.min(below, twoBelow)", "return below"),
+    "taking the quieter of the next two steps": () => `function fewestHonks(geese) {
+      let [at, total] = [-1, 0];
+      while (at < geese.length - 2) { at += geese[at + 1] <= geese[at + 2] ? 1 : 2; total += geese[at]; }
+      return total;
+    }`,
+  }],
+  "fewest-coins": [FEWEST_COINS_SOLUTIONS, `function fewestBuckets(sizes, jar) {
+    if (jar === 0) return 0;
+    const ways = sizes.filter((size) => size <= jar).map((size) => fewestBuckets(sizes, jar - size)).filter((count) => count >= 0);
+    return ways.length ? 1 + Math.min(...ways) : -1;
+  }`, {
+    "the largest bucket first": () => `function fewestBuckets(sizes, jar) {
+      let count = 0;
+      for (const size of [...sizes].sort((a, b) => b - a)) { count += Math.floor(jar / size); jar %= size; }
+      return jar === 0 ? count : -1;
+    }`,
+    "no answer for a jar that can't be filled": (right) => right.replace("fewest[jar] === Infinity ? -1 : ", ""),
+    "each bucket only once": () => `function fewestBuckets(sizes, jar) {
+      const fewest = [0, ...new Array(jar).fill(Infinity)];
+      for (const size of sizes) for (let a = jar; a >= size; a--) fewest[a] = Math.min(fewest[a], fewest[a - size] + 1);
+      return fewest[jar] === Infinity ? -1 : fewest[jar];
+    }`,
+  }],
+  "knapsack": [KNAPSACK_SOLUTIONS, `function bestPack(limit, weights, worths) {
+    const from = (i, room) => (i === weights.length ? 0 : Math.max(from(i + 1, room), weights[i] <= room ? worths[i] + from(i + 1, room - weights[i]) : 0));
+    return from(0, limit);
+  }`, {
+    "packing something twice": (right) => right.replace("let room = limit; room >= weights[i]; room--", "let room = weights[i]; room <= limit; room++"),
+    "the best worth for its weight first": () => `function bestPack(limit, weights, worths) {
+      let total = 0;
+      for (const i of weights.map((_, i) => i).sort((a, b) => worths[b] / weights[b] - worths[a] / weights[a])) {
+        if (weights[i] <= limit) { limit -= weights[i]; total += worths[i]; }
+      }
+      return total;
+    }`,
+    "stopping one short of the limit": (right) => right.replace("room >= weights[i]", "room > weights[i]"),
+  }],
+  "common-subsequence": [COMMON_SUBSEQUENCE_SOLUTIONS, `function sharedDays(a, b) {
+    const from = (i, j) => (i === a.length || j === b.length ? 0 : a[i] === b[j] ? 1 + from(i + 1, j + 1) : Math.max(from(i + 1, j), from(i, j + 1)));
+    return from(0, 0);
+  }`, {
+    "tying the first day that fits": () => `function sharedDays(a, b) {
+      let [j, count] = [0, 0];
+      for (const day of a) { const k = b.indexOf(day, j); if (k >= 0) { j = k + 1; count++; } }
+      return count;
+    }`,
+    "days that lie side by side": (right) => right.replace("Math.max(most[i - 1][j], most[i][j - 1])", "0"),
+    "two threads on one day": (right) => right.replace("most[i - 1][j - 1] + 1", "most[i - 1][j] + 1"),
+  }],
+  "edit-distance": [EDIT_DISTANCE_SOLUTIONS, `function fewestChanges(from, to) {
+    const go = (i, j) => (i === 0 ? j : j === 0 ? i : from[i - 1] === to[j - 1] ? go(i - 1, j - 1) : 1 + Math.min(go(i - 1, j), go(i, j - 1), go(i - 1, j - 1)));
+    return go(from.length, to.length);
+  }`, {
+    "comparing letter by letter": () => `function fewestChanges(from, to) {
+      let count = Math.abs(from.length - to.length);
+      for (let i = 0; i < Math.min(from.length, to.length); i++) if (from[i] !== to[i]) count++;
+      return count;
+    }`,
+    "never turning a letter into another": (right) => right.replace("fewest[i - 1][j - 1], // change", ""),
+    "forgetting the first row": (right) => right.replace("fewest[0][j] = j;", ""),
+  }],
+};
+
+for (const [id, [{ javascript }, slow, mistakes]] of Object.entries(TABLES)) {
+  speedTest(`${id}: the reference passes every test, and trying every way is too slow`, () => assertOnlyFastPasses(id, javascript, slow));
+
+  test(`${id}: the usual mistakes give a wrong answer`, () => {
+    const tests = readTests(id).filter(({ input }) => JSON.stringify(input).length < 500 && !(input.length || input.jar > 1000));
+    for (const [name, spoil] of Object.entries(mistakes)) {
+      const code = spoil(javascript);
+      assert.notEqual(code, javascript, name);
+      assert.ok(!checkAnswers(id, tests, runJs(id, code, tests).stdout).every(Boolean), name);
+    }
+  });
+}
 
 speedTest("last round: the reference passes every test, and looking through all roads at every step is too slow", async () => {
   await assertOnlyFastPasses("graph-hierholzer", GRAPH_HIERHOLZER_SOLUTIONS.javascript, `function everyRoadOnce(n, roads) {

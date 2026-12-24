@@ -6,6 +6,7 @@ import { audio } from "../audio/audioManager";
 import { rects } from "../quests/islesQuest";
 import { ensurePuff, ensureTexture } from "../quests/regionQuest";
 import { ARRIVAL, GATES, HOUSE } from "../quests/saltDialogue";
+import { CARD } from "../quests/waterDialogue";
 import { TollGatesQuest } from "../quests/tollGatesQuest";
 import { GenerousRoadQuest } from "../quests/generousRoadQuest";
 import { TableOfTownsQuest } from "../quests/tableOfTownsQuest";
@@ -182,6 +183,17 @@ export default class SaltRoadsScene extends RegionScene {
     }
   }
 
+  init(data) {
+    super.init(data);
+    this.closeCard = null;
+    this.isInterlude = false; // while the end of the chapter is on the screen
+  }
+
+  /** Up the mountain, and in the end back to the door. */
+  wayOn() {
+    return this.isInterlude ? null : this.quests.at(-1).wayOn();
+  }
+
   // ─── The Resting House ─────────────────────────────────────────────────────
   createHouse({ x, y }) {
     const { width, height } = HOUSE_SIZE;
@@ -240,6 +252,29 @@ export default class SaltRoadsScene extends RegionScene {
     });
   }
 
+  // ─── The end of the chapter ────────────────────────────────────────────────
+  /** A black screen with a promise on it. It stays until [E] is pressed. */
+  showCard(onClose) {
+    const { width, height } = this.scale;
+    const black = this.add.rectangle(width / 2, height / 2, width * 3, height * 3, 0x05060a).setScrollFactor(0).setDepth(2900).setAlpha(0);
+    const write = (y, text, size, color) => this.add.text(width / 2, height / 2 + y, text, { fontFamily: '"Press Start 2P", monospace', fontSize: size, color, align: "center" })
+      .setOrigin(0.5).setScrollFactor(0).setDepth(2901).setAlpha(0);
+    const parts = [write(-70, CARD.title, "30px", "#ffd97a"), write(0, CARD.lines[0], "11px", "#f0e6cc"), write(34, CARD.lines[1], "9px", "#8f97a8")];
+    this.isInterlude = true;
+    this.tweens.add({ targets: black, alpha: 1, duration: 1400 });
+    parts.forEach((part, i) => this.tweens.add({ targets: part, alpha: 1, duration: 900, delay: 1700 + i * 1100 }));
+    this.time.delayedCall(4600, () => {
+      this.closeCard = () => {
+        this.closeCard = null;
+        this.tweens.add({ targets: [black, ...parts], alpha: 0, duration: 900, onComplete: () => {
+          [black, ...parts].forEach((part) => part.destroy());
+          this.isInterlude = false;
+          onClose();
+        } });
+      };
+    });
+  }
+
   /** Lifts a gate. A quest calls this when its turn has come. */
   openGate(path, isAlreadyOpen) {
     const gate = this.gates.find((other) => other.path === path);
@@ -260,6 +295,11 @@ export default class SaltRoadsScene extends RegionScene {
 
   update() {
     if (!this.player || this.updateDialogue()) return;
+    if (this.isInterlude) {
+      this.stopPlayer();
+      if (this.closeCard) this.offer(CARD.prompt, this.closeCard);
+      return;
+    }
     const { center, bottom } = this.player.body;
     const isNear = ({ x, y }, distance) => Phaser.Math.Distance.Between(center.x, bottom, x, y) < distance;
 

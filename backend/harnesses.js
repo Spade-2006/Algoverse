@@ -92,6 +92,10 @@ export function buildHarness(language, playerCode, allTests, challengeId, tag) {
       length ? { length, shape: "tolls", numbers: [0, length - 1] } : { n, roads, numbers: [start, goal] }));
     return GRAPH_HARNESSES[language](playerCode, renamed, tag, "cheapestWay");
   }
+  if (challengeId in ANSWERS_WITH_A_NUMBER) {
+    const [name, argumentsOf] = ANSWERS_WITH_A_NUMBER[challengeId];
+    return NUMBER_HARNESSES[language](playerCode, inputs.map(argumentsOf), tag, name);
+  }
   if (challengeId === "graph-hierholzer") {
     const renamed = inputs.map(({ n, roads, length }) => (length ? { length, shape: "rounds", numbers: [] } : { n, roads, numbers: [] }));
     return GRAPH_HARNESSES[language](playerCode, renamed, tag, "everyRoadOnce");
@@ -1474,6 +1478,161 @@ _runHarness();
 //
 // The answer may be a number, true or false, or a list of numbers. For a speed test, only
 // [count, checksum] of a list is printed.
+const NUMBER_HARNESSES = {
+  cpp: buildCppNumberHarness,
+  java: buildJavaNumberHarness,
+  python: buildPythonNumberHarness,
+  javascript: buildJsNumberHarness,
+};
+
+/** For each trial of the Long Water: the function, and what it is called with. Every answer is one number. */
+const ANSWERS_WITH_A_NUMBER = {
+  "step-table": ["fewestHonks", ({ geese, length }) => [geese ?? { length }]],
+  "fewest-coins": ["fewestBuckets", ({ sizes, jar }) => [sizes, jar]],
+  "knapsack": ["bestPack", ({ limit, weights, worths }) => [limit, weights, worths]],
+  "common-subsequence": ["sharedDays", ({ a, b }) => [a, b]],
+  "edit-distance": ["fewestChanges", ({ from, to }) => [from, to]],
+};
+
+/** How each language writes a list, a long list (see generateValues), a word and a number. */
+const written = (value, { list, longList, word }) => {
+  if (Array.isArray(value)) return list(value.join(", "));
+  if (typeof value === "string") return word(JSON.stringify(value));
+  return typeof value === "object" ? longList(value.length) : `${value}`;
+};
+
+function buildCppNumberHarness(playerCode, tests, tag, name) {
+  const callee = hasSolutionClass(playerCode) ? `Solution().${name}` : name;
+  const spelling = { list: (values) => `std::vector<int>{ ${values} }`, longList: (n) => `_makeValues(${n})`, word: (text) => `std::string(${text})` };
+  const testCode = tests.map((values, i) => `    try {
+${values.map((value, k) => `        auto input${k} = ${written(value, spelling)};`).join("\n")}
+        int res = ${callee}(${values.map((_, k) => `input${k}`).join(", ")});
+        std::cout << "[ALGOVERSE_TEST_RESULT:${tag}:${i}] " << res << "\\n";
+    } catch (...) {
+        std::cout << "[ALGOVERSE_TEST_RESULT:${tag}:${i}] EXCEPTION\\n";
+    }`).join("\n");
+
+  return `#include <iostream>
+#include <vector>
+#include <string>
+#include <map>
+#include <unordered_map>
+#include <set>
+#include <queue>
+#include <deque>
+#include <climits>
+#include <numeric>
+#include <functional>
+#include <algorithm>
+
+using namespace std;
+
+// --- PLAYER CODE START ---
+${playerCode}
+// --- PLAYER CODE END ---
+
+std::vector<int> _makeValues(int n) {
+    std::vector<int> values(n);
+    for (int i = 0; i < n; ++i) values[i] = ((i % 1009) * (i % 1013)) % 97;
+    return values;
+}
+
+int main() {
+${testCode}
+    return 0;
+}
+`;
+}
+
+function buildJavaNumberHarness(playerCode, tests, tag, name) {
+  const { imports, topLevel, member, receiver } = splitJavaCode(playerCode);
+  const spelling = { list: (values) => `new int[]{ ${values} }`, longList: (n) => `_makeValues(${n})`, word: (text) => text };
+  // Each test is a method of its own, because Java allows only 64 KB in one
+  const testCode = tests.map((values, i) => `    static void _test${i}() {
+        try {
+            int res = ${receiver}.${name}(${values.map((value) => written(value, spelling)).join(", ")});
+            System.out.println("[ALGOVERSE_TEST_RESULT:${tag}:${i}] " + res);
+        } catch (Throwable e) {
+            System.out.println("[ALGOVERSE_TEST_RESULT:${tag}:${i}] EXCEPTION");
+        }
+    }`).join("\n");
+
+  return `import java.util.*;
+${imports}
+
+${topLevel}
+
+public class Main {
+    // --- PLAYER CODE START ---
+    ${member}
+    // --- PLAYER CODE END ---
+
+    static int[] _makeValues(int n) {
+        int[] values = new int[n];
+        for (int i = 0; i < n; i++) values[i] = ((i % 1009) * (i % 1013)) % 97;
+        return values;
+    }
+
+${testCode}
+
+    public static void main(String[] args) {
+${tests.map((_, i) => `        _test${i}();`).join("\n")}
+    }
+}
+`;
+}
+
+function buildPythonNumberHarness(playerCode, tests, tag, name) {
+  return `# --- PLAYER CODE START ---
+${playerCode}
+# --- PLAYER CODE END ---
+
+import json
+
+def _make_values(n):
+    return [((i % 1009) * (i % 1013)) % 97 for i in range(n)]
+
+def _run_harness():
+    tests = json.loads('''${JSON.stringify(tests)}''')
+    for i, values in enumerate(tests):
+        try:
+            values = [_make_values(value["length"]) if isinstance(value, dict) else value for value in values]
+            call = ${name} if "${name}" in globals() else Solution().${name}
+            print(f"[ALGOVERSE_TEST_RESULT:${tag}:{i}] {json.dumps(call(*values))}")
+        except Exception as e:
+            print(f"[ALGOVERSE_TEST_RESULT:${tag}:{i}] EXCEPTION: {e}")
+
+if __name__ == "__main__":
+    _run_harness()
+`;
+}
+
+function buildJsNumberHarness(playerCode, tests, tag, name) {
+  return `// --- PLAYER CODE START ---
+${playerCode}
+// --- PLAYER CODE END ---
+
+function _makeValues(n) {
+  return Array.from({ length: n }, (_, i) => ((i % 1009) * (i % 1013)) % 97);
+}
+
+function _runHarness() {
+  const tests = ${JSON.stringify(tests)};
+  tests.forEach((test, i) => {
+    try {
+      const values = test.map((value) => (value.length && value.constructor === Object ? _makeValues(value.length) : value));
+      const call = typeof ${name} === "function" ? ${name} : (...inputs) => new Solution().${name}(...inputs);
+      console.log(\`[ALGOVERSE_TEST_RESULT:${tag}:\${i}] \${JSON.stringify(call(...values))}\`);
+    } catch (err) {
+      console.log(\`[ALGOVERSE_TEST_RESULT:${tag}:\${i}] EXCEPTION: \${err.message}\`);
+    }
+  });
+}
+
+_runHarness();
+`;
+}
+
 const GRAPH_HARNESSES = {
   cpp: buildCppGraphHarness,
   java: buildJavaGraphHarness,

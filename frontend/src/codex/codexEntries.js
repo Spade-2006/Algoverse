@@ -14,6 +14,11 @@ import { MONOTONIC_STACK_SOLUTIONS } from "../challenges/monotonic-stack/solutio
 import { GRAPH_BREADTH_FIRST_SOLUTIONS } from "../challenges/graph-breadth-first/solutions";
 import { GRAPH_BELLMAN_FORD_SOLUTIONS } from "../challenges/graph-bellman-ford/solutions";
 import { GRAPH_HIERHOLZER_SOLUTIONS } from "../challenges/graph-hierholzer/solutions";
+import { STEP_TABLE_SOLUTIONS } from "../challenges/step-table/solutions";
+import { FEWEST_COINS_SOLUTIONS } from "../challenges/fewest-coins/solutions";
+import { KNAPSACK_SOLUTIONS } from "../challenges/knapsack/solutions";
+import { COMMON_SUBSEQUENCE_SOLUTIONS } from "../challenges/common-subsequence/solutions";
+import { EDIT_DISTANCE_SOLUTIONS } from "../challenges/edit-distance/solutions";
 import { GRAPH_FLOYD_WARSHALL_SOLUTIONS } from "../challenges/graph-floyd-warshall/solutions";
 import { GRAPH_DIJKSTRA_SOLUTIONS } from "../challenges/graph-dijkstra/solutions";
 import { GRAPH_SPANNING_TREE_SOLUTIONS } from "../challenges/graph-spanning-tree/solutions";
@@ -1068,6 +1073,208 @@ export const CODEX_REGIONS = [
           ],
         },
         code: GRAPH_HIERHOLZER_SOLUTIONS,
+      },
+    ],
+  },
+  {
+    id: "longwater",
+    name: "The Long Water",
+    isKnown: (p) => !!p.longWaterDiscovered,
+    entries: [
+      {
+        id: "step-table",
+        title: "Dynamic Programming",
+        quest: "The Goose Stair",
+        isUnlocked: (p) => !!(p.stepTableUnlocked || p.quest25Solved),
+        memory: "A sign on every step, with the fewest geese on the way there. I only ever needed the last two signs. The steps we trod on were worn down in the middle: somebody has been going up the same way for years, with two full buckets, and nobody ever woke up. I am a goose now. It is for life.",
+        idea: "A large question is often made of the same few small ones. To stand on a step, you came from the one below or from the one below that, and it does not matter how you got there. So answer every small question once, from the bottom, and write the answer down. Then each new answer only has to look at the ones it is made of.",
+        useWhen: [
+          "The best answer for something large contains best answers for something smaller of the same kind.",
+          "The same small questions come up again and again when you try everything.",
+          "You are asked for the fewest, the most, or the number of ways, and not for all the ways themselves.",
+        ],
+        steps: [
+          "Say in one sentence what a place in the table means: the fewest geese on the way to this step.",
+          "Find out which places it can come from: the step below, and the one below that.",
+          "Fill in what is known without asking: the ground costs nothing.",
+          "Go through the places in an order in which everything needed is there already.",
+          "Read the answer: the landing is reached from one of the last two steps.",
+          "If only the last few places are ever needed, forget the others.",
+        ],
+        pitfalls: [
+          "Always taking the quieter of the next two steps. That can lead to a very loud one.",
+          "A function that calls itself for both steps below, without writing anything down. For 50 steps that is billions of calls.",
+          "Forgetting that you may begin on the second step, or end from the one before the last.",
+          "Overwriting the step below before the new number has been worked out from it.",
+        ],
+        time: "O(n)",
+        space: "O(1)",
+        trace: {
+          caption: "Five steps with 2, 7, 3, 6 and 1 geese. Above each step is what its sign says",
+          values: [2, 7, 3, 6, 1],
+          rows: [
+            { marks: { 0: "2", 1: "7" }, out: [], note: "Both of the first steps can be reached from the ground, so their signs say 2 and 7." },
+            { marks: { 0: "2", 1: "7", 2: "5" }, out: [], note: "The third step is reached from a 2 or from a 7. Take the 2, and add its own 3." },
+            { marks: { 1: "7", 2: "5", 3: "11" }, out: [0], note: "From a 7 or from a 5: 5 + 6 = 11. The first sign is never needed again." },
+            { marks: { 2: "5", 3: "11", 4: "6" }, out: [0, 1], note: "From a 5 or from an 11: 5 + 1 = 6. The landing is reached from the 11 or from the 6, so the answer is 6." },
+          ],
+        },
+        code: STEP_TABLE_SOLUTIONS,
+      },
+      {
+        id: "fewest-coins",
+        title: "Fewest Coins",
+        quest: "The Exact Jar",
+        isUnlocked: (p) => !!(p.fewestCoinsUnlocked || p.quest26Solved),
+        memory: "Don't begin with the jar you have. Begin with the smallest one there is. Every bucket the Cooper makes has one problem, except a very small one. It was ordered last week. Somebody else has a bucket too, and it has been ready for years.",
+        idea: "For every jar, ask only which bucket was the last one. Before it was poured, there was less in the jar, and that is a smaller jar whose answer is written down. Try each bucket as the last one and keep the best. This looks at every way to fill the jar without ever writing one of them out.",
+        useWhen: [
+          "Something has to come to an exact amount, from pieces that can be used as often as you like: coins, buckets, lengths of wood.",
+          "You want the fewest pieces. For the number of ways, add up the answers instead of taking the smallest.",
+          "The amount is not too large, because the table has a place for every amount up to it.",
+        ],
+        steps: [
+          "An empty jar needs 0 buckets. Write \"never\" on all the others, as a number larger than any answer.",
+          "Go through the jars from 1 upwards.",
+          "For each bucket that fits, look back by its size, and add 1.",
+          "Keep the smallest. If every place you look back at says \"never\", this one does too.",
+          "If the last jar still says \"never\", the answer is -1.",
+        ],
+        pitfalls: [
+          "Beginning with the largest bucket. With 1, 4 and 5 that fills an 8 with four buckets, and two are enough.",
+          "Adding 1 to the largest number a language has. In some of them it becomes a very small one.",
+          "Forgetting that a jar of 0 is full already.",
+          "Returning \"never\" itself, and not -1.",
+        ],
+        time: "O(jar * sizes)",
+        space: "O(jar)",
+        trace: {
+          caption: "Buckets of 1, 4 and 5, and a jar of 8. Each cell is a jar, and above it is the fewest buckets that fill it",
+          values: [0, 1, 2, 3, 4, 5, 6, 7, 8],
+          rows: [
+            { marks: { 0: "0", 1: "1", 2: "2", 3: "3" }, out: [], note: "Only the bucket of 1 fits, so each jar takes one more than the last." },
+            { marks: { 0: "0", 1: "1", 2: "2", 3: "3", 4: "1", 5: "1" }, out: [], note: "4 and 5 are one bucket each. What was there before is the empty jar." },
+            { marks: { 1: "1", 2: "2", 3: "3", 4: "1", 5: "1", 6: "2", 7: "3" }, out: [], note: "6 is a 5 and then a 1. 7 is the same with one more." },
+            { marks: { 3: "3", 4: "1", 7: "3", 8: "2" }, out: [], note: "Before the last bucket there were 7, 4 or 3 in the jar, which take 3, 1 and 3. The best is 4 and then 4, with 2 buckets." },
+          ],
+        },
+        code: FEWEST_COINS_SOLUTIONS,
+      },
+      {
+        id: "knapsack",
+        title: "The 0/1 Knapsack",
+        quest: "The Rucksack",
+        isUnlocked: (p) => !!(p.knapsackUnlocked || p.quest27Solved),
+        memory: "Take it, or leave it, for each thing and for every limit. There was a list in the side pocket: three cups, one of them small, and a small coat. I asked who it was for. Maybe said no. I am nearly sure that it was a maybe.",
+        idea: "Bring the things out one at a time. For each limit there are two packs to compare. One leaves the new thing, and that is the best pack from before. The other takes it: its worth, plus the best pack from before for the room that is left. Both are written down already, so one look is enough, although the number of packs doubles with every thing.",
+        useWhen: [
+          "You choose from things that each cost something, with a limit on the total: weight, money, time.",
+          "Each thing can be taken once, and not in part.",
+          "The limit is a whole number that is not too large. The table has a place for each one.",
+        ],
+        steps: [
+          "With no things at all, the best pack is worth 0 for every limit.",
+          "Take the next thing.",
+          "Go through the limits from the largest down to the weight of the thing.",
+          "Compare what stands there with the worth of the thing plus what stands at the limit less its weight. Write down the larger one.",
+          "After the last thing, the answer stands at the full limit.",
+        ],
+        pitfalls: [
+          "Going through the limits upwards in one row. Then the thing may be in the pack already, and is taken twice.",
+          "Packing the dearest thing first, or the best worth for its weight. Both can leave room that nothing fits into.",
+          "Thinking that the best pack has to be full.",
+          "Using it for a limit of a billion. The table would be too large.",
+        ],
+        time: "O(things * limit)",
+        space: "O(limit)",
+        trace: {
+          caption: "A limit of 5. The kettle has weight 3 and worth 4, the tea 2 and 3, the lamp 4 and 6. Each cell is a limit, and above it is the worth of the best pack so far",
+          values: [0, 1, 2, 3, 4, 5],
+          rows: [
+            { marks: { 0: "0", 1: "0", 2: "0", 3: "4", 4: "4", 5: "4" }, out: [], note: "The kettle fits from a limit of 3 on." },
+            { marks: { 0: "0", 1: "0", 2: "3", 3: "4", 4: "4", 5: "7" }, out: [], note: "The tea. At 5 there is room for 3 more, so it is 3 + 4 = 7. At 3 the kettle alone is better." },
+            { marks: { 0: "0", 1: "0", 2: "3", 3: "4", 4: "6", 5: "7" }, out: [], note: "The lamp is the dearest thing. At 5 it would leave room for 1, so 6. The kettle and the tea are worth 7, and the lamp stays here." },
+          ],
+        },
+        code: KNAPSACK_SOLUTIONS,
+      },
+      {
+        id: "common-subsequence",
+        title: "Longest Common Subsequence",
+        quest: "The Two Diaries",
+        isUnlocked: (p) => !!(p.commonSubsequenceUnlocked || p.quest28Solved),
+        memory: "Tie the days that are the same, and never cross two threads. They both wrote down the same quiet day, in the same words. The Grandmaster does not keep a diary, only a few notes with fewer feelings in them. There are two paths up here. We took the wrong one, and then we ran.",
+        idea: "Look only at the last day of each diary. If the two are the same, tie them: that is one thread more than for both diaries without that day. If they are not, at least one of them has no thread, so leave out the one or the other and keep the better result. Every one of these questions is about two shorter diaries, so a table with a row for each length of one and a column for each length of the other holds all of them.",
+        useWhen: [
+          "Two lists or texts should be compared, and what matters is the order and not the exact position.",
+          "You want to see what changed between two versions of a file. This is how the lines that stayed are found.",
+          "Things may be left out on both sides.",
+        ],
+        steps: [
+          "Two empty diaries have no threads, and neither has any diary next to an empty one. Fill the first row and the first column with 0.",
+          "Go through the rows, and in each row through the columns.",
+          "If the two days are the same, write what stands diagonally before, plus 1.",
+          "If not, write the larger one of above and left.",
+          "The answer is in the last corner. To find the threads, walk back from there.",
+        ],
+        pitfalls: [
+          "Tying each day to the first one that fits. A thread to the far end leaves no room for the others.",
+          "Adding 1 to the place above, and not to the diagonal one. Then one day gets two threads.",
+          "Starting over with 0 when two days are different. That finds the longest part without a gap, which is another question.",
+          "Forgetting that row 1 of the table is day 0 of the list.",
+        ],
+        time: "O(a * b)",
+        space: "O(a * b)",
+        trace: {
+          caption: "One diary says Rain, Sun, Duck, Tea. The other says Sun, Rain, Tea, and is written along the cells. Above each cell is the most threads up to there",
+          values: ["Sun", "Rain", "Tea"],
+          rows: [
+            { marks: { 0: "0", 1: "1", 2: "1" }, out: [], note: "Rain is the same as Rain: 1. Tea is not, so the 1 is carried on from the left." },
+            { marks: { 0: "1", 1: "1", 2: "1" }, out: [], note: "Sun is the same as Sun: 1. At Rain there is a 1 above and a 1 on the left. It can't be both, because the threads would cross." },
+            { marks: { 0: "1", 1: "1", 2: "1" }, out: [], note: "Nobody else saw the duck. Everything comes from the row above." },
+            { marks: { 0: "1", 1: "1", 2: "2" }, out: [], note: "Tea is the same as Tea: the 1 diagonally before, plus 1. Two threads." },
+          ],
+        },
+        code: COMMON_SUBSEQUENCE_SOLUTIONS,
+      },
+      {
+        id: "edit-distance",
+        title: "Edit Distance",
+        quest: "One Word",
+        isUnlocked: (p) => !!(p.editDistanceUnlocked || p.quest29Solved),
+        memory: "All that time the answer began with \"Dear\", and it was three changes away from the right word. I explained the last table, and the Grandmaster just listened. From up there you can see the house. There was smoke coming out of the chimney.",
+        idea: "Ask how many changes turn each beginning of one word into each beginning of the other. The last change was one of three things: a letter crossed out, a letter put in, or a letter turned into another. Each of them comes from a smaller question that is in the table already, and costs 1. If the last letters are the same, nothing has to change, and the answer is the one without them.",
+        useWhen: [
+          "You want to know how different two texts are: spelling mistakes, search with typing errors, names in two lists.",
+          "Not when only whole positions can differ. Then count the letters that are not the same.",
+          "The three changes may have prices of their own. Then add those instead of 1.",
+        ],
+        steps: [
+          "From nothing to the first j letters takes j changes: put in all of them. That is the first row.",
+          "From the first i letters to nothing takes i changes: cross out all of them. That is the first column.",
+          "If the two letters are the same, take the diagonal place as it is.",
+          "If not, take the smallest of above, left and diagonal, and add 1.",
+          "The answer is in the last corner.",
+        ],
+        pitfalls: [
+          "Filling the first row and the first column with 0. Then letters appear for nothing.",
+          "Comparing the words letter by letter. One letter that is missing at the beginning makes everything after it look wrong.",
+          "Adding 1 although the letters are the same.",
+          "Mixing up above and left. The number at the end is right, but the changes are told the wrong way round.",
+        ],
+        time: "O(from * to)",
+        space: "O(from * to)",
+        trace: {
+          caption: "From DEAR to HERE. Each row of the table is one more letter of DEAR. Above each cell is the fewest changes, and the first cell stands for no letters at all",
+          values: ["-", "H", "E", "R", "E"],
+          rows: [
+            { marks: { 0: "1", 1: "1", 2: "2", 3: "3", 4: "4" }, out: [], note: "D. Turn it into an H, and then put in the others." },
+            { marks: { 0: "2", 1: "2", 2: "1", 3: "2", 4: "3" }, out: [], note: "DE. The E is the same as the E, so the 1 diagonally before stays a 1." },
+            { marks: { 0: "3", 1: "3", 2: "2", 3: "2", 4: "3" }, out: [], note: "DEA. There is no A in HERE. Cross it out, or turn it into the R." },
+            { marks: { 0: "4", 1: "4", 2: "3", 3: "2", 4: "3" }, out: [], note: "DEAR. The R stays, and an E is put in. Three changes, after all that time." },
+          ],
+        },
+        code: EDIT_DISTANCE_SOLUTIONS,
       },
     ],
   },

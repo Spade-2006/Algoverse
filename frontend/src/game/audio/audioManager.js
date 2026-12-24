@@ -162,6 +162,39 @@ const TRACKS = {
     chords: [[41, 53, 57, 60], [48, 52, 55, 60], [46, 53, 58, 62], [43, 55, 59, 62]],
     melody: [72, 74, 76, 77, 79, 81],
   },
+  // Snow makes everything quiet, so there is hardly a tune
+  longwater: {
+    chordSeconds: 8, wave: "sine", pluckChance: 0.3,
+    chords: [[45, 52, 57, 64], [41, 53, 57, 60], [48, 55, 60, 64], [43, 55, 59, 62]],
+    melody: [76, 79, 81, 84, 88],
+  },
+  // Somebody large on tiptoe
+  geese: {
+    chordSeconds: 3.2, wave: "triangle", pluckChance: 0.7,
+    chords: [[36, 48, 52, 55], [38, 50, 53, 57], [36, 48, 52, 57], [43, 47, 50, 55]],
+    melody: [60, 62, 64, 67, 60, 72],
+  },
+  buckets: {
+    chordSeconds: 4, wave: "triangle", pluckChance: 0.75,
+    chords: [[43, 55, 59, 62], [48, 55, 60, 64], [45, 57, 60, 64], [50, 54, 57, 62]],
+    melody: [67, 71, 74, 76, 79],
+  },
+  packing: {
+    chordSeconds: 3.8, wave: "triangle", pluckChance: 0.7,
+    chords: [[41, 53, 57, 60], [46, 53, 58, 62], [48, 52, 55, 60], [41, 53, 57, 60]],
+    melody: [65, 67, 69, 72, 69, 67],
+  },
+  // Two voices that never quite play at the same time
+  diaries: {
+    chordSeconds: 6.5, wave: "sine", pluckChance: 0.5,
+    chords: [[45, 57, 60, 64], [50, 57, 62, 65], [43, 55, 59, 62], [48, 55, 60, 64]],
+    melody: [69, 72, 76, 74, 71],
+  },
+  oneword: {
+    chordSeconds: 7, wave: "sine", pluckChance: 0.45,
+    chords: [[48, 55, 60, 64], [43, 55, 59, 62], [45, 57, 60, 64], [41, 53, 57, 60]],
+    melody: [72, 76, 79, 83, 84],
+  },
 };
 
 // [midi note, start seconds, length seconds, wave]
@@ -172,6 +205,7 @@ const EFFECTS = {
   reveal:  [[60, 0, 0.12, "triangle"], [67, 0.07, 0.22, "triangle"]],
   wrong:   [[51, 0, 0.18, "sawtooth"], [45, 0.14, 0.35, "sawtooth"]],
   success: [[60, 0, 0.16, "triangle"], [64, 0.11, 0.16, "triangle"], [67, 0.22, 0.16, "triangle"], [72, 0.33, 0.5, "triangle"]],
+  knock:   [[40, 0, 0.09, "square"], [28, 0, 0.16, "triangle"], [40, 0.32, 0.09, "square"], [28, 0.32, 0.16, "triangle"], [40, 0.64, 0.09, "square"], [28, 0.64, 0.16, "triangle"]],
   boom:    [[28, 0, 0.5, "triangle"], [21, 0.02, 0.7, "triangle"]],
   gate:    [[36, 0, 1.2, "sawtooth"], [43, 0.2, 1.1, "triangle"], [55, 0.5, 1.1, "triangle"]],
 };

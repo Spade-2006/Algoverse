@@ -53,6 +53,13 @@ const PROGRESSION_FLAGS = [
   "graphBellmanFordUnlocked",
   "graphFloydWarshallUnlocked",
   "graphHierholzerUnlocked",
+  "longWaterDiscovered",
+  "stepTableUnlocked",
+  "fewestCoinsUnlocked",
+  "knapsackUnlocked",
+  "commonSubsequenceUnlocked",
+  "editDistanceUnlocked",
+  "chapterEnded",
 ];
 
 export const DEFAULT_SETTINGS = {

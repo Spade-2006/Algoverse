@@ -1,0 +1,14 @@
+{
+  "hidden": [
+    {"id":"hidden-1","name":"Nothing to fill","input":{"sizes":[5,2],"jar":0},"expected":0},
+    {"id":"hidden-2","name":"Every bucket is too large","input":{"sizes":[7,9],"jar":5},"expected":-1},
+    {"id":"hidden-3","name":"Exactly one bucket","input":{"sizes":[2,11,3],"jar":11},"expected":1},
+    {"id":"hidden-4","name":"The largest one is a trap","input":{"sizes":[9,6,1],"jar":12},"expected":2},
+    {"id":"hidden-5","name":"No bucket of one","input":{"sizes":[8,5],"jar":23},"expected":4},
+    {"id":"hidden-6","name":"Three times the middle one","input":{"sizes":[1,7,10],"jar":21},"expected":3},
+    {"id":"hidden-7","name":"Even buckets, odd jar","input":{"sizes":[2,4,8,10],"jar":27},"expected":-1},
+    {"id":"hidden-8","name":"In no order at all","input":{"sizes":[6,1,9,4],"jar":17},"expected":3},
+    {"id":"hidden-9","name":"A jar as high as a house","input":{"sizes":[389,97,1009,12,53],"jar":100000},"expected":101},
+    {"id":"hidden-10","name":"As high as a house, and never quite full","input":{"sizes":[84,36,120,6],"jar":99997},"expected":-1}
+  ]
+}

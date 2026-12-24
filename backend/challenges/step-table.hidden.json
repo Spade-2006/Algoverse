@@ -1,0 +1,13 @@
+{
+  "hidden": [
+    {"id":"hidden-1","name":"A stair with one step","input":{"geese":[8]},"expected":0},
+    {"id":"hidden-2","name":"Two steps, and only one is needed","input":{"geese":[4,7]},"expected":4},
+    {"id":"hidden-3","name":"The quiet step comes too early","input":{"geese":[2,1,9,9,1,3]},"expected":11},
+    {"id":"hidden-4","name":"All of them the same","input":{"geese":[5,5,5,5,5,5,5]},"expected":15},
+    {"id":"hidden-5","name":"Taking single steps is right","input":{"geese":[9,0,0,0,9,9,0,0]},"expected":9},
+    {"id":"hidden-6","name":"Looking only one step ahead","input":{"geese":[2,1,8,3,1,9,2,4,7,1]},"expected":12},
+    {"id":"hidden-7","name":"The last step is the loudest","input":{"geese":[1,2,1,90]},"expected":2},
+    {"id":"hidden-8","name":"Forty steps","input":{"geese":[36,18,33,60,41,32,53,55,4,60,12,11,60,3,23,1,4,41,56,49,45,3,37,30,12,54,4,48,8,1,43,45,52,49,50,45,2,20,9,40]},"expected":474},
+    {"id":"hidden-9","name":"A million steps","input":{"length":1000000}}
+  ]
+}

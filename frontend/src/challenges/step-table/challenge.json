@@ -1,0 +1,16 @@
+{
+  "id": "step-table",
+  "title": "One Step at a Time — The Goose Stair",
+  "domain": "THE LONG WATER",
+  "functionName": "fewestHonks",
+  "timeComplexity": "O(n)",
+  "spaceComplexity": "O(1)",
+  "description": "geese[i] is the number of geese that wake up when you tread on step i. You begin on the ground, below step 0, and climb one step or two at a time until you stand on the landing above the last step. Return the smallest number of geese that wake up. One test has 1,000,000 steps. Trying every way up never finishes, and a function that calls itself for every step runs out of room. Work out the steps from the bottom, and remember only the last two.",
+  "inputSignature": [
+    { "name": "geese", "type": "int[]" }
+  ],
+  "outputSignature": {
+    "type": "int"
+  },
+  "notes": "There is at least one step. A step may have no geese on it. There are no geese on the ground or on the landing."
+}

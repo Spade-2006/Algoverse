@@ -140,6 +140,16 @@ test("the Well's progress and ending survive a save from an earlier region", () 
   SaveManager.deleteSave();
 });
 
+test("Long Water progress and the end of the chapter survive a save from an earlier region", () => {
+  SaveManager.saveGame({ longWaterDiscovered: true, stepTableUnlocked: true, quest25Solved: true, quest29Solved: true, quest29Data: { stage: 3 }, editDistanceUnlocked: true, chapterEnded: true });
+  SaveManager.saveGame({ gateUnlocked: true });
+  const { progression } = SaveManager.loadGame();
+  for (const flag of ["longWaterDiscovered", "stepTableUnlocked", "quest25Solved", "quest29Solved", "editDistanceUnlocked", "chapterEnded"]) assert.equal(progression[flag], true, flag);
+  assert.deepEqual(progression.quest29Data, { stage: 3 });
+  assert.equal(progression.knapsackUnlocked, false);
+  SaveManager.deleteSave();
+});
+
 test("Verdant Arbor progress survives a save from an earlier region", () => {
   SaveManager.saveGame({ arborDiscovered: true, quest11PhysicalSolved: true, quest11Data: { stage: 3 }, quest12Solved: true, quest12Data: { stage: 2 }, quest13Solved: true, quest13Data: { stage: 1 }, quest14Solved: true, quest14Data: { stage: 3 }, quest15Solved: true, quest15Data: { stage: 3, hasSeenEnding: true } });
   SaveManager.saveGame({ gateUnlocked: true });

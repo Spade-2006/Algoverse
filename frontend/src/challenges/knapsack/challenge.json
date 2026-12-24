@@ -1,0 +1,18 @@
+{
+  "id": "knapsack",
+  "title": "The 0/1 Knapsack — The Rucksack",
+  "domain": "THE LONG WATER",
+  "functionName": "bestPack",
+  "timeComplexity": "O(things * limit)",
+  "spaceComplexity": "O(limit)",
+  "description": "The mule carries things up to a total weight of limit. Thing i weighs weights[i] and is worth worths[i], and there is only one of each. Return the highest total worth that the mule will carry. One test has 100 things and a limit of 10,000. There are more ways to pack 100 things than there are drops in the sea, so don't try them all. Ask of each thing: take it, or leave it?",
+  "inputSignature": [
+    { "name": "limit", "type": "int" },
+    { "name": "weights", "type": "int[]" },
+    { "name": "worths", "type": "int[]" }
+  ],
+  "outputSignature": {
+    "type": "int"
+  },
+  "notes": "Both lists have the same length, and it can be 0. Every weight is at least 1. A worth can be 0, and never less. The limit can be 0. Things can't be cut in half. The Hero asked."
+}

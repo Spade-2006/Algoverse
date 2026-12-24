@@ -1,0 +1,17 @@
+{
+  "id": "fewest-coins",
+  "title": "Fewest Coins — The Exact Jar",
+  "domain": "THE LONG WATER",
+  "functionName": "fewestBuckets",
+  "timeComplexity": "O(jar * sizes)",
+  "spaceComplexity": "O(jar)",
+  "description": "You have buckets of different sizes, and as much water as you like. A bucket is always poured out whole. Return the smallest number of buckets that fills a jar to the brim, without spilling a drop. If it can't be done, return -1. One test has a jar of 100,000. Beginning with the largest bucket is quick, and wrong. Work out every smaller jar first.",
+  "inputSignature": [
+    { "name": "sizes", "type": "int[]" },
+    { "name": "jar", "type": "int" }
+  ],
+  "outputSignature": {
+    "type": "int"
+  },
+  "notes": "There is at least one bucket, and every size is at least 1. The same bucket can be poured many times. The sizes are in no order. The jar can be 0, and then the answer is 0."
+}

@@ -1,0 +1,8 @@
+{
+  "_note": "Visible examples only. Hidden tests live in backend/challenges and must never be imported by the frontend.",
+  "visible": [
+    {"id":"visible-1","name":"Two small things beat a large one","input":{"limit":6,"weights":[5,3,3],"worths":[8,5,5]},"expected":10},
+    {"id":"visible-2","name":"The most worth for its weight is not enough","input":{"limit":10,"weights":[1,10],"worths":[3,20]},"expected":20},
+    {"id":"visible-3","name":"Everything fits","input":{"limit":9,"weights":[2,3,4],"worths":[1,1,1]},"expected":3}
+  ]
+}

@@ -5,8 +5,12 @@ import {
 import { rects } from "./islesQuest";
 import * as lines from "./lastRoundDialogue";
 import { ensureTexture } from "./regionQuest";
+import * as water from "./waterDialogue";
 import { CHEAPEST_WAY, ROAD, TownsQuest } from "./townsQuest";
 
+const LONG_WATER = { x: 1024, y: 3720 };
+const TRAIL = { x: 2580, y: 1424 }; // the foot of the stair up to it
+const KNOCK_MS = 1300;
 const LIST = { x: 2184, y: 1436, step: 34 };
 const STRING = { edge: 0x5c1a14, fill: 0xe0523f, seam: 0xffc2b4 }; // walked, and on the way back
 const WALKED = { edge: 0xa08a68, fill: 0xd8c8a4, seam: 0xb9a57e };
@@ -57,6 +61,15 @@ function paintTable(context) {
   ]);
 }
 
+/** Somebody walked up here with two buckets, and there was snow on their boots. */
+function paintTrail(context) {
+  for (let step = 0; step < 4; step++) {
+    const [width, y] = [58 - step * 3, 39 - step * 13];
+    rects(context, [["#5a6d8c", 32 - width / 2, y, width, 13], ["#c9d6e6", 32 - width / 2 + 2, y, width - 4, 8], ["#ffffff", 32 - width / 2 + 2, y, width - 4, 3]]);
+    rects(context, [["#8494b0", step % 2 ? 36 : 23, y + 3, 5, 4], ["#8494b0", 32 - width / 2 + 5, y + 3, 5, 5], ["#8494b0", 32 + width / 2 - 10, y + 3, 5, 5]]);
+  }
+}
+
 /** Two people who stand very close together to disagree. */
 function paintNeighbours(context) {
   const person = (x, coat, shade, hat) => rects(context, [
@@ -98,7 +111,14 @@ export class LastRoundQuest extends TownsQuest {
     this.addBlock(this.neighbours.x, this.neighbours.y - 8, 64, 16);
     this.chatLine = 0;
     this.waitLine = 0;
-    if (this.isSolved) this.sitDown();
+    const { longWaterDiscovered, quest29Solved, chapterEnded } = scene.initSaveData?.progression ?? {};
+    this.hasGoneUp = !!longWaterDiscovered;
+    this.isBack = !!quest29Solved; // from the last quest there is, for now
+    this.isChapterOver = !!chapterEnded;
+    if (this.isBack) {
+      this.standAtDoor();
+      this.showTrail();
+    } else if (this.isSolved) this.sitDown();
     else if (this.isDelivered) this.standAtDoor();
   }
 
@@ -146,6 +166,49 @@ export class LastRoundQuest extends TownsQuest {
     this.addBlock(x, y - 16, 112, 28);
     this.grandmasterImage.setPosition(x - 38, y - 12).setDepth(y - 1);
     this.grandmaster = { x: x - 20, y: y + 12 };
+    this.showTrail();
+    // Once the way up has been taken, only a note lies on the table
+    this.grandmasterImage.setVisible(!this.hasGoneUp);
+  }
+
+  // ─── The way up, and the way back ────────────────────────────────────────
+  wayOn() {
+    if (this.isBack) return this.isChapterOver ? null : this.door;
+    return TRAIL;
+  }
+
+  showTrail() {
+    ensureTexture(this.scene, "snow-trail", 64, 52, paintTrail);
+    this.scene.add.image(TRAIL.x, TRAIL.y, "snow-trail").setOrigin(0.5, 1).setDepth(2);
+  }
+
+  followTrail() {
+    const { scene } = this;
+    const goUp = () => scene.travelTo("LongWaterScene", LONG_WATER.x, LONG_WATER.y);
+    if (this.hasGoneUp) goUp();
+    else scene.startDialogue(water.FOOTPRINTS, goUp);
+  }
+
+  /** The table is gone, the door is shut, and then it knocks. */
+  playFinale() {
+    const { scene } = this;
+    const knock = water.FINALE.findIndex(({ speaker }) => speaker === "The Door");
+    this.hasPlayedFinale = true;
+    scene.startDialogue(water.FINALE.slice(0, knock), () => {
+      scene.isInterlude = true;
+      audio.sfx("knock");
+      scene.tweens.add({ targets: this.homeImage, x: this.home.x + 2, duration: 50, yoyo: true, repeat: 5 });
+      scene.time.delayedCall(KNOCK_MS, () => {
+        scene.startDialogue(water.FINALE.slice(knock), () => scene.showCard(() => {
+          this.isChapterOver = true;
+          scene.triggerAutosave();
+        }));
+      });
+    });
+  }
+
+  getProgress() {
+    return { ...super.getProgress(), chapterEnded: this.isChapterOver };
   }
 
   afterAwake() {
@@ -157,7 +220,9 @@ export class LastRoundQuest extends TownsQuest {
   }
 
   talkToGrandmaster() {
-    if (this.isSolved) this.scene.startDialogue(lines.WAITING[this.waitLine++ % lines.WAITING.length]);
+    if (this.isBack) this.scene.startDialogue(water.AT_THE_DOOR[this.waitLine++ % water.AT_THE_DOOR.length]);
+    else if (this.isSolved && this.hasGoneUp) this.scene.startDialogue(water.OUR_NOTE);
+    else if (this.isSolved) this.scene.startDialogue(lines.WAITING[this.waitLine++ % lines.WAITING.length]);
     else super.talkToGrandmaster();
   }
 
@@ -282,10 +347,19 @@ export class LastRoundQuest extends TownsQuest {
   update(feetX, feetY) {
     if (super.update(feetX, feetY)) return true;
     const { scene } = this;
+    if (this.isBack) {
+      if (!this.hasPlayedFinale && !this.isChapterOver && this.isInside(feetX, feetY)) {
+        this.playFinale();
+        return false;
+      }
+      if (this.isNear(feetX, feetY, TRAIL)) this.offer("[E] Up to the Long Water", () => this.followTrail());
+    } else if (this.isSolved && this.isNear(feetX, feetY, TRAIL)) {
+      this.offer(this.hasGoneUp ? "[E] Up to the Long Water" : "[E] Follow the footprints", () => this.followTrail());
+    }
     if (this.isNear(feetX, feetY, this.neighbours)) {
       this.offer("[E] Listen", () => scene.startDialogue(this.isSolved ? lines.NEIGHBOURS_AFTER : lines.NEIGHBOURS[this.chatLine++ % lines.NEIGHBOURS.length]));
     }
-    if (this.isDelivered === this.isSolved && this.isNear(feetX, feetY, this.door)) {
+    if (!this.isBack && this.isDelivered === this.isSolved && this.isNear(feetX, feetY, this.door)) {
       this.offer(this.isSolved ? "[E] Look inside" : "[E] Look at the door", () => scene.startDialogue(this.isSolved ? lines.DOOR_AFTER : lines.DOOR));
     }
     return false;

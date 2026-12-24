@@ -1,0 +1,8 @@
+{
+  "_note": "Visible examples only. Hidden tests live in backend/challenges and must never be imported by the frontend.",
+  "visible": [
+    {"id":"visible-1","name":"The largest first is wrong","input":{"sizes":[1,4,5],"jar":8},"expected":2},
+    {"id":"visible-2","name":"Always a drop too many","input":{"sizes":[4,6],"jar":9},"expected":-1},
+    {"id":"visible-3","name":"The same bucket again","input":{"sizes":[3],"jar":12},"expected":4}
+  ]
+}

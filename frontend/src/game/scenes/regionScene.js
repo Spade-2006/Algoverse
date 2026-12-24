@@ -50,6 +50,7 @@ const SPEAKER_COLORS = {
   "A CLERK": "#ffb3d1", "ANOTHER CLERK": "#a9e6c4",
   "CAPTAIN OF ELEVEN": "#ffb07a", "CAPTAIN OF ONE": "#7fe0d8",
   TOLLKEEPER: "#f2a65a", GOAT: "#ffffff", HOST: "#c8ec8a", ACCOUNTANT: "#9fd8b0", NEIGHBOUR: "#ff9d8a", "OTHER NEIGHBOUR": "#8fc7de",
+  GOOSE: "#ffffff", COOPER: "#e2b27a", MAYBE: "#d5b89a", "THE DOOR": "#7fc4e8",
 };
 
 // ─── Safe Bounding Box Helper ─────────────────────────────────────────────────

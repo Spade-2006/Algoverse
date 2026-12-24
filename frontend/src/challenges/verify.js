@@ -396,7 +396,96 @@ function valuesUpFrom(tree, value) {
   return way;
 }
 
+/** The fewest geese on the way up, worked out from the landing down. */
+function quietestClimb(geese) {
+  let [above, twoAbove] = [0, 0]; // the fewest from one step higher, and from two
+  for (let i = geese.length - 1; i >= 0; i--) [above, twoAbove] = [geese[i] + Math.min(above, twoAbove), above];
+  return Math.min(above, twoAbove);
+}
+
+/** The fewest buckets for a jar, or -1. Finds everything that takes one bucket, then two, and so on. */
+function bucketsFor(sizes, jar) {
+  const found = new Set([0]);
+  for (let count = 0, last = [0]; last.length > 0; count++) {
+    if (found.has(jar)) return count;
+    const next = [];
+    for (const amount of last) {
+      for (const size of sizes) {
+        if (amount + size > jar || found.has(amount + size)) continue;
+        found.add(amount + size);
+        next.push(amount + size);
+      }
+    }
+    last = next;
+  }
+  return -1;
+}
+
+/** The highest worth within a limit. Keeps the best worth for each weight that some pack really has. */
+function worthOfBestPack(limit, weights, worths) {
+  let packs = new Map([[0, 0]]);
+  weights.forEach((weight, i) => {
+    const next = new Map(packs);
+    for (const [total, worth] of packs) {
+      if (total + weight <= limit) next.set(total + weight, Math.max(next.get(total + weight) ?? 0, worth + worths[i]));
+    }
+    packs = next;
+  });
+  return Math.max(...packs.values());
+}
+
+/** The most threads between two diaries. Keeps, for each number of threads, how early the last one can end. */
+function mostThreads(a, b) {
+  const places = new Map();
+  b.forEach((day, j) => places.set(day, [j, ...(places.get(day) ?? [])])); // the last place first
+  const ends = [];
+  for (const day of a) {
+    for (const j of places.get(day) ?? []) {
+      let [low, high] = [0, ends.length];
+      while (low < high) {
+        const middle = (low + high) >> 1;
+        if (ends[middle] < j) low = middle + 1;
+        else high = middle;
+      }
+      ends[low] = j;
+    }
+  }
+  return ends.length;
+}
+
+/** The fewest changes between two words. Asks how far one, two, three... changes can get. */
+function changesBetween(from, to) {
+  const goal = to.length - from.length;
+  // On each diagonal (letters used of `to` minus letters used of `from`): the most letters used of `from`
+  let furthest = new Map([[0, 0]]);
+  const slide = (used, diagonal) => {
+    while (used < from.length && used + diagonal < to.length && from[used] === to[used + diagonal]) used++;
+    return used;
+  };
+  furthest.set(0, slide(0, 0));
+  for (let count = 0; ; count++) {
+    if (furthest.get(goal) === from.length) return count;
+    const next = new Map();
+    for (let diagonal = -count - 1; diagonal <= count + 1; diagonal++) {
+      const used = Math.min(from.length, to.length - diagonal, Math.max(
+        (furthest.get(diagonal) ?? -Infinity) + 1, // change
+        furthest.get(diagonal - 1) ?? -Infinity, // put in
+        (furthest.get(diagonal + 1) ?? -Infinity) + 1, // cross out
+      ));
+      if (used < 0 || used + diagonal < 0) continue;
+      next.set(diagonal, slide(used, diagonal));
+    }
+    furthest = next;
+  }
+}
+
 const VERIFIERS = {
+  "step-table": ({ geese, length }, received) => received === quietestClimb(geese ?? generateValues(length)),
+  "fewest-coins": ({ sizes, jar }, received) => received === bucketsFor(sizes, jar),
+  "knapsack": ({ limit, weights, worths }, received) => received === worthOfBestPack(limit, weights, worths),
+  "common-subsequence": ({ a, b }, received) => received === mostThreads(a, b),
+  "edit-distance": ({ from, to }, received) => received === changesBetween(from, to),
+
   "graph-two-colours": ({ length, n, bridges }, received) => received === haveTwoSides(length ?? n, bridges ?? generateRing(length)),
 
   "graph-union-find": ({ length, n, calls }, received) =>

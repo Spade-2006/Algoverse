@@ -37,7 +37,26 @@ function randomSortedArray(length) {
   return [...values].sort((a, b) => a - b);
 }
 
+const randomList = (length, min, max) => Array.from({ length }, () => randomInt(min, max));
+const randomWord = (length) => randomList(length, 0, 4).map((i) => "aehrs"[i]).join("");
+
+// In each of these, the first input is so long that trying everything can't finish in time
 const INPUT_GENERATORS = {
+  "step-table": (i) => ({ geese: i === 0 ? generateValues(1_000_000) : randomList(randomInt(1, 14), 0, 9) }),
+  "fewest-coins": (i) => (i === 0
+    ? { sizes: [97, 41, 230, 7], jar: 50_000 }
+    : { sizes: [...new Set(randomList(randomInt(1, 4), 2, 11))], jar: randomInt(0, 40) }),
+  "knapsack": (i) => {
+    if (i === 0) return { limit: 5000, weights: randomList(80, 30, 190), worths: randomList(80, 1, 99) };
+    const count = randomInt(0, 8);
+    return { limit: randomInt(0, 24), weights: randomList(count, 1, 12), worths: randomList(count, 0, 20) };
+  },
+  "common-subsequence": (i) => (i === 0
+    ? { a: randomList(1200, 1, 9), b: randomList(1200, 1, 9) }
+    : { a: randomList(randomInt(0, 10), 1, 4), b: randomList(randomInt(0, 10), 1, 4) }),
+  "edit-distance": (i) => (i === 0
+    ? { from: randomWord(1200), to: randomWord(1200) }
+    : { from: randomWord(randomInt(0, 8)), to: randomWord(randomInt(0, 8)) }),
   "binary-search": (i) => {
     const arr = randomSortedArray(randomInt(2, 20));
     // Alternate between present targets and (almost always) absent ones.
