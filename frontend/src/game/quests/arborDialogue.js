@@ -121,7 +121,9 @@ export const AWAKE = [
   hero("Ready for what?"),
   gm("To take it back."),
   hero("..."),
-  gm("The brambles across the way are listening. Give them a little time. They dislike being rushed."),
+  leaves("The brambles are leaving."),
+  leaves("The brambles are WEAVING."),
+  gm("They are pulling back, across the way. Do not thank them. They only come closer."),
 ];
 
 export const AT_REST = [

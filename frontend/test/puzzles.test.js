@@ -22,6 +22,7 @@ import {
 import { STAGE_COUNT as LINE_COUNT, createLine, isArrival, place, serve, pour } from "../src/game/puzzles/waitingHall.js";
 import { STAGE_COUNT as WELL_COUNT, createRow, stopVoice, addVoice } from "../src/game/puzzles/theWell.js";
 import { STAGE_COUNT as MAZE_COUNT, createMaze, goDown, goUp, light } from "../src/game/puzzles/rootMaze.js";
+import { STAGE_COUNT as LANTERN_STAGES, createLanterns, lightNext, pick, putInLine } from "../src/game/puzzles/lanternTree.js";
 import { RANK_COUNT, createRank, strongestLines, chooseLine, marchOn, explainMistake } from "../src/game/puzzles/fallenArmy.js";
 
 const isSorted = (marks) => {
@@ -654,6 +655,58 @@ test("root maze: luck does not light the last one", () => {
       return moves[Math.floor(Math.random() * moves.length)];
     });
     if (maze.phase === "done") wins++;
+  }
+  assert.ok(wins < 40, `${wins} of 20000`);
+});
+
+/** Lights lanterns until the end. `sides` and `end` say how each one's lanterns join the line. */
+const lightLanterns = (stage, sides, end) => {
+  let tree = createLanterns(stage);
+  while (tree.phase === "lighting") {
+    tree = lightNext(tree);
+    for (const side of sides) tree = putInLine(pick(tree, side), end);
+  }
+  return tree;
+};
+
+test("lantern tree: left then right to the back of the line lights every tree", () => {
+  for (let run = 0; run < 4000; run++) {
+    assert.equal(lightLanterns(run % LANTERN_STAGES, ["left", "right"], "back").phase, "done");
+  }
+});
+
+test("lantern tree: every other habit fails on every tree, and says why", () => {
+  for (let run = 0; run < 2000; run++) {
+    const stage = run % LANTERN_STAGES;
+    assert.equal(lightLanterns(stage, ["right", "left"], "back").slip, "wrong-side-first");
+    assert.equal(lightLanterns(stage, ["right", "left"], "front").slip, "too-deep");
+    assert.equal(lightLanterns(stage, ["left", "right"], "front").phase, "lost");
+    assert.equal(lightLanterns(stage, ["right"], "back").slip, "forgotten");
+    assert.equal(lightLanterns(stage, ["left"], "back").slip, "forgotten");
+  }
+});
+
+test("lantern tree: a lantern joins the line once, and nothing is lit while one is held", () => {
+  let tree = lightNext(createLanterns(0));
+  tree = pick(tree, "left");
+  assert.equal(lightNext(tree), tree);
+  tree = putInLine(tree, "back");
+  assert.equal(pick(tree, "left"), tree);
+  assert.equal(putInLine(tree, "back"), tree);
+  assert.deepEqual(tree.line, [1]);
+});
+
+test("lantern tree: luck does not light the last one", () => {
+  let wins = 0;
+  for (let run = 0; run < 20000; run++) {
+    let tree = createLanterns(LANTERN_STAGES - 1);
+    while (tree.phase === "lighting") {
+      const moves = [
+        lightNext(tree), pick(tree, "left"), pick(tree, "right"), putInLine(tree, "front"), putInLine(tree, "back"),
+      ].filter((next) => next !== tree);
+      tree = moves[Math.floor(Math.random() * moves.length)];
+    }
+    if (tree.phase === "done") wins++;
   }
   assert.ok(wins < 40, `${wins} of 20000`);
 });

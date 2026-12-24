@@ -18,4 +18,9 @@ function _toTree(values) {
   }
   return nodes[0] ?? null;
 }
+
+// One knot in every row, for a speed test
+function _longTree(values) {
+  return values.reduceRight((below, val, i) => (i % 2 ? new TreeNode(val, below) : new TreeNode(val, null, below)), null);
+}
 `;

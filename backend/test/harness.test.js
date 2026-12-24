@@ -13,10 +13,11 @@ import { STACK_SOLUTIONS } from "../../frontend/src/challenges/stack/solutions.j
 import { QUEUE_SOLUTIONS } from "../../frontend/src/challenges/queue/solutions.js";
 import { MONOTONIC_STACK_SOLUTIONS } from "../../frontend/src/challenges/monotonic-stack/solutions.js";
 import { DEPTH_FIRST_SOLUTIONS } from "../../frontend/src/challenges/depth-first/solutions.js";
+import { BREADTH_FIRST_SOLUTIONS } from "../../frontend/src/challenges/breadth-first/solutions.js";
 import { KADANE_SOLUTIONS } from "../../frontend/src/challenges/kadane/solutions.js";
 
 const readJson = (path) => JSON.parse(fs.readFileSync(new URL(path, import.meta.url), "utf8"));
-const IDS = ["binary-search", "two-pointers", "sliding-window", "prefix-sum", "answer-search", "kadane", "linked-list", "fast-slow", "stack", "queue", "monotonic-stack", "depth-first"];
+const IDS = ["binary-search", "two-pointers", "sliding-window", "prefix-sum", "answer-search", "kadane", "linked-list", "fast-slow", "stack", "queue", "monotonic-stack", "depth-first", "breadth-first"];
 
 test("every stored expected answer satisfies the verifier", () => {
   for (const id of IDS) {
@@ -216,4 +217,30 @@ test("depth first: the reference passes every test, and other orders do not", ()
   const knotFirst = code.replace(/( +walk\(knot\.left\);\n)( +values\.push\(knot\.val\);\n)/, "$2$1");
   assert.notEqual(knotFirst, code);
   assert.ok(!checkAnswers("depth-first", tests, runJs("depth-first", knotFirst, tests).stdout).every(Boolean));
+});
+
+test("breadth first: the reference passes every test, and starting from the top for each row is too slow", () => {
+  assertOnlyFastPasses("breadth-first", BREADTH_FIRST_SOLUTIONS.javascript, `function brightestOfEachRow(root) {
+    const brightest = [];
+    for (let row = 0; ; row++) {
+      let best = -Infinity;
+      const line = [[root, 0]];
+      while (line.length) {
+        const [lantern, depth] = line.pop();
+        if (!lantern) continue;
+        if (depth === row) { best = Math.max(best, lantern.val); continue; }
+        line.push([lantern.left, depth + 1], [lantern.right, depth + 1]);
+      }
+      if (best === -Infinity) return brightest;
+      brightest.push(best);
+    }
+  }`);
+});
+
+test("breadth first: the first or last lantern of a row is not always the brightest", () => {
+  const tests = readTests("breadth-first").filter((t) => t.input.tree);
+  for (const end of ["row[0].val", "row.at(-1).val"]) {
+    const code = BREADTH_FIRST_SOLUTIONS.javascript.replace("brightest.push(best)", `brightest.push(${end})`);
+    assert.ok(!checkAnswers("breadth-first", tests, runJs("breadth-first", code, tests).stdout).every(Boolean), end);
+  }
 });

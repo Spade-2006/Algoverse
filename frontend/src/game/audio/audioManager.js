@@ -84,6 +84,11 @@ const TRACKS = {
     chords: [[38, 50, 57, 60], [41, 48, 57, 60], [36, 48, 55, 64], [43, 50, 55, 58]],
     melody: [62, 65, 67, 69, 72],
   },
+  lanterns: {
+    chordSeconds: 5, wave: "triangle", pluckChance: 0.7,
+    chords: [[43, 55, 59, 62], [40, 52, 59, 64], [48, 55, 60, 64], [50, 54, 57, 62]],
+    melody: [71, 74, 76, 79, 81, 83],
+  },
 };
 
 // [midi note, start seconds, length seconds, wave]

@@ -42,7 +42,7 @@ const BODY_H = 180;
 // Typewriter text animation speed (ms per character)
 const TYPEWRITER_SPEED = 24;
 
-const SPEAKER_COLORS = { GRANDMASTER: "#f0e0a0", ECHO: "#c9a3ff", LEAVES: "#a6e07a" };
+const SPEAKER_COLORS = { GRANDMASTER: "#f0e0a0", ECHO: "#c9a3ff", LEAVES: "#a6e07a", LANTERNS: "#ffc457" };
 
 // ─── Safe Bounding Box Helper ─────────────────────────────────────────────────
 function getFrameBounds(scene, frameIndex) {

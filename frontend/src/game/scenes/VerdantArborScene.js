@@ -4,6 +4,7 @@ import tilesetGrass from "../../../../assets/maps/plains-of-origins/tilesets/Gra
 import { ARRIVAL, BRAMBLES } from "../quests/arborDialogue";
 import { PROPS, addProp } from "../quests/props";
 import { ensureTexture } from "../quests/regionQuest";
+import { LanternQuest } from "../quests/lanternQuest";
 import { RootMazeQuest } from "../quests/rootMazeQuest";
 import { RegionScene } from "./regionScene";
 
@@ -60,8 +61,8 @@ function paintHole(context) {
 
 /**
  * Verdant Arbor: a forest around the Great Tree, with five clearings. Each solved
- * quest brings one of its branches into leaf. Four clearings are still closed by
- * brambles, because their quests are not built yet.
+ * quest brings one of its branches into leaf. Brambles close the other
+ * clearings until the quest before is solved; three of the quests are not built yet.
  */
 export default class VerdantArborScene extends RegionScene {
   constructor() {
@@ -106,7 +107,7 @@ export default class VerdantArborScene extends RegionScene {
 
     this.createDialogueUI();
     this.createControls();
-    this.createQuests(map, [RootMazeQuest]);
+    this.createQuests(map, [RootMazeQuest, LanternQuest]);
     this.showBranches(false);
     this.startCamera(map);
     this.listenForTrials();
@@ -142,10 +143,21 @@ export default class VerdantArborScene extends RegionScene {
       const [width, height] = type === "across" ? [170, 86] : [86, 150];
       const texture = `brambles-${type}`;
       ensureTexture(this, texture, width, height, (context) => paintBrambles(context, width, height));
-      this.add.image(x, y, texture).setDepth(y + 20);
-      this.addBlock(x, y, width - 36, height - 36);
-      return { x, y, lines: BRAMBLES[name.replace("bramble_", "")] };
+      const path = name.replace("bramble_", "");
+      const image = this.add.image(x, y, texture).setDepth(y + 20);
+      const block = this.addBlock(x, y, width - 36, height - 36);
+      return { path, x, y, image, block, lines: BRAMBLES[path] };
     });
+  }
+
+  /** Opens one of the paths. A quest calls this when its turn has come. */
+  clearBrambles(path, isAlreadyOpen) {
+    const bramble = this.brambles.find((other) => other.path === path);
+    if (!bramble) return;
+    this.brambles = this.brambles.filter((other) => other !== bramble);
+    bramble.block.destroy();
+    if (isAlreadyOpen) bramble.image.destroy();
+    else this.tweens.add({ targets: bramble.image, scale: 0.2, alpha: 0, duration: 1600, delay: 600, onComplete: () => bramble.image.destroy() });
   }
 
   // ─── The Great Tree ────────────────────────────────────────────────────────

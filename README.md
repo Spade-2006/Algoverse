@@ -238,6 +238,19 @@ The Code Trial asks for `rootsInOrder(root)`, with a `TreeNode` in all four lang
 
 ---
 
+## 🏮 Quest XII — The Lantern Tree
+
+The brambles pull back from a tree of lanterns, one for every year somebody waited. They used to hang in the Waiting Hall, and they would like you to take a number.
+
+They must be lit row by row from the top. Only a lantern that is lit lets down the ones below it, so the Hero keeps the rest in a line.
+
+- Each new lantern goes to the front of the line or to the back. The wrong end shows only when its turn comes.
+- In the dark, only the lantern lit last can be seen. The line is enough.
+
+The Code Trial asks for `brightestOfEachRow(root)`. One of its tests is a tree 150,000 rows deep.
+
+---
+
 ## 📜 Ancient Codex
 
 Algorithms discovered during the journey are permanently recorded inside the **Ancient Codex**.
@@ -363,8 +376,11 @@ Progression can include:
 
 🌳 VERDANT ARBOR
        │
-       └── 🌱 Root Maze
-               └── Tree Traversal
+       ├── 🌱 Root Maze
+       │       └── Tree Traversal
+       │
+       └── 🏮 Lantern Tree
+               └── Level Order
 ```
 
 ---
@@ -384,7 +400,8 @@ Progression can include:
 | 🎟️ Waiting Hall | Queue |
 | 🕳️ The Well | Monotonic Stack |
 | 🌱 Root Maze | Tree Traversal (Depth First) |
-| Verdant Arbor, next | Level Order, Search Tree, Common Ancestor, Heap |
+| 🏮 Lantern Tree | Level Order (Breadth First) |
+| Verdant Arbor, next | Search Tree, Common Ancestor, Heap |
 
 Each concept is designed to be introduced through **gameplay first**, followed by its coding challenge.
 
@@ -528,7 +545,8 @@ The detailed plan, including the design of the next quest, is in [docs/ROADMAP.m
 - [x] Queue quest
 - [x] Monotonic Stack quest, and the end of the Temple
 - [x] Verdant Arbor, and the Tree Traversal quest
-- [ ] Level Order, Search Tree, Common Ancestor and Heap quests
+- [x] Level Order quest
+- [ ] Search Tree, Common Ancestor and Heap quests
 - [ ] More regions
 - [ ] More enemies and puzzles
 - [ ] Expanded progression system

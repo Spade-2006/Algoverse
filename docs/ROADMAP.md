@@ -17,7 +17,7 @@ the Soul-Bind Pillars (called `quest1` in the code and "Quest I" in the README).
 | 9 (built) | Quest 10: The Waiting Hall | Queue |
 | 10 (built) | Quest 11: The Well, and an ending for the Temple | Monotonic Stack |
 | 11 (built) | Verdant Arbor, and Quest 12: The Root Maze | Tree Traversal (Depth First) |
-| 12 | Quest 13: The Lantern Tree | Level Order (Breadth First) |
+| 12 (built) | Quest 13: The Lantern Tree | Level Order (Breadth First) |
 | 13 | Quest 14: The Nesting Tree | Binary Search Tree |
 | 14 | Quest 15: The Two Paths | Lowest Common Ancestor |
 | 15 | Quest 16: The Last Letters, and an ending for the Arbor | Heap |
@@ -221,7 +221,7 @@ The name stays unknown. A door on the far side of the Well leads to the next reg
 One quest at a time, each played through before the next. The cups came with Quest 8,
 and the Well's room and stair with Quest 11.
 
-## Phases 11 to 15: Verdant Arbor (Quest 12 is built)
+## Phases 11 to 15: Verdant Arbor (Quests 12 and 13 are built)
 
 A forest, reached through the door at the bottom of the Well. Everything here is about
 trees. Five quests again, each using something from the Temple.
@@ -273,14 +273,17 @@ trees. Five quests again, each using something from the Temple.
   right side. Several tests are lopsided.
 - **Joke:** "Which way is out?" "Up." "Which way is up?" "Out."
 
-### Quest 13: The Lantern Tree (Level Order, Breadth First)
+### Quest 13: The Lantern Tree (Level Order, Breadth First, built)
 
+- **Code:** `lanternTree.js` in `puzzles/`, `lanternQuest.js` and `lanternDialogue.js`
+  in `quests/`, and the "Lantern Tree" object layer. The scene's `clearBrambles()` opens
+  a path; the next quests call it in the same way.
 - **Scene:** a tree of lanterns that must be lit row by row from the top. A lantern lit
-  before the row above it is finished goes out, and takes offence.
-- **Rows 1 and 2:** keep a line of lanterns to light. Light the first in line, then send
-  the two below it to the back.
-- **Rows 3 and 4:** in the dark. Only the lantern at the front of the line can be seen,
-  and some have one lantern below them, or none.
+  out of turn goes out, and takes offence.
+- **Trees 1 and 2:** the whole tree can be seen. Lighting one lets down the lanterns below
+  it, and the Hero puts each at the front or the back of the line.
+- **Trees 3 and 4:** in the dark. Only the lantern lit last can be seen, and what hangs
+  from it.
 - **Why luck fails:** one lantern sent to the wrong place in the line puts the rows out of
   order, and that shows only when its turn comes.
 - **Trial:** `brightestOfEachRow(root)`: the largest value in each row. One test is a tree

@@ -11,6 +11,7 @@ import { FAST_SLOW_SOLUTIONS } from "../challenges/fast-slow/solutions";
 import { STACK_SOLUTIONS } from "../challenges/stack/solutions";
 import { QUEUE_SOLUTIONS } from "../challenges/queue/solutions";
 import { MONOTONIC_STACK_SOLUTIONS } from "../challenges/monotonic-stack/solutions";
+import { BREADTH_FIRST_SOLUTIONS } from "../challenges/breadth-first/solutions";
 import { DEPTH_FIRST_SOLUTIONS } from "../challenges/depth-first/solutions";
 import { KADANE_SOLUTIONS } from "../challenges/kadane/solutions";
 
@@ -519,7 +520,46 @@ export const CODEX_REGIONS = [
         },
         code: DEPTH_FIRST_SOLUTIONS,
       },
-      { id: "breadth-first", quest: "The Lantern Tree", isUnlocked: () => false },
+      {
+        id: "breadth-first",
+        title: "Level Order (Breadth First)",
+        quest: "The Lantern Tree",
+        isUnlocked: (p) => !!(p.breadthFirstUnlocked || p.quest12Solved),
+        memory: "A tree of lanterns, lit row by row. I could only reach the ones below a lantern I had lit, so they waited in a line. New ones at the back, every time, and the rows came out right by themselves.",
+        idea: "Keep a queue of what is still to visit. Take the one at the front, and put whatever hangs below it at the back. Everything already in line is higher up, so it comes first, and a row is always finished before the next one begins.",
+        useWhen: [
+          "The answer is about rows: the largest in each, the last in each, or how many there are.",
+          "You need the nearest one, such as the leaf closest to the top.",
+          "You need the fewest steps between two places, when every step costs the same.",
+        ],
+        steps: [
+          "Put the top one in a queue. If there is no tree, stop.",
+          "Count the queue. That many are one whole row.",
+          "Take that many from the front, using each value.",
+          "For each one, add its left side and then its right side to the back, if they exist.",
+          "When the queue is empty, every row is done.",
+        ],
+        pitfalls: [
+          "Counting the queue again while adding to it. Count once, before the row begins.",
+          "Adding missing sides to the queue, and then reading a value from nothing.",
+          "Using a stack, or adding to the front. That goes deep first.",
+          "Removing the front of a plain list, which moves everyone else up each time.",
+        ],
+        time: "O(n)",
+        space: "O(w), the widest row",
+        trace: {
+          caption: "1 on top, 2 and 3 below it, 4 and 5 below 2 — the crossed-out are lit",
+          values: [1, 2, 3, 4, 5],
+          rows: [
+            { marks: { 0: "light", 1: "line", 2: "line" }, out: [], note: "Light 1. Below it hang 2 and 3: both join the line." },
+            { marks: { 1: "light", 2: "line", 3: "line", 4: "line" }, out: [0], note: "Light 2. 4 and 5 go behind 3, not in front of it." },
+            { marks: { 2: "light", 3: "line", 4: "line" }, out: [0, 1], note: "Light 3. Nothing below it. The second row is done, and 4 and 5 are the third." },
+            { marks: { 3: "light", 4: "line" }, out: [0, 1, 2], note: "Light 4." },
+            { marks: { 4: "light" }, out: [0, 1, 2, 3], note: "Light 5. The line is empty, so every row is lit." },
+          ],
+        },
+        code: BREADTH_FIRST_SOLUTIONS,
+      },
       { id: "search-tree", quest: "The Nesting Tree", isUnlocked: () => false },
       { id: "common-ancestor", quest: "The Two Paths", isUnlocked: () => false },
       { id: "heap", quest: "The Last Letters", isUnlocked: () => false },

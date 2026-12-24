@@ -14,6 +14,16 @@ const RANDOM_TEST_COUNT = 8;
 
 const randomInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
 
+/** Row by row: a gap has nothing below it, so only real knots add two more places. */
+function randomTree() {
+  const tree = [randomInt(-50, 50)];
+  for (let i = 0; i < tree.length && tree.length < 24; i++) {
+    if (tree[i] === null) continue;
+    for (let side = 0; side < 2; side++) tree.push(Math.random() < 0.35 ? null : randomInt(-50, 50));
+  }
+  return tree;
+}
+
 function randomSortedArray(length) {
   const values = new Set();
   while (values.size < length) values.add(randomInt(-200, 200));
@@ -85,15 +95,9 @@ const INPUT_GENERATORS = {
     if (i === 0) return { heights: generateHeights(600_000) };
     return { heights: Array.from({ length: randomInt(1, 20) }, () => randomInt(0, 12)) };
   },
-  "depth-first": () => {
-    // Row by row: a gap has nothing below it, so only real knots add two more places
-    const tree = [randomInt(-50, 50)];
-    for (let i = 0; i < tree.length && tree.length < 24; i++) {
-      if (tree[i] === null) continue;
-      for (let side = 0; side < 2; side++) tree.push(Math.random() < 0.35 ? null : randomInt(-50, 50));
-    }
-    return { tree };
-  },
+  "depth-first": () => ({ tree: randomTree() }),
+  // One long line first, which starting from the top for every row can't finish in time
+  "breadth-first": (i) => ({ tree: i === 0 ? generateValues(100_000).flatMap((value) => [value, null]) : randomTree() }),
   "kadane": (i) => {
     // One long rank that trying every line can't finish in time
     if (i === 0) return { strengths: generateValues(300_000, 48) };
@@ -111,6 +115,7 @@ const ADAPTERS = {
   },
   "fast-slow": { prelude: LIST_NODE_JS, call: "_findCircle(call, input.values, input.loopAt)" },
   "depth-first": { prelude: TREE_NODE_JS, call: "call(_toTree(input.tree))" },
+  "breadth-first": { prelude: TREE_NODE_JS, call: "call(_toTree(input.tree))" },
 };
 const PLAIN = { prelude: "", call: "call(...Object.values(input))" };
 

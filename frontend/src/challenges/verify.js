@@ -62,7 +62,24 @@ function valuesInOrder(tree) {
   return values;
 }
 
+/** The largest value in each row of a tree given row by row. */
+function largestInRows(tree) {
+  const largest = [];
+  for (let start = 0, places = 1; start < tree.length;) {
+    const row = tree.slice(start, start + places).filter((value) => value !== null);
+    if (row.length === 0) break;
+    largest.push(row.reduce((a, b) => Math.max(a, b)));
+    start += places;
+    places = row.length * 2; // a gap has nothing below it
+  }
+  return largest;
+}
+
 const VERIFIERS = {
+  // The speed test has one lantern in every row
+  "breadth-first": ({ tree, length }, received) =>
+    sameList(received, tree ? largestInRows(tree) : summarise(generateValues(length))),
+
   "depth-first": ({ tree }, received) => sameList(received, valuesInOrder(tree)),
 
   "binary-search": ({ arr, target }, received) => {

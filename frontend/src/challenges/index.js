@@ -10,6 +10,8 @@ import answerSearchMeta from "./answer-search/challenge.json";
 import answerSearchTests from "./answer-search/tests/tests.json";
 import kadaneMeta from "./kadane/challenge.json";
 import kadaneTests from "./kadane/tests/tests.json";
+import breadthFirstMeta from "./breadth-first/challenge.json";
+import breadthFirstTests from "./breadth-first/tests/tests.json";
 import depthFirstMeta from "./depth-first/challenge.json";
 import depthFirstTests from "./depth-first/tests/tests.json";
 import monotonicStackMeta from "./monotonic-stack/challenge.json";
@@ -72,6 +74,16 @@ const CHALLENGE_REGISTRY = {
       java: `static int weakestStrength(int[] stones, int shots) {\n    // Write your Binary Search on Answer solution here\n    \n}`,
       python: `def weakestStrength(stones, shots):\n    # Write your Binary Search on Answer solution here\n    pass`,
       javascript: `function weakestStrength(stones, shots) {\n    // Write your Binary Search on Answer solution here\n    \n}`,
+    },
+  },
+  "breadth-first": {
+    meta: breadthFirstMeta,
+    tests: breadthFirstTests,
+    starters: {
+      cpp: `// struct TreeNode { int val; TreeNode* left; TreeNode* right; };\n\nvector<int> brightestOfEachRow(TreeNode* root) {\n    // Write your Breadth First solution here\n    \n}`,
+      java: `// class TreeNode { int val; TreeNode left; TreeNode right; }\n\nstatic List<Integer> brightestOfEachRow(TreeNode root) {\n    // Write your Breadth First solution here\n    \n}`,
+      python: `# class TreeNode:\n#     val, left, right\n\ndef brightestOfEachRow(root):\n    # Write your Breadth First solution here\n    pass`,
+      javascript: `// class TreeNode { val; left; right; }\n\nfunction brightestOfEachRow(root) {\n    // Write your Breadth First solution here\n    \n}`,
     },
   },
   "depth-first": {

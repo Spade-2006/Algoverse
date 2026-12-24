@@ -55,6 +55,7 @@ export function buildHarness(language, playerCode, allTests, challengeId, tag) {
     return LINKED_LIST_HARNESSES[language](playerCode, inputs, tag, challengeId === "fast-slow");
   }
   if (challengeId === "depth-first") return TREE_HARNESSES[language](playerCode, inputs, tag, "rootsInOrder");
+  if (challengeId === "breadth-first") return TREE_HARNESSES[language](playerCode, inputs, tag, "brightestOfEachRow");
   if (challengeId === "queue") {
     const renamed = inputs.map(({ calls, length }) => ({ values: calls, length }));
     return LIST_HARNESSES[language](playerCode, renamed, tag, SERVE_IN_ORDER);
@@ -1166,7 +1167,9 @@ _runHarness();
 
 // ─────────────────────────────────────────────────────────────────────────────
 // (TreeNode root) -> int[] HARNESSES
-// Used by Depth First (rootsInOrder). Trees come row by row, with null for a gap.
+// Used by Depth First (rootsInOrder) and Breadth First (brightestOfEachRow).
+// Trees come row by row, with null for a gap. A speed test gives only a length: the
+// tree is then one long line, and the answer is printed as a summary.
 // ─────────────────────────────────────────────────────────────────────────────
 
 const TREE_HARNESSES = {
@@ -1178,9 +1181,9 @@ const TREE_HARNESSES = {
 
 function buildCppTreeHarness(playerCode, tests, tag, name) {
   const callee = hasSolutionClass(playerCode) ? `Solution().${name}` : name;
-  const testCode = tests.map(({ tree }, i) => `    try {
-        std::vector<int> res = ${callee}(_toTree({ ${tree.map((value) => value ?? "_GAP").join(", ")} }));
-        std::cout << "[ALGOVERSE_TEST_RESULT:${tag}:${i}] " << _toJson(res) << "\\n";
+  const testCode = tests.map(({ tree, length }, i) => `    try {
+        std::vector<int> res = ${callee}(${tree ? `_toTree({ ${tree.map((value) => value ?? "_GAP").join(", ")} })` : `_longTree(${length})`});
+        std::cout << "[ALGOVERSE_TEST_RESULT:${tag}:${i}] " << _toJson(${tree ? "res" : "_summary(res)"}) << "\\n";
     } catch (...) {
         std::cout << "[ALGOVERSE_TEST_RESULT:${tag}:${i}] EXCEPTION\\n";
     }`).join("\n");
@@ -1221,6 +1224,21 @@ TreeNode* _toTree(const std::vector<int>& values) {
     return nodes.empty() ? nullptr : nodes[0];
 }
 
+TreeNode* _longTree(int length) {
+    TreeNode* below = nullptr;
+    for (int i = length - 1; i >= 0; i--) {
+        int value = ((i % 1009) * (i % 1013)) % 97;
+        below = i % 2 ? new TreeNode(value, below) : new TreeNode(value, nullptr, below);
+    }
+    return below;
+}
+
+std::vector<int> _summary(const std::vector<int>& v) {
+    long long sum = 0;
+    for (int value : v) sum = (sum * 31 + value) % 1000003;
+    return { (int) v.size(), (int) sum };
+}
+
 std::string _toJson(const std::vector<int>& v) {
     std::string s = "[";
     for (size_t i = 0; i < v.size(); ++i) s += (i ? ", " : "") + std::to_string(v[i]);
@@ -1237,9 +1255,9 @@ ${testCode}
 function buildJavaTreeHarness(playerCode, tests, tag, name) {
   const { imports, topLevel, member, receiver } = splitJavaCode(playerCode);
   // The answer may be an int[] or a List<Integer>: _toJson takes either
-  const testCode = tests.map(({ tree }, i) => `        try {
-            TreeNode root = _toTree(new Integer[]{ ${tree.map((value) => String(value)).join(", ")} });
-            System.out.println("[ALGOVERSE_TEST_RESULT:${tag}:${i}] " + _toJson(${receiver}.${name}(root)));
+  const testCode = tests.map(({ tree, length }, i) => `        try {
+            TreeNode root = ${tree ? `_toTree(new Integer[]{ ${tree.map((value) => String(value)).join(", ")} })` : `_longTree(${length})`};
+            System.out.println("[ALGOVERSE_TEST_RESULT:${tag}:${i}] " + ${tree ? "_toJson" : "_summary"}(${receiver}.${name}(root)));
         } catch (Throwable e) {
             System.out.println("[ALGOVERSE_TEST_RESULT:${tag}:${i}] EXCEPTION");
         }`).join("\n");
@@ -1275,8 +1293,29 @@ public class Main {
         return nodes.length == 0 ? null : nodes[0];
     }
 
+    static TreeNode _longTree(int length) {
+        TreeNode below = null;
+        for (int i = length - 1; i >= 0; i--) {
+            int value = ((i % 1009) * (i % 1013)) % 97;
+            below = i % 2 == 1 ? new TreeNode(value, below, null) : new TreeNode(value, null, below);
+        }
+        return below;
+    }
+
     static String _toJson(int[] values) { return Arrays.toString(values); }
     static String _toJson(List<Integer> values) { return String.valueOf(values); }
+
+    static String _summary(int[] values) {
+        long sum = 0;
+        for (int value : values) sum = (sum * 31 + value) % 1000003;
+        return "[" + values.length + ", " + sum + "]";
+    }
+    static String _summary(List<Integer> values) {
+        int[] copy = new int[values.size()];
+        int next = 0;
+        for (int value : values) copy[next++] = value;
+        return _summary(copy);
+    }
 
     public static void main(String[] args) {
 ${testCode}
@@ -1307,12 +1346,26 @@ def _to_tree(values):
             node.right = next(below, None)
     return nodes[0] if nodes else None
 
+def _long_tree(length):
+    below = None
+    for i in range(length - 1, -1, -1):
+        value = ((i % 1009) * (i % 1013)) % 97
+        below = TreeNode(value, below) if i % 2 else TreeNode(value, None, below)
+    return below
+
+def _summary(values):
+    total = 0
+    for value in values:
+        total = (total * 31 + value) % 1000003
+    return [len(values), total]
+
 def _run_harness():
     tests = json.loads('''${JSON.stringify(tests)}''')
     for i, test in enumerate(tests):
         try:
             call = ${name} if "${name}" in globals() else Solution().${name}
-            print(f"[ALGOVERSE_TEST_RESULT:${tag}:{i}] {json.dumps(call(_to_tree(test['tree'])))}")
+            result = call(_to_tree(test["tree"])) if "tree" in test else _summary(call(_long_tree(test["length"])))
+            print(f"[ALGOVERSE_TEST_RESULT:${tag}:{i}] {json.dumps(result)}")
         except Exception as e:
             print(f"[ALGOVERSE_TEST_RESULT:${tag}:{i}] EXCEPTION: {e}")
 
@@ -1332,7 +1385,9 @@ function _runHarness() {
   tests.forEach((test, i) => {
     try {
       const call = typeof ${name} === "function" ? ${name} : (root) => new Solution().${name}(root);
-      console.log(\`[ALGOVERSE_TEST_RESULT:${tag}:\${i}] \${JSON.stringify(call(_toTree(test.tree)))}\`);
+      let res = call(test.tree ? _toTree(test.tree) : _longTree(Array.from({ length: test.length }, (_, i) => ((i % 1009) * (i % 1013)) % 97)));
+      if (!test.tree) res = [res.length, res.reduce((sum, value) => (sum * 31 + value) % 1000003, 0)];
+      console.log(\`[ALGOVERSE_TEST_RESULT:${tag}:\${i}] \${JSON.stringify(res)}\`);
     } catch (err) {
       console.log(\`[ALGOVERSE_TEST_RESULT:${tag}:\${i}] EXCEPTION: \${err.message}\`);
     }

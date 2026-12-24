@@ -23,7 +23,7 @@ export const STAGE_COUNT = STAGES.length;
 const MAX_DEPTH = 4; // as many forks below the trunk as fit on the screen
 
 /** Builds the knots first..last, with chooseTop saying which is on top. */
-function growRoots(count, chooseTop) {
+export function growRoots(count, chooseTop) {
   const knots = [];
   const grow = (first, last, parent, depth) => {
     if (first > last) return null;
@@ -38,7 +38,7 @@ function growRoots(count, chooseTop) {
 }
 
 /** Random roots where some knots fork, and others go on to one side only. */
-function growRandomRoots(count) {
+export function growRandomRoots(count) {
   for (;;) {
     const knots = growRoots(count, (first, last) => first + Math.floor(Math.random() * (last - first + 1)));
     const having = (test) => knots.filter(test).length;
