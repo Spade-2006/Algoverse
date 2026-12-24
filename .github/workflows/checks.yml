@@ -25,8 +25,11 @@ jobs:
           java-version: 17
       - run: npm ci --prefix frontend
       - run: npm run lint --prefix frontend
-      - run: npm test
+      - run: npm test > tests.log 2>&1 || (cat tests.log; exit 1)
         env:
           REQUIRE_ALL_LANGUAGES: 1
+      # Names the failing tests on the summary page, so that nobody has to search the log
+      - if: failure() && hashFiles('tests.log') != ''
+        run: sed -n '/failing tests/,$p' tests.log | grep -E '✖|Error' | sort -u | head -20 | sed 's/^/::error::/'
       - run: npm run build --prefix frontend
       - run: node scripts/check-bundle.mjs

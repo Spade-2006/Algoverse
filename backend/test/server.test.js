@@ -73,7 +73,8 @@ const js = (sourceCode, challengeId = "two-pointers") => ({ challengeId, languag
 test("a correct solution passes visible and hidden tests", async () => {
   const data = await (await submit(js(TWO_POINTERS_SOLUTIONS.javascript))).json();
   assert.equal(data.allPassed, true);
-  assert.equal(data.hiddenResults.length, 6);
+  const { hidden } = JSON.parse(fs.readFileSync(new URL("../challenges/two-pointers.hidden.json", import.meta.url), "utf8"));
+  assert.equal(data.hiddenResults.length, hidden.length);
 });
 
 test("the -01 challenge alias uses the matching harness", async () => {
@@ -83,7 +84,7 @@ test("the -01 challenge alias uses the matching harness", async () => {
 
 test("printing guessed result lines does not pass", async () => {
   const forged = `function findResonancePair() { return [1, 1]; }
-    for (let i = 0; i < 11; i++) console.log("[ALGOVERSE_TEST_RESULT:" + i + "] []");`;
+    for (let i = 0; i < 99; i++) console.log("[ALGOVERSE_TEST_RESULT:" + i + "] []");`;
   const data = await (await submit(js(forged))).json();
   assert.equal(data.allPassed, false);
 });
