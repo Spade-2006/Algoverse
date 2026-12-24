@@ -72,8 +72,15 @@ export class RegionQuest {
   }
 
   addGrandmaster({ x, y }) {
-    this.addBlock(x, y, 40, 24);
-    return this.scene.add.image(x, y, "grandmaster-idle").setScale(0.075).setOrigin(0.5, 0.78).setDepth(y);
+    const block = this.addBlock(x, y, 40, 24);
+    return this.scene.add.image(x, y, "grandmaster-idle").setScale(0.075).setOrigin(0.5, 0.78).setDepth(y).setData("block", block);
+  }
+
+  /** Puts the Grandmaster somewhere else. */
+  moveGrandmaster(image, { x, y }) {
+    image.setPosition(x, y).setDepth(y);
+    const block = image.getData("block").setPosition(x, y);
+    block.body.updateFromGameObject();
   }
 
   addNumber(x, y, size) {

@@ -4,7 +4,7 @@ import { RegionQuest, ensureTexture } from "./regionQuest";
 
 const ISLE = { width: 84, height: 58, stepX: 132, stepY: 104 };
 const VIEW_WIDTH = 860;
-const LAGOON = { left: -664, top: -300, width: 1170, height: 520 }; // from the middle of the view
+export const LAGOON = { left: -664, top: -300, width: 1170, height: 520 }; // from the middle of the view
 const SAIL_MS = 420;
 const REVEAL_MS = 1700;
 
@@ -60,9 +60,9 @@ function paintBoat(context) {
 }
 
 /** A bank of fog, solid in the middle and gone at every edge. */
-function paintFog(context) {
+export const paintFog = (color) => (context) => {
   const { width, height } = context.canvas;
-  context.fillStyle = "#e2eaf2";
+  context.fillStyle = color;
   context.fillRect(0, 0, width, height);
   context.globalCompositeOperation = "destination-in";
   for (const [x, y, length] of [[width, 0, width], [0, height, height]]) {
@@ -72,7 +72,7 @@ function paintFog(context) {
     context.fillStyle = gradient;
     context.fillRect(0, 0, width, height);
   }
-}
+};
 
 /**
  * What the quests of the Paper Isles share: a lake of small islands with bridges, fog, a
@@ -89,7 +89,10 @@ function paintFog(context) {
  *   lines                 its dialogue module
  *   rules                 { create(stage), stageCount, explain(state) }
  * and says what is its own in `describePanel`, `play`, `drawOnIsle`, `drawQuay` and `way`.
- * Its state has `stage, isles, bridges, at, picked, phase, isFoggy`.
+ * Its state has `stage, isles, bridges, at, picked, phase, isFoggy`. A quest without bridges,
+ * or without one island to stand on, brings its own `drawBridges`, `isInSight` and `placeBoat`.
+ *
+ * The Salt Roads have towns instead of islands. What is different there is in townsQuest.js.
  */
 export class IslesQuest extends RegionQuest {
   constructor(scene, map, saved, plan) {
@@ -105,7 +108,7 @@ export class IslesQuest extends RegionQuest {
     this.objects = map.getObjectLayer(plan.layer).objects;
     this.grandmaster = this.objects.find((o) => o.name === plan.grandmaster);
     this.objects.filter((o) => o.name === "prop").forEach((o) => this.addScenery(o.type, o.x, o.y));
-    this.addGrandmaster(this.grandmaster);
+    this.grandmasterImage = this.addGrandmaster(this.grandmaster);
 
     for (const kind of [0, 1, 2]) ensureTexture(scene, `small-isle-${kind}`, ISLE.width, ISLE.height, paintIsle(kind));
     ensureTexture(scene, "paper-boat", 44, 32, paintBoat);
@@ -125,7 +128,7 @@ export class IslesQuest extends RegionQuest {
 
   createFog() {
     const { view } = this.plan;
-    ensureTexture(this.scene, "fog-bank", LAGOON.width / 2, LAGOON.height / 2, paintFog);
+    ensureTexture(this.scene, "fog-bank", LAGOON.width / 2, LAGOON.height / 2, paintFog("#e2eaf2"));
     return this.scene.add.image(view.x + LAGOON.left, view.y + LAGOON.top, "fog-bank").setOrigin(0).setScale(2).setDepth(2).setAlpha(0);
   }
 
@@ -157,6 +160,24 @@ export class IslesQuest extends RegionQuest {
     }
   }
 
+  /** Something thinner than a bridge, with an arrow in the middle that shows which way it goes. */
+  drawRibbon(from, to, { edge, fill }, size = 14) {
+    const { planks } = this;
+    planks.lineStyle(9, edge).lineBetween(from.x, from.y, to.x, to.y);
+    planks.lineStyle(5, fill).lineBetween(from.x, from.y, to.x, to.y);
+    const [width, height] = [to.x - from.x, to.y - from.y];
+    const length = Math.hypot(width, height);
+    const [dx, dy] = [width / length, height / length];
+    const [x, y] = [from.x + width / 2, from.y + height / 2];
+    for (const [reach, color] of [[size, edge], [size - 5, fill]]) {
+      planks.fillStyle(color).fillTriangle(
+        x + dx * reach, y + dy * reach,
+        x - dx * reach * 0.7 - dy * reach, y - dy * reach * 0.7 + dx * reach,
+        x - dx * reach * 0.7 + dy * reach, y - dy * reach * 0.7 - dx * reach,
+      );
+    }
+  }
+
   drawText(x, y, text, size, color = "#ffffff") {
     this.drawn.push(this.addNumber(x, y, size).setText(text).setColor(color).setStroke("#1a0f08", 4).setDepth(6));
   }
@@ -175,12 +196,16 @@ export class IslesQuest extends RegionQuest {
   drawIsle(i) {
     const { at, picked, isles } = this.state;
     const { x, y } = this.placeOf(i);
-    this.addDrawing(x, y, i === 0 ? "small-isle-1" : `small-isle-${(i * 2) % 3}`).setDepth(4);
+    this.addDrawing(x, y, this.isleTexture(i)).setDepth(4);
     this.drawText(x, y + 32, isles[i].name, "13px", this.nameColor(i));
     this.drawOnIsle(i, x, y);
     if (!this.isActive) return;
     if (i === at) this.marks.lineStyle(3, HERE).strokeEllipse(x, y, 92, 62);
     if (i === picked) this.marks.lineStyle(3, IN_VIEW).strokeEllipse(x, y, 92, 62);
+  }
+
+  isleTexture(i) {
+    return i === 0 ? "small-isle-1" : `small-isle-${(i * 2) % 3}`;
   }
 
   nameColor() {
@@ -204,7 +229,6 @@ export class IslesQuest extends RegionQuest {
   }
 
   refresh() {
-    const { isles, bridges, at } = this.state;
     const isFoggy = this.isFoggy();
     this.fade(this.fog, isFoggy ? 0.94 : 0);
     this.planks.clear();
@@ -212,21 +236,35 @@ export class IslesQuest extends RegionQuest {
     this.drawn.forEach((part) => part.destroy());
     this.drawn = [];
 
+    this.drawBridges(isFoggy);
+    this.state.isles.forEach((_, i) => {
+      if (!isFoggy || this.isInSight(i)) this.drawIsle(i);
+    });
+    if (this.isActive) this.drawQuay();
+    this.placeBoat();
+    this.updatePanel();
+  }
+
+  drawBridges(isFoggy) {
+    const { bridges, at } = this.state;
     for (const [a, b] of bridges) {
       if (isFoggy && a !== at && b !== at) continue;
       this.drawBridge(this.placeOf(a), this.placeOf(b), this.bridgeStyle(a, b));
     }
-    isles.forEach((_, i) => {
-      if (!isFoggy || i === at || isles[at].neighbours.includes(i)) this.drawIsle(i);
-    });
-    if (this.isActive) this.drawQuay();
+  }
 
+  /** Whether an island can be seen in the fog. */
+  isInSight(i) {
+    const { isles, at } = this.state;
+    return i === at || isles[at].neighbours.includes(i);
+  }
+
+  placeBoat() {
     if (!this.isSailing) {
-      const { x, y } = this.placeOf(at);
+      const { x, y } = this.placeOf(this.state.at);
       this.boat.setPosition(x - 34, y + 14);
     }
     this.boat.setVisible(this.isActive);
-    this.updatePanel();
   }
 
   // ─── Play ────────────────────────────────────────────────────────────────
@@ -349,9 +387,12 @@ export class IslesQuest extends RegionQuest {
     scene.time.delayedCall(800, () => {
       scene.closeCodeTerminal();
       audio.sfx("gate");
-      scene.time.delayedCall(700, () => scene.startDialogue(this.plan.lines.AWAKE));
+      scene.time.delayedCall(700, () => scene.startDialogue(this.plan.lines.AWAKE, () => this.afterAwake()));
     });
   }
+
+  /** What changes when the last words of a quest have been said. */
+  afterAwake() {}
 
   isInside(feetX, feetY) {
     const { left, right, top, bottom } = this.plan.region;

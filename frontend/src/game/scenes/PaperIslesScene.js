@@ -1,11 +1,15 @@
 import Phaser from "phaser";
 import islesMapJson from "../../../../assets/maps/paper-isles/maps/paper-isles.json";
 import tilesetShore from "../../../../assets/maps/paper-isles/tilesets/shore.png";
+import tilesetDesert from "../../../../assets/maps/plains-of-origins/tilesets/Desert/8. Desert.png";
 import tilesetGrass from "../../../../assets/maps/plains-of-origins/tilesets/Grass/1. Grass and dirt.png";
 import tilesetWater from "../../../../assets/maps/plains-of-origins/tilesets/Water/2. Water.png";
 import { audio } from "../audio/audioManager";
+import { AfterYousQuest } from "../quests/afterYousQuest";
 import { ARRIVAL, GAPS } from "../quests/islesDialogue";
 import { FirstRoundQuest } from "../quests/firstRoundQuest";
+import { LeastRopeQuest } from "../quests/leastRopeQuest";
+import { LooseIslesQuest } from "../quests/looseIslesQuest";
 import { PostmastersQuest } from "../quests/postmastersQuest";
 import { ensureTexture } from "../quests/regionQuest";
 import { RegionScene } from "./regionScene";
@@ -103,7 +107,8 @@ function paintLily(context) {
 /**
  * The Paper Isles: a lake where the old kingdom sorted its post. The office in the
  * middle is buried in letters, and each solved quest delivers one of its five heaps.
- * A bridge is missing on the way to every other quest, until the one before is solved.
+ * A bridge is missing on the way to every other quest, until the one before is solved. The
+ * last one leads to the foot of the Salt Roads, and is built when the story here is over.
  */
 export default class PaperIslesScene extends RegionScene {
   constructor() {
@@ -115,6 +120,7 @@ export default class PaperIslesScene extends RegionScene {
     this.loadImage("ts-grass", tilesetGrass);
     this.loadImage("ts-water", tilesetWater);
     this.loadImage("ts-shore", tilesetShore);
+    this.loadImage("ts-desert", tilesetDesert);
     if (!this.cache.tilemap.exists("paper-isles")) {
       this.cache.tilemap.add("paper-isles", { format: Phaser.Tilemaps.Formats.TILED_JSON, data: islesMapJson });
     }
@@ -145,7 +151,7 @@ export default class PaperIslesScene extends RegionScene {
 
     this.createDialogueUI();
     this.createControls();
-    this.createQuests(map, [FirstRoundQuest, PostmastersQuest]);
+    this.createQuests(map, [FirstRoundQuest, PostmastersQuest, AfterYousQuest, LooseIslesQuest, LeastRopeQuest]);
     this.clearHeaps(false);
     this.startCamera(map);
     this.listenForTrials();
@@ -153,21 +159,8 @@ export default class PaperIslesScene extends RegionScene {
 
     if (!this.hasArrived) {
       this.showTitleCard("THE PAPER ISLES", "ask next door");
-      this.time.delayedCall(3800, () => this.greet());
+      this.time.delayedCall(3800, () => this.greet(ARRIVAL));
     }
-  }
-
-  /** The first Signpost. Waits its turn if the hero has already found someone to talk to. */
-  greet() {
-    if (this.hasArrived || this.isTransitioning) return;
-    if (this.isDialogueActive || this.isPuzzleOpen()) {
-      this.time.delayedCall(1000, () => this.greet());
-      return;
-    }
-    this.startDialogue(ARRIVAL, () => {
-      this.hasArrived = true;
-      this.triggerAutosave();
-    });
   }
 
   /** Lilies, and letters that came down in the water. All of them bob a little. */

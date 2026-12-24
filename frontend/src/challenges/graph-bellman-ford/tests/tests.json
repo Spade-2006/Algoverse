@@ -1,0 +1,8 @@
+{
+  "_note": "Visible examples only. Hidden tests live in backend/challenges and must never be imported by the frontend.",
+  "visible": [
+    {"id":"visible-1","name":"A gift that comes late","input":{"n":4,"roads":[[2,3,1],[1,2,-4],[0,2,3],[0,1,5]]},"expected":[0,5,1,2]},
+    {"id":"visible-2","name":"A circle that pays for ever","input":{"n":4,"roads":[[0,1,4],[1,2,3],[2,3,-6],[3,1,1]]},"expected":[]},
+    {"id":"visible-3","name":"No gifts at all","input":{"n":3,"roads":[[0,1,2],[1,2,2],[0,2,5]]},"expected":[0,2,4]}
+  ]
+}

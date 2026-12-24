@@ -1,0 +1,17 @@
+{
+  "hidden": [
+    {"id":"hidden-1","name":"One clerk","input":{"n":1,"ribbons":[]},"expected":[0]},
+    {"id":"hidden-2","name":"Nobody waits","input":{"n":4,"ribbons":[]},"expected":[0,1,2,3]},
+    {"id":"hidden-3","name":"Two who wait for each other","input":{"n":2,"ribbons":[[0,1],[1,0]]},"expected":[]},
+    {"id":"hidden-4","name":"Backwards","input":{"n":6,"ribbons":[[5,4],[4,3],[3,2],[2,1],[1,0]]},"expected":[5,4,3,2,1,0]},
+    {"id":"hidden-5","name":"The same ribbon twice","input":{"n":4,"ribbons":[[3,1],[3,1],[1,0],[0,2],[1,2]]},"expected":[3,1,0,2]},
+    {"id":"hidden-6","name":"Somebody without a ribbon","input":{"n":5,"ribbons":[[4,0],[0,2],[4,2]]},"expected":[1,3,4,0,2]},
+    {"id":"hidden-7","name":"Stuck behind the circle","input":{"n":7,"ribbons":[[0,1],[2,3],[3,4],[4,2],[4,5],[5,6]]},"expected":[]},
+    {"id":"hidden-8","name":"The short way and the long way","input":{"n":6,"ribbons":[[0,5],[0,1],[1,2],[2,3],[3,5],[5,4]]},"expected":[0,1,2,3,5,4]},
+    {"id":"hidden-9","name":"Everybody waits for one","input":{"n":7,"ribbons":[[6,0],[6,1],[6,2],[6,3],[6,4],[6,5]]},"expected":[6,0,1,2,3,4,5]},
+    {"id":"hidden-10","name":"One waits for everybody","input":{"n":7,"ribbons":[[1,0],[2,0],[3,0],[4,0],[5,0],[6,0]]},"expected":[1,2,3,4,5,6,0]},
+    {"id":"hidden-11","name":"Two rows that cross","input":{"n":8,"ribbons":[[7,2],[2,5],[5,0],[6,3],[3,1],[1,4],[3,5],[2,1]]},"expected":[6,7,2,3,1,5,0,4]},
+    {"id":"hidden-12","name":"A small circle in the second row","input":{"n":8,"ribbons":[[0,1],[1,2],[2,3],[4,5],[5,6],[6,5],[6,7]]},"expected":[]},
+    {"id":"hidden-13","name":"Two hundred thousand in one row","input":{"length":200000}}
+  ]
+}

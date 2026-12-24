@@ -24,6 +24,18 @@ import heapMeta from "./heap/challenge.json";
 import heapTests from "./heap/tests/tests.json";
 import graphBreadthFirstMeta from "./graph-breadth-first/challenge.json";
 import graphBreadthFirstTests from "./graph-breadth-first/tests/tests.json";
+import graphBellmanFordMeta from "./graph-bellman-ford/challenge.json";
+import graphBellmanFordTests from "./graph-bellman-ford/tests/tests.json";
+import graphFloydWarshallMeta from "./graph-floyd-warshall/challenge.json";
+import graphFloydWarshallTests from "./graph-floyd-warshall/tests/tests.json";
+import graphDijkstraMeta from "./graph-dijkstra/challenge.json";
+import graphDijkstraTests from "./graph-dijkstra/tests/tests.json";
+import graphSpanningTreeMeta from "./graph-spanning-tree/challenge.json";
+import graphSpanningTreeTests from "./graph-spanning-tree/tests/tests.json";
+import graphUnionFindMeta from "./graph-union-find/challenge.json";
+import graphUnionFindTests from "./graph-union-find/tests/tests.json";
+import graphOrderMeta from "./graph-order/challenge.json";
+import graphOrderTests from "./graph-order/tests/tests.json";
 import graphTwoColoursMeta from "./graph-two-colours/challenge.json";
 import graphTwoColoursTests from "./graph-two-colours/tests/tests.json";
 import queueMeta from "./queue/challenge.json";
@@ -134,6 +146,66 @@ const CHALLENGE_REGISTRY = {
       java: `static int[] whoAnswers(int[] heights) {\n    // Write your Monotonic Stack solution here\n    \n}`,
       python: `def whoAnswers(heights):\n    # Write your Monotonic Stack solution here\n    pass`,
       javascript: `function whoAnswers(heights) {\n    // Write your Monotonic Stack solution here\n    \n}`,
+    },
+  },
+  "graph-floyd-warshall": {
+    meta: graphFloydWarshallMeta,
+    tests: graphFloydWarshallTests,
+    starters: {
+      cpp: `vector<vector<int>> everyPrice(int n, vector<vector<int>> roads) {\n    // Open every town once\n    \n}`,
+      java: `static int[][] everyPrice(int n, int[][] roads) {\n    // Open every town once\n    \n}`,
+      python: `def everyPrice(n, roads):\n    # Open every town once\n    pass`,
+      javascript: `function everyPrice(n, roads) {\n    // Open every town once\n    \n}`,
+    },
+  },
+  "graph-bellman-ford": {
+    meta: graphBellmanFordMeta,
+    tests: graphBellmanFordTests,
+    starters: {
+      cpp: `vector<int> pricesWithGifts(int n, vector<vector<int>> roads) {\n    // Go round until nothing falls\n    \n}`,
+      java: `static int[] pricesWithGifts(int n, int[][] roads) {\n    // Go round until nothing falls\n    \n}`,
+      python: `def pricesWithGifts(n, roads):\n    # Go round until nothing falls\n    pass`,
+      javascript: `function pricesWithGifts(n, roads) {\n    // Go round until nothing falls\n    \n}`,
+    },
+  },
+  "graph-dijkstra": {
+    meta: graphDijkstraMeta,
+    tests: graphDijkstraTests,
+    starters: {
+      cpp: `int cheapestWay(int n, vector<vector<int>> roads, int start, int goal) {\n    // Keep the list here\n    \n}`,
+      java: `static int cheapestWay(int n, int[][] roads, int start, int goal) {\n    // Keep the list here\n    \n}`,
+      python: `def cheapestWay(n, roads, start, goal):\n    # Keep the list here\n    pass`,
+      javascript: `function cheapestWay(n, roads, start, goal) {\n    // Keep the list here\n    \n}`,
+    },
+  },
+  "graph-spanning-tree": {
+    meta: graphSpanningTreeMeta,
+    tests: graphSpanningTreeTests,
+    starters: {
+      cpp: `int leastRope(int n, vector<vector<int>> ropes) {\n    // Tie the islands together here\n    \n}`,
+      java: `static int leastRope(int n, int[][] ropes) {\n    // Tie the islands together here\n    \n}`,
+      python: `def leastRope(n, ropes):\n    # Tie the islands together here\n    pass`,
+      javascript: `function leastRope(n, ropes) {\n    // Tie the islands together here\n    \n}`,
+    },
+  },
+  "graph-union-find": {
+    meta: graphUnionFindMeta,
+    tests: graphUnionFindTests,
+    starters: {
+      cpp: `vector<int> sameRaft(int n, const vector<vector<int>>& calls) {\n    // Find the captains here\n    \n}`,
+      java: `static int[] sameRaft(int n, int[][] calls) {\n    // Find the captains here\n    \n}`,
+      python: `def sameRaft(n, calls):\n    # Find the captains here\n    pass`,
+      javascript: `function sameRaft(n, calls) {\n    // Find the captains here\n    \n}`,
+    },
+  },
+  "graph-order": {
+    meta: graphOrderMeta,
+    tests: graphOrderTests,
+    starters: {
+      cpp: `vector<int> startingOrder(int n, const vector<vector<int>>& ribbons) {\n    // Find an order that works here\n    \n}`,
+      java: `static int[] startingOrder(int n, int[][] ribbons) {\n    // Find an order that works here\n    \n}`,
+      python: `def startingOrder(n, ribbons):\n    # Find an order that works here\n    pass`,
+      javascript: `function startingOrder(n, ribbons) {\n    // Find an order that works here\n    \n}`,
     },
   },
   "graph-two-colours": {

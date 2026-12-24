@@ -72,8 +72,33 @@ export function buildHarness(language, playerCode, allTests, challengeId, tag) {
     return GRAPH_HARNESSES[language](playerCode, renamed, tag, "fewestBridges");
   }
   if (challengeId === "graph-two-colours") {
-    const renamed = inputs.map(({ n, bridges, length }) => (length ? { length, isRing: true, numbers: [] } : { n, roads: bridges, numbers: [] }));
+    const renamed = inputs.map(({ n, bridges, length }) => (length ? { length, shape: "ring", numbers: [] } : { n, roads: bridges, numbers: [] }));
     return GRAPH_HARNESSES[language](playerCode, renamed, tag, "canBeShared");
+  }
+  if (challengeId === "graph-order") {
+    const renamed = inputs.map(({ n, ribbons, length }) => (length ? { length, shape: "row", numbers: [] } : { n, roads: ribbons, numbers: [] }));
+    return GRAPH_HARNESSES[language](playerCode, renamed, tag, "startingOrder");
+  }
+  if (challengeId === "graph-union-find") {
+    const renamed = inputs.map(({ n, calls, length }) => (length ? { length, shape: "calls", numbers: [] } : { n, roads: calls, numbers: [] }));
+    return GRAPH_HARNESSES[language](playerCode, renamed, tag, "sameRaft");
+  }
+  if (challengeId === "graph-spanning-tree") {
+    const renamed = inputs.map(({ n, ropes, length }) => (length ? { length, shape: "ropes", numbers: [] } : { n, roads: ropes, numbers: [] }));
+    return GRAPH_HARNESSES[language](playerCode, renamed, tag, "leastRope");
+  }
+  if (challengeId === "graph-dijkstra") {
+    const renamed = inputs.map(({ n, roads, start, goal, length }) => (
+      length ? { length, shape: "tolls", numbers: [0, length - 1] } : { n, roads, numbers: [start, goal] }));
+    return GRAPH_HARNESSES[language](playerCode, renamed, tag, "cheapestWay");
+  }
+  if (challengeId === "graph-floyd-warshall") {
+    const renamed = inputs.map(({ n, roads, length }) => (length ? { length, shape: "gifts", numbers: [] } : { n, roads, numbers: [] }));
+    return GRAPH_HARNESSES[language](playerCode, renamed, tag, "everyPrice");
+  }
+  if (challengeId === "graph-bellman-ford") {
+    const renamed = inputs.map(({ n, roads, length }) => (length ? { length, shape: "gifts", numbers: [] } : { n, roads, numbers: [] }));
+    return GRAPH_HARNESSES[language](playerCode, renamed, tag, "pricesWithGifts");
   }
   if (challengeId === "stack") return WORDS_HARNESSES[language](playerCode, inputs, tag);
   if (challengeId === "prefix-sum") return PREFIX_SUM_HARNESSES[language](playerCode, inputs, tag);
@@ -1438,6 +1463,9 @@ _runHarness();
 // formulas as generateBridges and generateRing in frontend/src/challenges/verify.js.
 // ─────────────────────────────────────────────────────────────────────────────
 
+//
+// The answer may be a number, true or false, or a list of numbers. For a speed test, only
+// [count, checksum] of a list is printed.
 const GRAPH_HARNESSES = {
   cpp: buildCppGraphHarness,
   java: buildJavaGraphHarness,
@@ -1445,15 +1473,20 @@ const GRAPH_HARNESSES = {
   javascript: buildJsGraphHarness,
 };
 
+/** The roads of a speed test: "net" for a row with short cuts, "ring", "row" for a row in a hidden order, "calls" for ropes and questions, "ropes" for ropes with a length, "tolls" for roads with a price, or "gifts" for one-way roads that may pay. */
+const makeRoads = ({ length, shape = "net" }) => `_makeRoads(${length}, "${shape}")`;
+
 /** What goes after the roads. */
 const afterRoads = ({ numbers }) => numbers.map((number) => `, ${number}`).join("");
 
 function buildCppGraphHarness(playerCode, tests, tag, name) {
   const callee = hasSolutionClass(playerCode) ? `Solution().${name}` : name;
   const testCode = tests.map((t, i) => `    try {
-        std::vector<std::vector<int>> roads = ${t.length ? `_makeRoads(${t.length}, ${!!t.isRing})` : `{ ${t.roads.map((road) => `std::vector<int>{ ${road.join(", ")} }`).join(", ")} }`};
+        std::vector<std::vector<int>> roads = ${t.length ? makeRoads(t) : `{ ${t.roads.map((road) => `std::vector<int>{ ${road.join(", ")} }`).join(", ")} }`};
         auto res = ${callee}(${t.length ?? t.n}, roads${afterRoads(t)});
-        std::cout << std::boolalpha << "[ALGOVERSE_TEST_RESULT:${tag}:${i}] " << res << "\\n";
+        std::cout << "[ALGOVERSE_TEST_RESULT:${tag}:${i}] ";
+        _show(res, ${!!t.length});
+        std::cout << "\\n";
     } catch (...) {
         std::cout << "[ALGOVERSE_TEST_RESULT:${tag}:${i}] EXCEPTION\\n";
     }`).join("\n");
@@ -1478,9 +1511,80 @@ using namespace std;
 ${playerCode}
 // --- PLAYER CODE END ---
 
-std::vector<std::vector<int>> _makeRoads(int n, bool isRing) {
+template <typename T> void _show(const T& answer, bool) { std::cout << std::boolalpha << answer; }
+void _show(const std::vector<int>& list, bool isLong) {
+    if (isLong) {
+        long long sum = 0;
+        for (int value : list) sum = (sum * 31 + value) % 1000003;
+        std::cout << "[" << list.size() << "," << sum << "]";
+        return;
+    }
+    std::cout << "[";
+    for (size_t i = 0; i < list.size(); ++i) std::cout << (i ? "," : "") << list[i];
+    std::cout << "]";
+}
+void _show(const std::vector<std::vector<int>>& table, bool isLong) {
+    if (isLong) {
+        std::vector<int> all;
+        for (const auto& row : table) all.insert(all.end(), row.begin(), row.end());
+        _show(all, true);
+        return;
+    }
+    std::cout << "[";
+    for (size_t i = 0; i < table.size(); ++i) {
+        if (i) std::cout << ",";
+        _show(table[i], false);
+    }
+    std::cout << "]";
+}
+
+std::vector<std::vector<int>> _makeRoads(int n, const std::string& shape) {
     std::vector<std::vector<int>> roads;
-    if (isRing) {
+    if (shape == "gifts") {
+        for (int i = n - 1; i > 0; --i) {
+            roads.push_back({ i - 1, i, i * 7919 % 5 - 1 });
+            if (i > 1) roads.push_back({ i - 2, i, 7 + i % 3 });
+        }
+        return roads;
+    }
+    if (shape == "tolls") {
+        for (int i = n - 1; i > 0; --i) {
+            int other = i * 7919 % i;
+            roads.push_back({ 0, i, 5 * i + 1 });
+            roads.push_back({ i - 1, i, 1 + i * 7919 % 5 });
+            if (i % 2) roads.push_back({ i, other, 5 * (i - other) + 2 });
+        }
+        return roads;
+    }
+    if (shape == "ropes") {
+        int half = n / 2;
+        roads.push_back({ 0, half, half });
+        for (int k = 0; k + 1 < half; ++k) {
+            int i = (k + half / 2) % (half - 1), length = 1 + i / 8, other = 1 + i * 7919 % (i + 1);
+            roads.push_back({ i, i + 1, length });
+            roads.push_back({ 0, other, length + 1 });
+            roads.push_back({ half + i + 1, half + i, length });
+            roads.push_back({ half + other, half, length + 1 });
+        }
+        return roads;
+    }
+    if (shape == "calls") {
+        int half = n / 2;
+        for (int i = 0; i + 1 < half; ++i) {
+            int other = (int) (i * 7919LL % half);
+            roads.push_back({ 1, i, i + 1 });
+            roads.push_back({ 0, 0, other });
+            roads.push_back({ 1, half + i + 1, half + i });
+            roads.push_back({ 0, half + other, half });
+        }
+        return roads;
+    }
+    if (shape == "row") {
+        auto place = [n](int i) { return i % 2 ? n - (i + 1) / 2 : i / 2; };
+        for (int i = n - 2; i >= 0; --i) roads.push_back({ place(i), place(i + 1) });
+        return roads;
+    }
+    if (shape == "ring") {
         for (int first = 0; first < 2; ++first) for (int i = first; i + 1 < n; i += 2) roads.push_back({ i, i + 1 });
         roads.push_back({ n - 1, 0 });
         return roads;
@@ -1502,9 +1606,9 @@ ${testCode}
 function buildJavaGraphHarness(playerCode, tests, tag, name) {
   const { imports, topLevel, member, receiver } = splitJavaCode(playerCode);
   const testCode = tests.map((t, i) => `        try {
-            int[][] roads = ${t.length ? `_makeRoads(${t.length}, ${!!t.isRing})` : `new int[][]{ ${t.roads.map((road) => `{ ${road.join(", ")} }`).join(", ")} }`};
+            int[][] roads = ${t.length ? makeRoads(t) : `new int[][]{ ${t.roads.map((road) => `{ ${road.join(", ")} }`).join(", ")} }`};
             var res = ${receiver}.${name}(${t.length ?? t.n}, roads${afterRoads(t)});
-            System.out.println("[ALGOVERSE_TEST_RESULT:${tag}:${i}] " + res);
+            System.out.println("[ALGOVERSE_TEST_RESULT:${tag}:${i}] " + _show(res, ${!!t.length}));
         } catch (Throwable e) {
             System.out.println("[ALGOVERSE_TEST_RESULT:${tag}:${i}] EXCEPTION");
         }`).join("\n");
@@ -1519,9 +1623,69 @@ public class Main {
     ${member}
     // --- PLAYER CODE END ---
 
-    static int[][] _makeRoads(int n, boolean isRing) {
+    static String _show(Object answer, boolean isLong) {
+        if (answer instanceof int[][]) {
+            int[][] table = (int[][]) answer;
+            return isLong ? _show(Arrays.stream(table).flatMapToInt(Arrays::stream).toArray(), true) : Arrays.deepToString(table);
+        }
+        if (!(answer instanceof int[])) return String.valueOf(answer);
+        int[] list = (int[]) answer;
+        if (!isLong) return Arrays.toString(list);
+        long sum = 0;
+        for (int value : list) sum = (sum * 31 + value) % 1000003;
+        return "[" + list.length + "," + sum + "]";
+    }
+
+    static int[][] _makeRoads(int n, String shape) {
         List<int[]> roads = new ArrayList<>();
-        if (isRing) {
+        if (shape.equals("gifts")) {
+            for (int i = n - 1; i > 0; i--) {
+                roads.add(new int[]{ i - 1, i, i * 7919 % 5 - 1 });
+                if (i > 1) roads.add(new int[]{ i - 2, i, 7 + i % 3 });
+            }
+            return roads.toArray(new int[0][]);
+        }
+        if (shape.equals("tolls")) {
+            for (int i = n - 1; i > 0; i--) {
+                int other = i * 7919 % i;
+                roads.add(new int[]{ 0, i, 5 * i + 1 });
+                roads.add(new int[]{ i - 1, i, 1 + i * 7919 % 5 });
+                if (i % 2 == 1) roads.add(new int[]{ i, other, 5 * (i - other) + 2 });
+            }
+            return roads.toArray(new int[0][]);
+        }
+        if (shape.equals("ropes")) {
+            int half = n / 2;
+            roads.add(new int[]{ 0, half, half });
+            for (int k = 0; k + 1 < half; k++) {
+                int i = (k + half / 2) % (half - 1), length = 1 + i / 8, other = 1 + i * 7919 % (i + 1);
+                roads.add(new int[]{ i, i + 1, length });
+                roads.add(new int[]{ 0, other, length + 1 });
+                roads.add(new int[]{ half + i + 1, half + i, length });
+                roads.add(new int[]{ half + other, half, length + 1 });
+            }
+            return roads.toArray(new int[0][]);
+        }
+        if (shape.equals("calls")) {
+            int half = n / 2;
+            for (int i = 0; i + 1 < half; i++) {
+                int other = (int) (i * 7919L % half);
+                roads.add(new int[]{ 1, i, i + 1 });
+                roads.add(new int[]{ 0, 0, other });
+                roads.add(new int[]{ 1, half + i + 1, half + i });
+                roads.add(new int[]{ 0, half + other, half });
+            }
+            return roads.toArray(new int[0][]);
+        }
+        if (shape.equals("row")) {
+            for (int i = n - 2; i >= 0; i--) {
+                int even = i % 2 == 0 ? i : i + 1, odd = i % 2 == 0 ? i + 1 : i;
+                int near = even / 2, far = n - (odd + 1) / 2; // the row runs to and fro between both ends
+                roads.add(i % 2 == 0 ? new int[]{ near, far } : new int[]{ far, near });
+            }
+            return roads.toArray(new int[0][]);
+        }
+        if (shape.equals("ring")) {
             for (int first = 0; first < 2; first++) for (int i = first; i + 1 < n; i += 2) roads.add(new int[]{ i, i + 1 });
             roads.add(new int[]{ n - 1, 0 });
             return roads.toArray(new int[0][]);
@@ -1547,8 +1711,41 @@ ${playerCode}
 
 import json
 
-def _make_roads(n, is_ring):
-    if is_ring:
+def _make_roads(n, shape):
+    if shape == "gifts":
+        roads = []
+        for i in range(n - 1, 0, -1):
+            roads.append([i - 1, i, i * 7919 % 5 - 1])
+            if i > 1:
+                roads.append([i - 2, i, 7 + i % 3])
+        return roads
+    if shape == "tolls":
+        roads = []
+        for i in range(n - 1, 0, -1):
+            other = i * 7919 % i
+            roads += [[0, i, 5 * i + 1], [i - 1, i, 1 + i * 7919 % 5]]
+            if i % 2:
+                roads.append([i, other, 5 * (i - other) + 2])
+        return roads
+    if shape == "ropes":
+        half = n // 2
+        ropes = [[0, half, half]]
+        for k in range(half - 1):
+            i = (k + half // 2) % (half - 1)
+            length, other = 1 + i // 8, 1 + i * 7919 % (i + 1)
+            ropes += [[i, i + 1, length], [0, other, length + 1], [half + i + 1, half + i, length], [half + other, half, length + 1]]
+        return ropes
+    if shape == "calls":
+        half = n // 2
+        calls = []
+        for i in range(half - 1):
+            other = i * 7919 % half
+            calls += [[1, i, i + 1], [0, 0, other], [1, half + i + 1, half + i], [0, half + other, half]]
+        return calls
+    if shape == "row":
+        place = lambda i: n - (i + 1) // 2 if i % 2 else i // 2
+        return [[place(i), place(i + 1)] for i in range(n - 2, -1, -1)]
+    if shape == "ring":
         return [[i, i + 1] for first in range(2) for i in range(first, n - 1, 2)] + [[n - 1, 0]]
     roads = []
     for i in range(n - 2, -1, -1):
@@ -1563,7 +1760,14 @@ def _run_harness():
         try:
             call = ${name} if "${name}" in globals() else Solution().${name}
             if "length" in test:
-                res = call(test["length"], _make_roads(test["length"], test.get("isRing", False)), *test["numbers"])
+                res = call(test["length"], _make_roads(test["length"], test.get("shape")), *test["numbers"])
+                if isinstance(res, list):
+                    if res and isinstance(res[0], list):
+                        res = [value for row in res for value in row]
+                    total = 0
+                    for value in res:
+                        total = (total * 31 + value) % 1000003
+                    res = [len(res), total]
             else:
                 res = call(test["n"], test["roads"], *test["numbers"])
             print(f"[ALGOVERSE_TEST_RESULT:${tag}:{i}] {json.dumps(res)}")
@@ -1580,9 +1784,48 @@ function buildJsGraphHarness(playerCode, tests, tag, name) {
 ${playerCode}
 // --- PLAYER CODE END ---
 
-function _makeRoads(n, isRing) {
+function _makeRoads(n, shape) {
   const roads = [];
-  if (isRing) {
+  if (shape === "gifts") {
+    for (let i = n - 1; i > 0; i--) {
+      roads.push([i - 1, i, ((i * 7919) % 5) - 1]);
+      if (i > 1) roads.push([i - 2, i, 7 + (i % 3)]);
+    }
+    return roads;
+  }
+  if (shape === "tolls") {
+    for (let i = n - 1; i > 0; i--) {
+      const other = (i * 7919) % i;
+      roads.push([0, i, 5 * i + 1], [i - 1, i, 1 + ((i * 7919) % 5)]);
+      if (i % 2) roads.push([i, other, 5 * (i - other) + 2]);
+    }
+    return roads;
+  }
+  if (shape === "ropes") {
+    const half = n / 2;
+    roads.push([0, half, half]);
+    for (let k = 0; k + 1 < half; k++) {
+      const i = (k + half / 2) % (half - 1);
+      const length = 1 + Math.floor(i / 8);
+      const other = 1 + ((i * 7919) % (i + 1));
+      roads.push([i, i + 1, length], [0, other, length + 1], [half + i + 1, half + i, length], [half + other, half, length + 1]);
+    }
+    return roads;
+  }
+  if (shape === "calls") {
+    const half = n / 2;
+    for (let i = 0; i + 1 < half; i++) {
+      const other = (i * 7919) % half;
+      roads.push([1, i, i + 1], [0, 0, other], [1, half + i + 1, half + i], [0, half + other, half]);
+    }
+    return roads;
+  }
+  if (shape === "row") {
+    const place = (i) => (i % 2 ? n - (i + 1) / 2 : i / 2);
+    for (let i = n - 2; i >= 0; i--) roads.push([place(i), place(i + 1)]);
+    return roads;
+  }
+  if (shape === "ring") {
     for (const first of [0, 1]) for (let i = first; i + 1 < n; i += 2) roads.push([i, i + 1]);
     roads.push([n - 1, 0]);
     return roads;
@@ -1599,9 +1842,11 @@ function _runHarness() {
   tests.forEach((test, i) => {
     try {
       const call = typeof ${name} === "function" ? ${name} : (...inputs) => new Solution().${name}(...inputs);
-      const res = test.length
-        ? call(test.length, _makeRoads(test.length, test.isRing), ...test.numbers)
+      let res = test.length
+        ? call(test.length, _makeRoads(test.length, test.shape), ...test.numbers)
         : call(test.n, test.roads, ...test.numbers);
+      if (test.length && Array.isArray(res)) res = res.flat();
+      if (test.length && Array.isArray(res)) res = [res.length, res.reduce((sum, value) => (sum * 31 + value) % 1000003, 0)];
       console.log(\`[ALGOVERSE_TEST_RESULT:${tag}:\${i}] \${JSON.stringify(res)}\`);
     } catch (err) {
       console.log(\`[ALGOVERSE_TEST_RESULT:${tag}:\${i}] EXCEPTION: \${err.message}\`);

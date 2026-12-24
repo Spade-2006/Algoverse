@@ -14,6 +14,12 @@ import { QUEUE_SOLUTIONS } from "../../frontend/src/challenges/queue/solutions.j
 import { MONOTONIC_STACK_SOLUTIONS } from "../../frontend/src/challenges/monotonic-stack/solutions.js";
 import { DEPTH_FIRST_SOLUTIONS } from "../../frontend/src/challenges/depth-first/solutions.js";
 import { GRAPH_BREADTH_FIRST_SOLUTIONS } from "../../frontend/src/challenges/graph-breadth-first/solutions.js";
+import { GRAPH_BELLMAN_FORD_SOLUTIONS } from "../../frontend/src/challenges/graph-bellman-ford/solutions.js";
+import { GRAPH_FLOYD_WARSHALL_SOLUTIONS } from "../../frontend/src/challenges/graph-floyd-warshall/solutions.js";
+import { GRAPH_DIJKSTRA_SOLUTIONS } from "../../frontend/src/challenges/graph-dijkstra/solutions.js";
+import { GRAPH_SPANNING_TREE_SOLUTIONS } from "../../frontend/src/challenges/graph-spanning-tree/solutions.js";
+import { GRAPH_UNION_FIND_SOLUTIONS } from "../../frontend/src/challenges/graph-union-find/solutions.js";
+import { GRAPH_ORDER_SOLUTIONS } from "../../frontend/src/challenges/graph-order/solutions.js";
 import { GRAPH_TWO_COLOURS_SOLUTIONS } from "../../frontend/src/challenges/graph-two-colours/solutions.js";
 import { HEAP_SOLUTIONS } from "../../frontend/src/challenges/heap/solutions.js";
 import { COMMON_ANCESTOR_SOLUTIONS } from "../../frontend/src/challenges/common-ancestor/solutions.js";
@@ -22,7 +28,7 @@ import { BREADTH_FIRST_SOLUTIONS } from "../../frontend/src/challenges/breadth-f
 import { KADANE_SOLUTIONS } from "../../frontend/src/challenges/kadane/solutions.js";
 
 const readJson = (path) => JSON.parse(fs.readFileSync(new URL(path, import.meta.url), "utf8"));
-const IDS = ["binary-search", "two-pointers", "sliding-window", "prefix-sum", "answer-search", "kadane", "linked-list", "fast-slow", "stack", "queue", "monotonic-stack", "depth-first", "breadth-first", "search-tree", "common-ancestor", "heap", "graph-breadth-first", "graph-two-colours"];
+const IDS = ["binary-search", "two-pointers", "sliding-window", "prefix-sum", "answer-search", "kadane", "linked-list", "fast-slow", "stack", "queue", "monotonic-stack", "depth-first", "breadth-first", "search-tree", "common-ancestor", "heap", "graph-breadth-first", "graph-two-colours", "graph-order", "graph-union-find", "graph-spanning-tree", "graph-dijkstra", "graph-bellman-ford", "graph-floyd-warshall"];
 
 test("every stored expected answer satisfies the verifier", () => {
   for (const id of IDS) {
@@ -292,6 +298,351 @@ test("first round: the usual mistakes give a wrong number", () => {
   for (const [name, code] of Object.entries(mistakes)) {
     assert.notEqual(code, right, name);
     assert.ok(!checkAnswers("graph-breadth-first", tests, runJs("graph-breadth-first", code, tests).stdout).every(Boolean), name);
+  }
+});
+
+speedTest("table of towns: the reference passes every test, and trying every way is too slow", async () => {
+  await assertOnlyFastPasses("graph-floyd-warshall", GRAPH_FLOYD_WARSHALL_SOLUTIONS.javascript, `function everyPrice(n, roads) {
+    const roadsFrom = Array.from({ length: n }, () => []);
+    for (const [from, to, price] of roads) roadsFrom[from].push([to, price]);
+    return roadsFrom.map((_, start) => {
+      const best = new Array(n).fill(1000000);
+      const isOnWay = new Array(n).fill(false);
+      const walk = (town, price) => {
+        best[town] = Math.min(best[town], price);
+        isOnWay[town] = true;
+        for (const [to, cost] of roadsFrom[town]) if (!isOnWay[to]) walk(to, price + cost);
+        isOnWay[town] = false;
+      };
+      walk(start, 0);
+      return best;
+    });
+  }`);
+});
+
+const TABLE_MISTAKES = {
+  "opening the towns in the innermost loop": (right) => right.replace("let open = 0; open < n; open++", "let from = 0; from < n; from++")
+    .replace("let from = 0; from < n; from++) {\n            if (table[from][open] === NO_WAY) continue;", "let to = 0; to < n; to++) {")
+    .replace("let to = 0; to < n; to++) {\n                if (table[open][to] === NO_WAY) continue;", "let open = 0; open < n; open++) {\n if (table[from][open] === NO_WAY || table[open][to] === NO_WAY) continue;"),
+  "a gift on top of no way": (right) => right.replace(/ +if \(table.*continue;\n/g, ""),
+  "the last road between two towns instead of the cheapest": (right) => right.replace("Math.min(table[from][to], price)", "price"),
+  "roads that go both ways": (right) => right.replace("of roads)", "of [...roads, ...roads.map(([a, b, c]) => [b, a, c])])"),
+  "a town that costs something to itself": (right) => right.replace("table[town][town] = 0", "table[town][town] = NO_WAY"),
+  "never opening the last town": (right) => right.replace("open < n;", "open < n - 1;"),
+};
+
+test("table of towns: the usual mistakes give a wrong table", () => {
+  const tests = readTests("graph-floyd-warshall").filter(({ input }) => input.roads);
+  const right = GRAPH_FLOYD_WARSHALL_SOLUTIONS.javascript;
+  for (const [name, spoil] of Object.entries(TABLE_MISTAKES)) {
+    const code = spoil(right);
+    assert.notEqual(code, right, name);
+    assert.ok(!checkAnswers("graph-floyd-warshall", tests, runJs("graph-floyd-warshall", code, tests).stdout).every(Boolean), name);
+  }
+});
+
+speedTest("generous road: the reference passes every test, and trying every way is too slow", async () => {
+  await assertOnlyFastPasses("graph-bellman-ford", GRAPH_BELLMAN_FORD_SOLUTIONS.javascript, `function pricesWithGifts(n, roads) {
+    const roadsFrom = Array.from({ length: n }, () => []);
+    for (const [from, to, price] of roads) roadsFrom[from].push([to, price]);
+    const best = new Array(n).fill(Infinity);
+    const isOnWay = new Array(n).fill(null);
+    let pays = false;
+    const walk = (town, price) => {
+      best[town] = Math.min(best[town], price);
+      isOnWay[town] = price;
+      for (const [to, cost] of roadsFrom[town]) {
+        if (isOnWay[to] === null) walk(to, price + cost);
+        else if (price + cost < isOnWay[to]) pays = true;
+      }
+      isOnWay[town] = null;
+    };
+    walk(0, 0);
+    return pays ? [] : best;
+  }`);
+});
+
+test("generous road: the usual mistakes give a wrong list", () => {
+  const tests = readTests("graph-bellman-ford").filter(({ input }) => input.roads);
+  const right = GRAPH_BELLMAN_FORD_SOLUTIONS.javascript;
+  const mistakes = {
+    "going through the roads only once": right.replace("return prices; // the", "continue; // the").replace("round <= n", "round <= 1").replace("return [];", "return prices;"),
+    "stopping one round too early": right.replace("round <= n", "round < n"),
+    "never noticing the circle": right.replace("return [];", "return prices;"),
+    "taking the same price for a lower one": right.replace("< prices[to]", "<= prices[to]"),
+    "roads that go both ways": right.replace("of roads)", "of [...roads, ...roads.map(([a, b, c]) => [b, a, c])])"),
+    "the goat's list, where a settled town stays settled": `function pricesWithGifts(n, roads) {
+      const prices = new Array(n).fill(Infinity);
+      const open = new Set(prices.keys());
+      prices[0] = 0;
+      while (open.size) {
+        const town = [...open].reduce((a, b) => (prices[b] < prices[a] ? b : a));
+        open.delete(town);
+        for (const [from, to, price] of roads) if (from === town && open.has(to)) prices[to] = Math.min(prices[to], prices[from] + price);
+      }
+      return prices;
+    }`,
+  };
+  for (const [name, code] of Object.entries(mistakes)) {
+    assert.notEqual(code, right, name);
+    assert.ok(!checkAnswers("graph-bellman-ford", tests, runJs("graph-bellman-ford", code, tests).stdout).every(Boolean), name);
+  }
+});
+
+speedTest("toll gates: the reference passes every test, and looking through every town for the cheapest is too slow", async () => {
+  await assertOnlyFastPasses("graph-dijkstra", GRAPH_DIJKSTRA_SOLUTIONS.javascript, `function cheapestWay(n, roads, start, goal) {
+    const roadsFrom = Array.from({ length: n }, () => []);
+    for (const [a, b, price] of roads) { roadsFrom[a].push([b, price]); roadsFrom[b].push([a, price]); }
+    const best = new Array(n).fill(Infinity);
+    const isSettled = new Array(n).fill(false);
+    best[start] = 0;
+    for (;;) {
+      let town = -1;
+      for (let i = 0; i < n; i++) if (!isSettled[i] && best[i] < Infinity && (town < 0 || best[i] < best[town])) town = i;
+      if (town < 0) return -1;
+      if (town === goal) return best[town];
+      isSettled[town] = true;
+      for (const [next, toll] of roadsFrom[town]) best[next] = Math.min(best[next], best[town] + toll);
+    }
+  }`);
+});
+
+speedTest("toll gates: taking the towns in the order they were found, again and again, is too slow", async () => {
+  await assertOnlyFastPasses("graph-dijkstra", GRAPH_DIJKSTRA_SOLUTIONS.javascript, `function cheapestWay(n, roads, start, goal) {
+    const roadsFrom = Array.from({ length: n }, () => []);
+    for (const [a, b, price] of roads) { roadsFrom[a].push([b, price]); roadsFrom[b].push([a, price]); }
+    const best = new Array(n).fill(Infinity);
+    const isInLine = new Array(n).fill(false);
+    best[start] = 0;
+    let line = [start];
+    while (line.length > 0) {
+      const next = [];
+      for (const town of line) {
+        isInLine[town] = false;
+        for (const [other, toll] of roadsFrom[town]) {
+          if (best[town] + toll >= best[other]) continue;
+          best[other] = best[town] + toll;
+          if (!isInLine[other]) { isInLine[other] = true; next.push(other); }
+        }
+      }
+      line = next;
+    }
+    return best[goal] === Infinity ? -1 : best[goal];
+  }`);
+});
+
+test("toll gates: the usual mistakes give a wrong price", () => {
+  const tests = readTests("graph-dijkstra").filter(({ input }) => input.roads);
+  const right = GRAPH_DIJKSTRA_SOLUTIONS.javascript;
+  const mistakes = {
+    "roads that go one way only": right.replace("        roadsFrom[b].push([a, price]);\n", ""),
+    "counting gates instead of coins": right.replace("roadsFrom[a].push([b, price]);", "roadsFrom[a].push([b, 1]);").replace("roadsFrom[b].push([a, price]);", "roadsFrom[b].push([a, 1]);"),
+    "keeping the first price of a town": right.replace("price + toll < best[next]", "best[next] === Infinity"),
+    "going on to the cheapest road, not the cheapest town": right.replace("add([best[next], next]);", "add([toll, next]);"),
+    "stopping when the goal is on the list": right.replace("add([best[next], next]);", "add([best[next], next]);\n                if (next === goal) return best[next];"),
+    "forgetting that there may be no way": right.replace("return -1;", "return best[goal];"),
+  };
+  for (const [name, code] of Object.entries(mistakes)) {
+    assert.notEqual(code, right, name);
+    assert.ok(!checkAnswers("graph-dijkstra", tests, runJs("graph-dijkstra", code, tests).stdout).every(Boolean), name);
+  }
+});
+
+speedTest("least rope: the reference passes every test, and tying captains without a rule is too slow", async () => {
+  const right = GRAPH_SPANNING_TREE_SOLUTIONS.javascript;
+  const noRule = right.replace("above[island] = above[above[island]]; // everybody we ask moves one step up", "");
+  assert.notEqual(noRule, right);
+  await assertOnlyFastPasses("graph-spanning-tree", right, noRule);
+});
+
+speedTest("least rope: growing one raft with a heap is fast too, and looking at all ropes each time is too slow", async () => {
+  await assertOnlyFastPasses("graph-spanning-tree", `function leastRope(n, ropes) {
+    const next = Array.from({ length: n }, () => []);
+    for (const [a, b, length] of ropes) { next[a].push([length, b]); next[b].push([length, a]); }
+    const heap = [[0, 0]];
+    const push = (item) => {
+      let i = heap.push(item) - 1;
+      while (i > 0 && heap[(i - 1) >> 1][0] > item[0]) { heap[i] = heap[(i - 1) >> 1]; i = (i - 1) >> 1; }
+      heap[i] = item;
+    };
+    const pop = () => {
+      const [top, last] = [heap[0], heap.pop()];
+      if (heap.length === 0) return top;
+      let i = 0;
+      for (;;) {
+        let child = 2 * i + 1;
+        if (child + 1 < heap.length && heap[child + 1][0] < heap[child][0]) child++;
+        if (child >= heap.length || heap[child][0] >= last[0]) break;
+        heap[i] = heap[child];
+        i = child;
+      }
+      heap[i] = last;
+      return top;
+    };
+    const isJoined = new Array(n).fill(false);
+    let total = 0, count = 0;
+    while (heap.length > 0) {
+      const [length, island] = pop();
+      if (isJoined[island]) continue;
+      isJoined[island] = true;
+      total += length;
+      count++;
+      for (const rope of next[island]) if (!isJoined[rope[1]]) push(rope);
+    }
+    return count === n ? total : -1;
+  }`, `function leastRope(n, ropes) {
+    const isJoined = new Array(n).fill(false);
+    isJoined[0] = true;
+    let total = 0;
+    for (let count = 1; count < n; count++) {
+      let best = null;
+      for (const rope of ropes) if (isJoined[rope[0]] !== isJoined[rope[1]] && (!best || rope[2] < best[2])) best = rope;
+      if (!best) return -1;
+      isJoined[best[0]] = isJoined[best[1]] = true;
+      total += best[2];
+    }
+    return total;
+  }`);
+});
+
+test("least rope: the usual mistakes give a wrong answer", () => {
+  const tests = readTests("graph-spanning-tree").filter(({ input }) => input.ropes);
+  const right = GRAPH_SPANNING_TREE_SOLUTIONS.javascript;
+  const mistakes = {
+    "taking the ropes as they come": right.replace(".sort((x, y) => x[2] - y[2])", ""),
+    "the longest first": right.replace("x[2] - y[2]", "y[2] - x[2]"),
+    "tying the islands and not their captains": right.replace("above[first] = second;", "above[a] = b;"),
+    "the cheapest ropes, whatever they join": right.replace("if (first === second) continue;", "if (left === 0) break;"),
+    "forgetting that it may be impossible": right.replace("left === 0 ? total : -1", "total"),
+  };
+  for (const [name, code] of Object.entries(mistakes)) {
+    assert.notEqual(code, right, name);
+    assert.ok(!checkAnswers("graph-spanning-tree", tests, runJs("graph-spanning-tree", code, tests).stdout).every(Boolean), name);
+  }
+});
+
+speedTest("loose isles: the reference passes every test, and always tying the first under the second is too slow", async () => {
+  await assertOnlyFastPasses("graph-union-find", GRAPH_UNION_FIND_SOLUTIONS.javascript, `function sameRaft(n, calls) {
+    const above = Array.from({ length: n }, (_, i) => i);
+    const find = (i) => { while (above[i] !== i) i = above[i]; return i; };
+    const answers = [];
+    for (const [isRope, a, b] of calls) {
+      const [x, y] = [find(a), find(b)];
+      if (isRope) above[x] = y; else answers.push(x === y ? 1 : 0);
+    }
+    return answers;
+  }`);
+});
+
+speedTest("loose isles: either habit alone is enough, and tying the second under the first is too slow", async () => {
+  const right = GRAPH_UNION_FIND_SOLUTIONS.javascript;
+  const noSizes = right.replace("sizes[small] > sizes[large]", "false");
+  assert.notEqual(noSizes, right);
+  await assertOnlyFastPasses("graph-union-find", noSizes, `function sameRaft(n, calls) {
+    const above = Array.from({ length: n }, (_, i) => i);
+    const find = (i) => { while (above[i] !== i) i = above[i]; return i; };
+    const answers = [];
+    for (const [isRope, a, b] of calls) {
+      const [x, y] = [find(a), find(b)];
+      if (isRope) above[y] = x; else answers.push(x === y ? 1 : 0);
+    }
+    return answers;
+  }`);
+});
+
+speedTest("loose isles: giving a whole raft its new captain is too slow", async () => {
+  await assertOnlyFastPasses("graph-union-find", `function sameRaft(n, calls) {
+    const above = Array.from({ length: n }, (_, i) => i);
+    const sizes = new Array(n).fill(1);
+    const find = (i) => { while (above[i] !== i) i = above[i]; return i; };
+    const answers = [];
+    for (const [isRope, a, b] of calls) {
+      const [x, y] = [find(a), find(b)];
+      if (!isRope) { answers.push(x === y ? 1 : 0); continue; }
+      if (x === y) continue;
+      const [small, large] = sizes[x] > sizes[y] ? [y, x] : [x, y];
+      above[small] = large;
+      sizes[large] += sizes[small];
+    }
+    return answers;
+  }`, `function sameRaft(n, calls) {
+    const captains = Array.from({ length: n }, (_, i) => i);
+    const answers = [];
+    for (const [isRope, a, b] of calls) {
+      const [x, y] = [captains[a], captains[b]];
+      if (!isRope) answers.push(x === y ? 1 : 0);
+      else if (x !== y) for (let i = 0; i < n; i++) if (captains[i] === x) captains[i] = y;
+    }
+    return answers;
+  }`);
+});
+
+test("loose isles: the usual mistakes give a wrong answer", () => {
+  const tests = readTests("graph-union-find").filter(({ input }) => input.calls);
+  const right = GRAPH_UNION_FIND_SOLUTIONS.javascript;
+  const mistakes = {
+    "tying the islands and not their captains": right.replace("above[small] = large;", "above[a] = b;").replace("while (above[island] !== captain) {", "while (false) {"),
+    "asking only one step up": right.replace("while (above[captain] !== captain) captain", "captain").replace("while (above[island] !== captain) {", "while (false) {"),
+    "answering at the end": right.replace("answers.push(small === large ? 1 : 0);", "answers.push([a, b]);").replace("return answers;", "return answers.map(([a, b]) => (findCaptain(a) === findCaptain(b) ? 1 : 0));"),
+    "answering the ropes too": right.replace("if (!isRope) {", "if (isRope) answers.push(1); if (!isRope) {"),
+  };
+  for (const [name, code] of Object.entries(mistakes)) {
+    assert.notEqual(code, right, name);
+    assert.ok(!checkAnswers("graph-union-find", tests, runJs("graph-union-find", code, tests).stdout).every(Boolean), name);
+  }
+});
+
+speedTest("after-yous: the reference passes every test, and looking for the next zero from the start is too slow", async () => {
+  await assertOnlyFastPasses("graph-order", GRAPH_ORDER_SOLUTIONS.javascript, `function startingOrder(n, ribbons) {
+    const lets = Array.from({ length: n }, () => []);
+    const numbers = new Array(n).fill(0);
+    for (const [a, b] of ribbons) { lets[a].push(b); numbers[b]++; }
+    const order = [];
+    for (;;) {
+      const clerk = numbers.indexOf(0);
+      if (clerk < 0) return order.length === n ? order : [];
+      numbers[clerk] = -1;
+      order.push(clerk);
+      for (const other of lets[clerk]) numbers[other]--;
+    }
+  }`);
+});
+
+speedTest("after-yous: going over all the ribbons until nothing changes is too slow", async () => {
+  await assertOnlyFastPasses("graph-order", GRAPH_ORDER_SOLUTIONS.javascript, `function startingOrder(n, ribbons) {
+    const turn = new Array(n).fill(0);
+    for (let round = 0, isChanged = true; isChanged; round++) {
+      if (round > n) return [];
+      isChanged = false;
+      for (const [a, b] of ribbons) if (turn[b] <= turn[a]) { turn[b] = turn[a] + 1; isChanged = true; }
+    }
+    return turn.map((_, i) => i).sort((a, b) => turn[a] - turn[b]);
+  }`);
+});
+
+test("after-yous: every order that works is accepted, and nothing else", () => {
+  const input = { n: 5, ribbons: [[0, 2], [1, 2], [2, 3], [2, 4]] };
+  for (const order of [[0, 1, 2, 3, 4], [1, 0, 2, 4, 3]]) assert.ok(isCorrectAnswer("graph-order", input, order));
+  for (const order of [[], [0, 2, 1, 3, 4], [0, 1, 2, 3], [0, 1, 2, 3, 3], [0, 1, 2, 3, 4, 4], [0, 1, 2, 3, 5], null, true]) assert.ok(!isCorrectAnswer("graph-order", input, order), JSON.stringify(order));
+  const circle = { n: 3, ribbons: [[0, 1], [1, 0]] };
+  assert.ok(isCorrectAnswer("graph-order", circle, []));
+  for (const order of [[2], [0, 1, 2], null]) assert.ok(!isCorrectAnswer("graph-order", circle, order));
+});
+
+test("after-yous: the usual mistakes give a wrong order", () => {
+  const tests = readTests("graph-order").filter(({ input }) => input.ribbons);
+  const right = GRAPH_ORDER_SOLUTIONS.javascript;
+  const mistakes = {
+    "reading the ribbons the wrong way round": right.replace("[a, b] of ribbons", "[b, a] of ribbons"),
+    "giving back whoever could go in": right.replace("line.length === n ? line : []", "line"),
+    "joining the line when the first one has gone in": right.replace("if (numbers[other] === 0) line.push", "if (!line.includes(other)) line.push"),
+    "sorting by the number at the start": "const startingOrder = (n, ribbons) => { const c = new Array(n).fill(0); ribbons.forEach(([, b]) => c[b]++); return c.map((_, i) => i).sort((a, b) => c[a] - c[b]); };",
+    "starting from the first clerk only": right.replace("i < n; i++", "i < 1; i++"),
+  };
+  for (const [name, code] of Object.entries(mistakes)) {
+    assert.notEqual(code, right, name);
+    const { stdout } = runJs("graph-order", code, tests);
+    assert.ok(!checkAnswers("graph-order", tests, stdout).every(Boolean), name);
   }
 });
 

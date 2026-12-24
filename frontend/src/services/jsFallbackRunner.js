@@ -1,6 +1,6 @@
 import { LIST_NODE_JS } from "../challenges/linked-list/listNode";
 import { TREE_NODE_JS } from "../challenges/depth-first/treeNode";
-import { generateBridges, generateCalls, generateRing, generateHeights, generateLetters, generateStrikes, generateValues, isCorrectAnswer, nestWords, placesInOrder } from "../challenges/verify";
+import { generateBridges, generateCalls, generateGifts, generateRing, generateHeights, generateLetters, generateMeasuredRopes, generateRopes, generateRow, generateStrikes, generateTolls, generateValues, isCorrectAnswer, nestWords, placesInOrder } from "../challenges/verify";
 
 /**
  * Runs JavaScript submissions in the browser when the execution service is
@@ -109,6 +109,93 @@ const INPUT_GENERATORS = {
     return { n, bridges, start: randomInt(0, n - 1), goal: randomInt(0, n - 1) };
   },
   "graph-two-colours": (i) => (i === 0 ? { n: 200_001, bridges: generateRing(200_001) } : randomIslands(-1)),
+  "graph-order": (i) => {
+    // One long row that looking through everybody again can't finish in time
+    if (i === 0) return { n: 200_000, ribbons: generateRow(200_000) };
+    const n = i === 1 ? randomInt(1, 3) : randomInt(5, 12);
+    const places = Array.from({ length: n }, Math.random); // a hidden order
+    const ribbons = Array.from({ length: randomInt(n - 1, n + 4) }, () => [randomInt(0, n - 1), randomInt(0, n - 1)])
+      .filter(([a, b]) => a !== b);
+    const inOrder = ribbons.map(([a, b]) => (places[a] < places[b] ? [a, b] : [b, a]));
+    // Every other time all ribbons follow the hidden order, so there is no circle. Once there surely is one.
+    if (i % 2) return { n, ribbons: inOrder };
+    return { n, ribbons: i === 4 ? [...inOrder, ...inOrder.slice(0, 1).map(([a, b]) => [b, a])] : ribbons };
+  },
+  "graph-union-find": (i) => {
+    // Two long rafts that tying without a rule can't finish in time
+    if (i === 0) return { n: 200_000, calls: generateRopes(200_000) };
+    // Few islands once. After that enough calls to climb over several ropes.
+    const n = i === 1 ? randomInt(1, 3) : randomInt(6, 12);
+    return { n, calls: Array.from({ length: i === 1 ? 6 : randomInt(20, 40) }, () => [randomInt(0, 1), randomInt(0, n - 1), randomInt(0, n - 1)]) };
+  },
+  "graph-floyd-warshall": (i) => {
+    // Where trying every way can't finish in time
+    if (i === 0) return { n: 200, roads: generateGifts(200) };
+    const n = randomInt(6, 9);
+    // Every town has a height, and going down pays. So no circle can pay.
+    const heights = Array.from({ length: n }, () => randomInt(-9, 9));
+    const road = (from, to, extra) => [from, to, heights[to] - heights[from] + extra];
+    const row = Array.from({ length: n }, (_, town) => town).sort(() => Math.random() - 0.5);
+    // One long way in a random order. At its first town nobody ever arrives
+    const roads = row.slice(1).map((town, k) => road(row[k], town, randomInt(0, 2)));
+    for (let k = 0; k < n; k++) {
+      const [from, to] = [randomInt(0, n - 1), randomInt(1, n - 1)];
+      if (row[to] !== from) roads.push(road(from, row[to], randomInt(1, 9)));
+    }
+    const [from, to, price] = roads[randomInt(0, n - 2)];
+    roads.push([from, to, price + randomInt(1, 5)]); // the same road once more, and dearer
+    return { n, roads };
+  },
+  "graph-bellman-ford": (i) => {
+    // The tickets in the worst order, where trying every way can't finish in time
+    if (i === 0) return { n: 1500, roads: generateGifts(1500) };
+    const n = randomInt(6, 9);
+    const row = [0, ...Array.from({ length: n - 1 }, (_, town) => town + 1).sort(() => Math.random() - 0.5)];
+    // Every town has a height, and going down pays. So no circle can pay, except for the one added below.
+    const heights = Array.from({ length: n }, () => randomInt(-9, 9));
+    const road = (from, to, extra) => [from, to, heights[to] - heights[from] + extra];
+    const roads = row.slice(1).map((town, k) => road(row[k], town, randomInt(0, 1))).reverse();
+    const inRow = [...roads].reverse();
+    for (let k = 0; k < n; k++) {
+      const [from, to] = [randomInt(0, n - 1), randomInt(0, n - 1)];
+      if (from !== to) roads.push(road(from, to, randomInt(2, 6)));
+    }
+    if (i <= 3) {
+      // Back along the row: once this gives back exactly what was paid, and twice it gives a little more
+      const from = randomInt(3, n - 1);
+      const to = randomInt(0, from - 2);
+      const paid = inRow.slice(to, from).reduce((sum, [, , price]) => sum + price, 0);
+      roads.push([row[from], row[to], -paid - (i === 1 ? 0 : 1)]);
+    }
+    return { n, roads: i % 2 ? roads : roads.sort(() => Math.random() - 0.5) };
+  },
+  "graph-dijkstra": (i) => {
+    // A long list that looking through every town can't finish in time
+    if (i === 0) return { n: 100_000, roads: generateTolls(100_000), start: 0, goal: 99_999 };
+    if (i === 1) return { n: 3, roads: [[0, 1, randomInt(0, 9)]], start: 0, goal: randomInt(0, 2) };
+    // A row in a hidden order that is cheap to follow, and dearer roads that skip a part of it
+    const n = randomInt(6, 10);
+    const row = Array.from({ length: n }, (_, town) => town).sort(() => Math.random() - 0.5);
+    const roads = row.slice(1).map((town, k) => (Math.random() < 0.5 ? [row[k], town] : [town, row[k]])).map(([a, b]) => [a, b, randomInt(0, 4)]);
+    for (let k = 0; k < n; k++) {
+      const from = randomInt(0, n - 3);
+      const to = randomInt(from + 2, n - 1);
+      roads.push([row[from], row[to], randomInt(1, 4 * (to - from))]);
+    }
+    if (i === 4) return { n: n + 1, roads, start: row[0], goal: n }; // nothing leads there
+    return { n, roads: roads.sort(() => Math.random() - 0.5), start: row[0], goal: row[n - 1] };
+  },
+  "graph-spanning-tree": (i) => {
+    // Two long rafts, and many ropes that go round in a circle
+    if (i === 0) return { n: 200_000, ropes: generateMeasuredRopes(200_000) };
+    const n = i === 1 ? randomInt(1, 3) : randomInt(5, 9);
+    const rope = (a, b) => [a, b, randomInt(1, 15)];
+    const ropes = Array.from({ length: randomInt(n - 1, 2 * n) }, () => rope(randomInt(0, n - 1), randomInt(0, n - 1))).filter(([a, b]) => a !== b);
+    if (i === 4) return { n: n + 1, ropes }; // nothing reaches the last island
+    // Every other time there surely is a way to join everybody
+    const joins = i % 2 ? Array.from({ length: n - 1 }, (_, a) => rope(a + 1, randomInt(0, a))) : [];
+    return { n, ropes: [...ropes, ...joins] };
+  },
   "monotonic-stack": (i) => {
     // One long row that looking along it for each statue can't finish in time
     if (i === 0) return { heights: generateHeights(600_000) };

@@ -45,6 +45,9 @@ const TYPEWRITER_SPEED = 24;
 const SPEAKER_COLORS = {
   GRANDMASTER: "#f0e0a0", ECHO: "#c9a3ff", LEAVES: "#a6e07a", LANTERNS: "#ffc457", BIRD: "#8fd0ff", DUCK: "#b4b9c4",
   SIGNPOST: "#e8b878", "RED POSTMASTER": "#ff8a7a", "BLUE POSTMASTER": "#8ab4ff",
+  "A CLERK": "#ffb3d1", "ANOTHER CLERK": "#a9e6c4",
+  "CAPTAIN OF ELEVEN": "#ffb07a", "CAPTAIN OF ONE": "#7fe0d8",
+  TOLLKEEPER: "#f2a65a", GOAT: "#ffffff", HOST: "#c8ec8a", ACCOUNTANT: "#9fd8b0",
 };
 
 // ─── Safe Bounding Box Helper ─────────────────────────────────────────────────
@@ -320,7 +323,20 @@ export class RegionScene extends Phaser.Scene {
     this.quests.find((quest) => quest.challengeId === challengeId)?.handleCodePassed();
   }
 
-  // ─── Leaving ───────────────────────────────────────────────────────────────
+  // ─── Arriving and leaving ──────────────────────────────────────────────────
+  /** The first words of a region. They wait their turn if the hero has already found someone to talk to. */
+  greet(lines) {
+    if (this.hasArrived || this.isTransitioning) return;
+    if (this.isDialogueActive || this.isPuzzleOpen()) {
+      this.time.delayedCall(1000, () => this.greet(lines));
+      return;
+    }
+    this.startDialogue(lines, () => {
+      this.hasArrived = true;
+      this.triggerAutosave();
+    });
+  }
+
   /** Fades out and walks into another region, at (x, y) there. */
   travelTo(sceneKey, x, y) {
     if (this.isTransitioning) return;

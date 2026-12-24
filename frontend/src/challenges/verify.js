@@ -88,6 +88,102 @@ export function generateRing(length) {
   return bridges;
 }
 
+/** Who comes where in the long row of a speed test: the first, the last, the second, the last but one, and so on. */
+const placeInRow = (length, i) => (i % 2 ? length - (i + 1) / 2 : i / 2);
+
+/**
+ * One long row of clerks who wait for each other, last ribbon first. Looking for the next one
+ * from either end takes ages. The backend harnesses use the same formula.
+ */
+export function generateRow(length) {
+  return Array.from({ length: length - 1 }, (_, i) => [placeInRow(length, length - 2 - i), placeInRow(length, length - 1 - i)]);
+}
+
+/** Whether a list has everybody once, and nobody before someone they wait for. */
+function isInOrder(n, ribbons, order) {
+  if (!Array.isArray(order) || order.length !== n) return false;
+  const places = new Map(order.map((clerk, place) => [clerk, place]));
+  return Array.from({ length: n }, (_, i) => i).every((i) => places.has(i)) && ribbons.every(([a, b]) => places.get(a) < places.get(b));
+}
+
+/** Whether some clerks wait for each other. Takes away everybody for whom nobody is waiting, until nobody can be taken. */
+function hasCircle(n, ribbons) {
+  const waiting = new Array(n).fill(0); // how many wait for each clerk
+  const waitsFor = Array.from({ length: n }, () => []);
+  for (const [a, b] of ribbons) {
+    waiting[a]++;
+    waitsFor[b].push(a);
+  }
+  const free = waiting.flatMap((count, i) => (count === 0 ? [i] : []));
+  for (const clerk of free) for (const other of waitsFor[clerk]) if (--waiting[other] === 0) free.push(other);
+  return free.length < n;
+}
+
+/**
+ * Ropes and questions for a speed test. The first half of the islands is tied from one side and
+ * the second half from the other, so tying without a rule makes one of them very long. The
+ * backend harnesses use the same formula.
+ */
+export function generateRopes(length) {
+  const half = length / 2;
+  return Array.from({ length: half - 1 }, (_, i) => {
+    const other = (i * 7919) % half;
+    return [[1, i, i + 1], [0, 0, other], [1, half + i + 1, half + i], [0, half + other, half]];
+  }).flat();
+}
+
+/** Ropes with a length, in no order, for a speed test: two long rafts, many ropes that go round in a circle, and one that joins the two. */
+export function generateMeasuredRopes(length) {
+  const half = length / 2;
+  const ropes = [[0, half, half]];
+  for (let k = 0; k + 1 < half; k++) {
+    const i = (k + half / 2) % (half - 1);
+    const size = 1 + Math.floor(i / 8);
+    const other = 1 + ((i * 7919) % (i + 1));
+    ropes.push([i, i + 1, size], [0, other, size + 1], [half + i + 1, half + i, size], [half + other, half, size + 1]);
+  }
+  return ropes;
+}
+
+/** Islands that can be tied together. Keeps a list of every raft, and moves the shorter one. */
+function makeRafts(n) {
+  const rafts = Array.from({ length: n }, (_, i) => [i]); // the raft of each island
+  return {
+    isOne: (a, b) => rafts[a] === rafts[b],
+    join(a, b) {
+      const [short, long] = rafts[a].length < rafts[b].length ? [rafts[a], rafts[b]] : [rafts[b], rafts[a]];
+      for (const island of short) {
+        long.push(island);
+        rafts[island] = long;
+      }
+    },
+  };
+}
+
+/** The answer to every question about rafts. */
+function answerRafts(n, calls) {
+  const rafts = makeRafts(n);
+  const answers = [];
+  for (const [isRope, a, b] of calls) {
+    if (!isRope) answers.push(rafts.isOne(a, b) ? 1 : 0);
+    else if (!rafts.isOne(a, b)) rafts.join(a, b);
+  }
+  return answers;
+}
+
+/** The least rope that joins everybody, or -1. */
+function leastRopeFor(n, ropes) {
+  const rafts = makeRafts(n);
+  let [total, left] = [0, n - 1];
+  for (const [a, b, length] of [...ropes].sort((x, y) => x[2] - y[2])) {
+    if (rafts.isOne(a, b)) continue;
+    rafts.join(a, b);
+    total += length;
+    left--;
+  }
+  return left === 0 ? total : -1;
+}
+
 /** Whether every bridge can have two colours. Joins islands into groups, and keeps for each its side of the group. */
 function haveTwoSides(n, bridges) {
   const above = Array.from({ length: n }, (_, i) => i);
@@ -128,6 +224,72 @@ function bridgesBetween(n, bridges, start, goal) {
   }
   return -1;
 }
+
+/** Roads with a price for a speed test. One leads from town 0 to every other, and a long row of cheap ones is a little cheaper each time. */
+export function generateTolls(length) {
+  const roads = [];
+  for (let i = length - 1; i > 0; i--) {
+    const other = (i * 7919) % i;
+    roads.push([0, i, 5 * i + 1], [i - 1, i, 1 + ((i * 7919) % 5)]);
+    if (i % 2) roads.push([i, other, 5 * (i - other) + 2]);
+  }
+  return roads;
+}
+
+/** The lowest price from one town to another, or -1. Goes over all roads, back and forth, until no price falls any more. */
+function lowestPrice(n, roads, start, goal) {
+  const prices = new Array(n).fill(Infinity);
+  prices[start] = 0;
+  const back = [...roads].reverse();
+  for (let hasFallen = true; hasFallen;) {
+    hasFallen = false;
+    for (const list of [back, roads]) {
+      for (const [a, b, price] of list) {
+        for (const [from, to] of [[a, b], [b, a]]) {
+          if (prices[from] + price >= prices[to]) continue;
+          prices[to] = prices[from] + price;
+          hasFallen = true;
+        }
+      }
+    }
+  }
+  return prices[goal] === Infinity ? -1 : prices[goal];
+}
+
+/** One-way roads for a speed test, from the last to the first. So each round gets the price of only one more town right. */
+export function generateGifts(length) {
+  const roads = [];
+  for (let i = length - 1; i > 0; i--) {
+    roads.push([i - 1, i, ((i * 7919) % 5) - 1]);
+    if (i > 1) roads.push([i - 2, i, 7 + (i % 3)]);
+  }
+  return roads;
+}
+
+/** The lowest price of each town from `start` when some roads pay, or an empty list. Follows whatever fell, town by town. */
+function pricesFromGate(n, roads, start = 0) {
+  const roadsFrom = Array.from({ length: n }, () => []);
+  roads.forEach(([from, to, price]) => roadsFrom[from].push([to, price]));
+  const prices = new Array(n).fill(Infinity);
+  const steps = new Array(n).fill(0); // how many roads the way to each town has
+  prices[start] = 0;
+  const line = new Set([start]);
+  for (const town of line) {
+    line.delete(town); // it goes to the end of the line if it falls again
+    for (const [to, price] of roadsFrom[town]) {
+      if (prices[town] + price >= prices[to]) continue;
+      prices[to] = prices[town] + price;
+      steps[to] = steps[town] + 1;
+      if (steps[to] >= n) return []; // some town is on this way twice
+      line.add(to);
+    }
+  }
+  return prices;
+}
+
+/** The lowest price from every town to every other, each row on its own. 1000000 where there is no way. */
+const tableOfPrices = (n, roads) =>
+  Array.from({ length: n }, (_, start) => pricesFromGate(n, roads, start).map((price) => (price === Infinity ? 1000000 : price)));
 
 const sameList = (received, expected) =>
   Array.isArray(received) && received.length === expected.length && received.every((value, i) => value === expected[i]);
@@ -180,6 +342,27 @@ function valuesUpFrom(tree, value) {
 
 const VERIFIERS = {
   "graph-two-colours": ({ length, n, bridges }, received) => received === haveTwoSides(length ?? n, bridges ?? generateRing(length)),
+
+  "graph-union-find": ({ length, n, calls }, received) =>
+    sameList(received, length ? summarise(answerRafts(length, generateRopes(length))) : answerRafts(n, calls)),
+
+  "graph-floyd-warshall": ({ length, n, roads }, received) => {
+    if (length) return sameList(received, summarise(tableOfPrices(length, generateGifts(length)).flat()));
+    return Array.isArray(received) && received.length === n && tableOfPrices(n, roads).every((row, i) => sameList(received[i], row));
+  },
+
+  "graph-bellman-ford": ({ length, n, roads }, received) =>
+    sameList(received, length ? summarise(pricesFromGate(length, generateGifts(length))) : pricesFromGate(n, roads)),
+
+  "graph-dijkstra": ({ length, n, roads, start, goal }, received) =>
+    received === (length ? lowestPrice(length, generateTolls(length), 0, length - 1) : lowestPrice(n, roads, start, goal)),
+
+  "graph-spanning-tree": ({ length, n, ropes }, received) => received === leastRopeFor(length ?? n, ropes ?? generateMeasuredRopes(length)),
+
+  "graph-order": ({ length, n, ribbons }, received) => {
+    if (length) return sameList(received, summarise(Array.from({ length }, (_, i) => placeInRow(length, i))));
+    return hasCircle(n, ribbons) ? sameList(received, []) : isInOrder(n, ribbons, received);
+  },
 
   "graph-breadth-first": ({ length, n, bridges, start, goal }, received) =>
     received === (length ? bridgesBetween(length, generateBridges(length), 0, length - 1) : bridgesBetween(n, bridges, start, goal)),

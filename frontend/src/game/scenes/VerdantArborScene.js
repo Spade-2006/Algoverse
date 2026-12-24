@@ -123,21 +123,8 @@ export default class VerdantArborScene extends RegionScene {
 
     if (!this.hasArrived) {
       this.showTitleCard("VERDANT ARBOR", "it passes things on");
-      this.time.delayedCall(3800, () => this.greet());
+      this.time.delayedCall(3800, () => this.greet(ARRIVAL));
     }
-  }
-
-  /** The first gossip. Waits its turn if the hero has already found someone to talk to. */
-  greet() {
-    if (this.hasArrived || this.isTransitioning) return;
-    if (this.isDialogueActive || this.isPuzzleOpen()) {
-      this.time.delayedCall(1000, () => this.greet());
-      return;
-    }
-    this.startDialogue(ARRIVAL, () => {
-      this.hasArrived = true;
-      this.triggerAutosave();
-    });
   }
 
   createHole({ x, y }) {

@@ -7,7 +7,7 @@
 
 const COLUMNS = 6;
 const ROWS = 3;
-const NAMES = ["Mill", "Elm", "Duck", "Hook", "Bell", "Moss", "Fig", "Rope", "Salt", "Pea", "Crab", "Tin", "Hen", "Owl"];
+export const NAMES = ["Mill", "Elm", "Duck", "Hook", "Bell", "Moss", "Fig", "Rope", "Salt", "Pea", "Crab", "Tin", "Hen", "Owl"];
 
 export const random = (n) => Math.floor(Math.random() * n);
 export const pickOne = (list) => list[random(list.length)];
@@ -75,11 +75,11 @@ export function growLake(pieces) {
   }
 }
 
-/** Gives each cell its name, and its neighbours from left to right. */
-export function nameIsles({ cells, bridges }) {
-  const names = shuffle(NAMES);
+/** Gives each cell a name, and its neighbours from left to right. */
+export function nameIsles({ cells, bridges }, names = NAMES) {
+  const mixed = shuffle(names);
   return cells.map(([column, row], i) => ({
-    column, row, name: names[i],
+    column, row, name: mixed[i],
     neighbours: bridges
       .filter((bridge) => bridge.includes(i))
       .map(([a, b]) => (a === i ? b : a))

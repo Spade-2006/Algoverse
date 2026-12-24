@@ -1,0 +1,17 @@
+{
+  "id": "graph-bellman-ford",
+  "title": "Bellman-Ford — The Generous Road",
+  "domain": "THE SALT ROADS",
+  "functionName": "pricesWithGifts",
+  "timeComplexity": "O(n * r)",
+  "spaceComplexity": "O(n)",
+  "description": "There are n towns, numbered from 0 to n - 1. Each road is [from, to, price] and goes one way only. If the price is below 0, the road pays the traveller that much. Return a list with the lowest price of getting from town 0 to each town, in the order of the towns. If there is a circle that pays more than it takes, one could walk round it for ever, and no price is ever the last one. Then return an empty list. The goat's list from the Toll Gates gives wrong prices here.",
+  "inputSignature": [
+    { "name": "n", "type": "int" },
+    { "name": "roads", "type": "int[][]" }
+  ],
+  "outputSignature": {
+    "type": "int[]"
+  },
+  "notes": "Every town can be reached from town 0. A circle that gives back exactly what it took does not pay for ever. There may be several roads between the same two towns. One test has 1,500 towns and almost 3,000 roads, so trying every way takes far too long, but going through all the roads once for each town does not."
+}

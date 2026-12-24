@@ -40,9 +40,10 @@ The two halves talk only through `gameEvents`:
 | `PlainsOfOriginsScene` | Quests 2 to 6. Quest 2 is inside the scene |
 | `TempleOfEchoesScene` | Quests 7 to 11 |
 | `VerdantArborScene` | Quests 12 to 16 |
-| `PaperIslesScene` | Quests 17 to 21 (17 and 18 are built) |
+| `PaperIslesScene` | Quests 17 to 21 |
+| `SaltRoadsScene` | Quests 22 to 24 |
 
-The last three extend `RegionScene` (`regionScene.js`), which has the hero, the controls, the
+The last four extend `RegionScene` (`regionScene.js`), which has the hero, the controls, the
 dialogue box, the camera, saving and travelling. A new region needs a map, a list of quests and
 whatever is special about the place.
 

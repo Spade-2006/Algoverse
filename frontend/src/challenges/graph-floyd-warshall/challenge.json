@@ -1,0 +1,17 @@
+{
+  "id": "graph-floyd-warshall",
+  "title": "Floyd-Warshall — The Table of Towns",
+  "domain": "THE SALT ROADS",
+  "functionName": "everyPrice",
+  "timeComplexity": "O(n^3)",
+  "spaceComplexity": "O(n^2)",
+  "description": "There are n towns, numbered from 0 to n - 1. Each road is [from, to, price] and goes one way only. If the price is below 0, the road pays the traveller that much. Return the whole wall: a table with n rows and n columns, where table[a][b] is the lowest price of getting from town a to town b. From a town to itself it is 0. If there is no way from a to b, write 1000000 there.",
+  "inputSignature": [
+    { "name": "n", "type": "int" },
+    { "name": "roads", "type": "int[][]" }
+  ],
+  "outputSignature": {
+    "type": "int[][]"
+  },
+  "notes": "No circle pays more than it takes, and no real price comes anywhere near 1000000. There may be several roads from one town to another. One test has 200 towns, so trying every way takes far too long, but three loops do not."
+}

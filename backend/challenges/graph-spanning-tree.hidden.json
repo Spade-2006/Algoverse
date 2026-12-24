@@ -1,0 +1,16 @@
+{
+  "hidden": [
+    {"id":"hidden-1","name":"One island alone","input":{"n":1,"ropes":[]},"expected":0},
+    {"id":"hidden-2","name":"Two islands and no rope","input":{"n":2,"ropes":[]},"expected":-1},
+    {"id":"hidden-3","name":"Several ropes between the same two","input":{"n":2,"ropes":[[0,1,9],[1,0,4],[0,1,6]]},"expected":4},
+    {"id":"hidden-4","name":"All of the same length","input":{"n":5,"ropes":[[0,1,5],[1,2,5],[2,3,5],[3,4,5],[4,0,5],[0,2,5]]},"expected":20},
+    {"id":"hidden-5","name":"The longest one is needed","input":{"n":4,"ropes":[[2,3,100],[0,1,1],[1,2,2],[0,2,3]]},"expected":103},
+    {"id":"hidden-6","name":"Two rafts, then one","input":{"n":6,"ropes":[[0,1,1],[1,2,2],[0,2,3],[3,4,1],[4,5,2],[3,5,3],[2,3,8],[0,5,7]]},"expected":13},
+    {"id":"hidden-7","name":"The nearest neighbour misleads","input":{"n":5,"ropes":[[0,1,1],[0,2,2],[0,3,3],[0,4,4],[1,2,9],[2,3,9],[3,4,9]]},"expected":10},
+    {"id":"hidden-8","name":"One island is left out","input":{"n":5,"ropes":[[0,1,2],[1,2,2],[2,3,2],[3,0,2],[0,2,1]]},"expected":-1},
+    {"id":"hidden-9","name":"Eight islands, and the ropes mixed up","input":{"n":8,"ropes":[[6,7,14],[2,5,4],[0,1,4],[7,1,11],[2,3,7],[7,6,1],[5,4,10],[0,7,8],[3,5,14],[6,5,2],[1,2,8],[3,4,9]]},"expected":35},
+    {"id":"hidden-10","name":"Every rope is needed","input":{"n":6,"ropes":[[5,4,6],[4,3,5],[3,2,4],[2,1,3],[1,0,2]]},"expected":20},
+    {"id":"hidden-11","name":"Everybody with everybody","input":{"n":5,"ropes":[[0,1,12],[0,2,7],[0,3,9],[0,4,3],[1,2,8],[1,3,2],[1,4,10],[2,3,6],[2,4,11],[3,4,5]]},"expected":16},
+    {"id":"hidden-12","name":"Almost four hundred thousand ropes","input":{"length":200000}}
+  ]
+}

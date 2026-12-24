@@ -115,6 +115,48 @@ const TRACKS = {
     chords: [[41, 53, 56, 60], [47, 54, 59, 62], [41, 53, 56, 60], [46, 53, 58, 61]],
     melody: [65, 68, 70, 72, 75, 77],
   },
+  // The same song as the captains', when there is only one rope left, and nobody is pulling
+  lastrope: {
+    chordSeconds: 4.2, wave: "triangle", pluckChance: 0.55,
+    chords: [[50, 57, 62, 66], [47, 54, 59, 62], [43, 55, 59, 62], [45, 57, 61, 64]],
+    melody: [66, 69, 71, 74, 76, 78],
+  },
+  // A song for pulling on ropes
+  captains: {
+    chordSeconds: 2.6, wave: "triangle", pluckChance: 0.65,
+    chords: [[50, 57, 62, 65], [48, 55, 60, 64], [50, 57, 62, 65], [45, 57, 60, 64]],
+    melody: [62, 65, 67, 69, 72, 74],
+  },
+  // A small dance in which every step waits for the other one
+  clerks: {
+    chordSeconds: 3.6, wave: "triangle", pluckChance: 0.6,
+    chords: [[48, 55, 60, 64], [43, 55, 59, 62], [45, 57, 60, 64], [43, 53, 59, 62]],
+    melody: [67, 72, 74, 76, 79, 84],
+  },
+  // Wide and dry, with a long way between one note and the next
+  salt: {
+    chordSeconds: 7.5, wave: "sine", pluckChance: 0.34,
+    chords: [[40, 52, 55, 59], [45, 52, 57, 60], [43, 50, 55, 59], [40, 47, 55, 59]],
+    melody: [64, 67, 69, 71, 74, 76],
+  },
+  // The step of a goat that knows the way, and has all day
+  tolls: {
+    chordSeconds: 3.6, wave: "triangle", pluckChance: 0.75,
+    chords: [[45, 57, 60, 64], [43, 55, 59, 62], [41, 53, 57, 60], [40, 52, 56, 59]],
+    melody: [69, 71, 72, 74, 76, 81],
+  },
+  // A waltz for somebody who keeps handing you things
+  gifts: {
+    chordSeconds: 2.7, wave: "triangle", pluckChance: 0.85,
+    chords: [[48, 55, 60, 64], [53, 57, 60, 65], [55, 59, 62, 67], [48, 55, 60, 64], [45, 57, 60, 64], [53, 57, 60, 65], [55, 59, 62, 65]],
+    melody: [72, 74, 76, 79, 81, 84],
+  },
+  // Two, and two, and two, by somebody who does not want to arrive
+  sums: {
+    chordSeconds: 3.2, wave: "triangle", pluckChance: 0.8,
+    chords: [[45, 52, 57, 60], [45, 52, 57, 62], [41, 53, 57, 60], [43, 55, 59, 62]],
+    melody: [69, 69, 72, 72, 76, 76],
+  },
   rounds: {
     chordSeconds: 4.5, wave: "triangle", pluckChance: 0.7,
     chords: [[41, 53, 57, 60], [48, 52, 55, 60], [46, 53, 58, 62], [43, 55, 59, 62]],

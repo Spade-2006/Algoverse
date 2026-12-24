@@ -23,12 +23,12 @@ the Soul-Bind Pillars (called `quest1` in the code and "Quest I" in the README).
 | 15 (built) | Quest 16: The Last Letters, and an ending for the Arbor | Heap |
 | 16 (built) | The Paper Isles, and Quest 17: The First Round | Breadth First Search on a graph |
 | 17 (built) | Quest 18: The Two Postmasters | Two Colours (Depth First Search on a graph) |
-| 18 | Quest 19: The After-Yous | Topological Sort |
-| 19 | Quest 20: The Loose Isles | Union-Find |
-| 20 | Quest 21: The Least Rope, and an ending for the Isles | Minimum Spanning Tree |
-| 21 | The Salt Roads, and Quest 22: The Toll Gates | Dijkstra |
-| 22 | Quest 23: The Generous Road | Bellman-Ford |
-| 23 | Quest 24: The Table of Towns | Floyd-Warshall |
+| 18 (built) | Quest 19: The After-Yous | Topological Sort |
+| 19 (built) | Quest 20: The Loose Isles | Union-Find |
+| 20 (built) | Quest 21: The Least Rope, and an ending for the Isles | Minimum Spanning Tree |
+| 21 (built) | The Salt Roads, and Quest 22: The Toll Gates | Dijkstra |
+| 22 (built) | Quest 23: The Generous Road | Bellman-Ford |
+| 23 (built) | Quest 24: The Table of Towns | Floyd-Warshall |
 | 24 | Quest 25: The Last Round | Every Road Once (Hierholzer) |
 | 25 to 29 | Quests 26 to 30, not planned yet | |
 | 30 (prepared) | Public release, once there are 30 quests | |
@@ -478,51 +478,80 @@ of the north side of the Arbor, and opens when Quest 16 is solved. The Hero land
   task says so.
 - **Joke:** nobody remembers the reason for the feud. It was the shade of blue.
 
-### Quest 19: The After-Yous (Topological Sort)
+### Quest 19: The After-Yous (Topological Sort) (built)
 
-- **Scene:** twelve very polite clerks. Each one waits until certain others have started, and
-  nobody has started for a long time.
-- **Offices 1 and 2:** write above each clerk how many they are waiting for. Call one with a
-  zero, and lower the number of everyone who was waiting for them.
-- **Offices 3 and 4:** the arrows can't be seen, only the numbers. In office 4 the last few
-  wait for each other in a circle, and the Hero must say so.
-- **Why luck fails:** calling a clerk who is still waiting ends the attempt. "It is a circle"
-  counts only when no zero is left and somebody is.
-- **Trial:** `startingOrder(n, waits)`: any order that works, or an empty list. The speed test
-  has 200,000 clerks and only one order that works, so a summary of it can be checked.
+- **Scene:** twelve very polite clerks and a door. The building fell in the lake. Each clerk
+  stepped back to let the others pass, again and again, until each stood on an island alone.
+- **Shifts 1 and 2:** a ribbon runs from each clerk to whoever is waiting for them. Write down
+  how many arrive at each clerk. Call one with a zero, and tell everyone who was waiting for
+  them: their number goes down by one.
+- **Shifts 3 and 4:** in fog. Everybody's number is in the attendance book on the quay, but
+  only the ribbons of one clerk can be seen. About half of the third shifts have a circle, and
+  the last one always does. The Hero must say so.
+- **Why luck fails:** calling a clerk who is still waiting ends the attempt, and so does telling
+  somebody twice or not at all. "It is a circle" counts only when no zero is left. In a test,
+  20,000 guessed shifts were all lost.
+- **Files:** `afterYous.js` (rules), `afterYousQuest.js`, `afterYousDialogue.js`.
+- **Trial:** `startingOrder(n, ribbons)`: any order that works, or an empty list. The speed test
+  has 200,000 clerks and only one order that works, so a summary of it can be checked. The row
+  runs to and fro between both ends, so looking for the next zero is slow from either side. The
+  graph harness can now print lists, which Quest 25 needs too.
 - **Joke:** "After you." "No, after YOU." The Grandmaster holds the door for all of them.
+- **The turn:** the first line of the book has been empty for years. It isn't manners. They are
+  keeping somebody's place.
 
-### Quest 20: The Loose Isles (Union-Find)
+### Quest 20: The Loose Isles (Union-Find) (built)
 
 - **Scene:** the islands were never fixed to the ground. Some have drifted off, and the
   bridges with them. Each rope that is tied makes one raft out of two.
-- **Lakes 1 and 2:** each raft has one captain. To compare two islands, ask upwards until
-  both captains are found. To join two rafts, tie captain to captain, the smaller raft under
-  the larger.
-- **Lakes 3 and 4:** in fog, with ropes and questions mixed. In lake 4, everyone who was
-  asked on the way up gets tied straight to the captain.
-- **Why luck fails:** the Hero has a limited number of questions to ask. Checked with 2,000 lakes of 12 islands:
-  the method never needed more than 17, and careless tying never fewer than 46.
-- **Trial:** `sameRaft(n, calls)`: each call ties two islands or asks about two. One test has
-  400,000 calls, where searching the raft each time is too slow.
-- **Joke:** each captain is convinced the other raft joined theirs.
+- **Lakes 1 and 2:** each raft has one captain, and is drawn with the captain on top. To compare
+  two islands, ask upwards until both captains are found. To join two rafts, tie captain to
+  captain, the smaller raft under the larger. Some ropes are for two islands that are on one
+  raft already, and the Hero must say so.
+- **Lakes 3 and 4:** in fog, with ropes and letters mixed. A letter asks whether two islands are
+  on one raft. In lake 4, everyone who was asked on the way up gets tied straight to the captain.
+- **Why luck fails:** the plan was a limited number of questions. Now each mistake ends the attempt
+  at once, and the Grandmaster says which rule it broke and on which island. Pressing any key wins
+  about 1 in 10,000 of the first lakes. Always tying the first raft under the second loses at
+  least three of four second lakes, and never winding up the ropes loses every last one.
+- **Files:** `looseIsles.js` (rules), `looseIslesQuest.js`, `looseIslesDialogue.js`. The island
+  quests now share the drawing of ribbons and ropes.
+- **Trial:** `sameRaft(n, calls)`: each call ties two islands or asks about two. The speed test has
+  200,000 islands and almost 400,000 calls. Half of the islands are tied from one side and half
+  from the other, so tying without a rule grows a row of 100,000 either way. Either habit alone,
+  the sizes or the shorter ropes, is fast enough.
+- **Joke:** a captain of eleven and a captain of one, each convinced that the other raft joined
+  theirs.
+- **The turn:** the oldest rope of all has an army knot, and nothing on its other end. The
+  Grandmaster ties it without looking. The island with the cup was never tied to anything, so it
+  is in a different place on every map.
 
-### Quest 21: The Least Rope (Minimum Spanning Tree, and the end of the Isles)
+### Quest 21: The Least Rope (Minimum Spanning Tree, and the end of the Isles) (built)
 
 - **Scene:** every island must be joined to the rest for good, and there is one roll of rope.
 - **Lakes 1 and 2:** take the ropes from the shortest to the longest. Tie one if its two ends
   are on different rafts, and leave it if not. This is Quest 20's question, used as a tool.
-- **Lakes 3 and 4:** in fog. The rafts can't be seen, so the captains must be asked.
-- **Why luck fails:** the roll is exactly long enough. Tying or leaving by the toss of a coin
-  won 0.07% of 20,000 lakes with seven islands.
-- **Trial:** `leastRope(n, ropes)`: the total length, or -1. One test has 400,000 ropes.
-- **Joke:** the longest rope is very beautiful, and the Hero may not use it. "Not even to LOOK at?"
-- **Ending:** the last letter leaves, and the floor of the office can be seen. The road up to
-  the Salt Roads opens.
+- **Lakes 3 and 4:** in fog. Only one rope and its two ends can be seen, so the captains must be
+  asked. In lake 4 the island with the cup is there, and only the longest rope reaches it.
+- **Any right order counts:** a rope may be tied if it is a shortest one that joins some raft to
+  the rest. So growing one raft (Prim) works as well as going from short to long (Kruskal).
+- **Why luck fails:** the roll is exactly long enough, and the first mistake ends the attempt. Of
+  20,000 lakes each, the shortest first with a coin for tie or leave won 1.3%, 0.15%, 0.07% and
+  none. Asking the captains but taking the ropes in any order won 4%, 1.5%, 0.5% and 0.3%.
+- **Files:** `leastRope.js` (rules), `leastRopeQuest.js`, `leastRopeDialogue.js`.
+- **Trial:** `leastRope(n, ropes)`: the total length, or -1. The speed test has 200,000 islands and
+  almost 400,000 ropes, in no order. Tying captains without a rule and looking through all ropes for
+  every knot are both too slow. Growing one raft with a heap is fast enough.
+- **Joke:** the longest rope is very beautiful, and the Hero may not use it. "Can't I even LOOK at it?"
+- **Ending:** the last heap leaves, and the floor of the office can be seen: the neat hand has moved
+  to "Somewhere nearer the road". The letter from Quest 17 that had no bridge was the only one ever
+  sent, and nobody got it. The Hero and the Grandmaster take it along.
+- **The road:** a bridge leads to the foot of the hills. A toll gate shuts the road there: "One coin.
+  Back in five minutes." There is moss on the sign. Whoever rings the bell gets the Tollkeeper.
 
 ### The Salt Roads
 
-Dry hills above the lake, with four old towns and a toll gate on every road.
+Dry hills above the lake, where the sea used to be, with a toll gate on every road.
 
 ```text
  ┌──────────────────┐   ┌─────────────┐   ┌─────────────────────┐
@@ -537,60 +566,111 @@ Dry hills above the lake, with four old towns and a toll gate on every road.
                      down to the Paper Isles
 ```
 
-- **Map:** a new scene, `SaltRoadsScene`, 84 × 56 tiles, on the desert and rock sheets, which
-  the Plains hardly use.
-- **What opens the way:** a toll gate before each town. It lifts when the quest before it is
-  solved.
+- **Map:** a new scene, `SaltRoadsScene`, 90 × 56 tiles, on the desert sheet, which the Plains
+  hardly use. The white pan, the roads and the edges have a small tileset of their own (`salt.png`).
+- **What opens the way:** a toll gate before each place. It lifts when the quest before it is
+  solved. Until Quest 25 is built, a sign on each gate says why it is shut.
+- **The Resting House** has a light on, no guests, and is always fully booked.
+- **What the four quests share:** `TownsQuest` (`townsQuest.js`) draws towns, roads with a price,
+  the sandstorm and the goat. It extends `IslesQuest`, so it plays like the lakes.
 - **What fills up:** the Grandmaster's reply. It arrives with a date. Each quest adds a few
   words, and usually loses some.
 - **A new voice:** the Tollkeeper, who charges for everything. "That will be one coin." "For
   WHAT?" "For asking. That is two."
 
-### Quest 22: The Toll Gates (Dijkstra)
+### Quest 22: The Toll Gates (Dijkstra) (built)
 
 - **Scene:** each road has a price. The way with the fewest gates is rarely the cheapest, and
   the cheapest next gate is a worse guide still.
-- **Roads 1 and 2:** keep a list of towns with the best price known for each. Always settle the
-  cheapest one, then see whether it makes its neighbours cheaper.
-- **Roads 3 and 4:** in a sandstorm. Only this town, its roads and the top of the list can be
-  seen. The list is the tree from the Last Letters.
-- **Why luck fails:** settling a town too early ends the attempt. Only maps on which both
-  shortcuts fail are used: about a fifth of random maps defeat "fewest gates", and three
-  quarters defeat "cheapest next gate".
-- **Trial:** `cheapestWay(n, roads, start, goal)`: a price, or -1. One test has 100,000 towns,
-  where looking through every town for the cheapest is too slow.
-- **Joke:** the Hero asks whether there is a discount for saving the kingdom. There is a fee.
+- **Maps 1 and 2:** a list holds the best price known for each town. The goat stands in one town.
+  Write down every neighbour that gets cheaper from there, then send the goat to the cheapest town
+  on the list. The list is in the order the towns were found, so the cheapest one must be looked for.
+- **Maps 3 and 4:** in a sandstorm. Only this town, its roads and the list can be seen. In map 4 one
+  road costs nothing, which changes nothing about the method.
+- **Three mistakes:** writing down a price that is not lower, leaving a town before every lower price
+  is written down, and going to a town that is not the cheapest. Each one ends the attempt, and the
+  Grandmaster says which prices were wrong.
+- **Why luck fails:** both shortcuts are too dear on every map, some prices fall at least twice, and
+  the goal gets a price before its lowest one. Writing everything down correctly but going to the
+  towns in the order they were found wins 8%, 5.5%, 2.3% and 0.3% of the four maps, and going to any
+  town on the list 4.5%, 1%, 0.8% and 0.5%. Tossing a coin, always writing and going straight to the
+  goal never win.
+- **Files:** `tollGates.js` (rules), `tollGatesQuest.js`, `tollGatesDialogue.js`, and
+  `saltDialogue.js` for the region.
+- **Trial:** `cheapestWay(n, roads, start, goal)`: a price, or -1. The speed test has 100,000 towns
+  and almost 250,000 roads. Town 0 leads to every other town, and a row of cheap roads is a little
+  cheaper each time. So looking through every town for the cheapest is too slow, and so is taking the
+  towns in the order they were found and correcting them again and again.
+- **Jokes:** the Hero asks whether there is a discount for saving the kingdom. There is a fee. The
+  goat is called Receipt, because people kept asking for one.
+- **Ending:** the toll book shows the neat hand on the same day of every year, paying for two: "The
+  other one is just behind me." The Tollkeeper held the gate for five minutes each time, and then
+  went to look down the road. That was the sign. The Grandmaster uses one of the tolls that are
+  still open. The Hero pays one coin.
+- **How they could afford it:** they always went home by the Generous Road. That is Quest 23.
 
-### Quest 23: The Generous Road (Bellman-Ford)
+### Quest 23: The Generous Road (Bellman-Ford) (built)
 
 - **Scene:** some roads pay the traveller. A settled town can now become cheaper later, so
-  yesterday's method gives a wrong price.
-- **Roads 1 and 2:** go through all the roads, one after another, and ask of each: does it make
-  the next town cheaper? Then go through all of them again, until a whole round changes
-  nothing.
-- **Roads 3 and 4:** in a sandstorm, with only one road in view. With seven towns, six rounds
-  are always enough. If a seventh still finds something cheaper, there is a circle that pays
-  forever, and the Hero must say so.
-- **Why luck fails:** each road in each round is a decision. Only maps on which Quest 22's
-  method gives a wrong price are used, about one random map in five.
-- **Trial:** `pricesWithGifts(n, roads)`: the cheapest price of every town from town 0, or an
-  empty list if a circle pays forever. 1,500 towns are enough here: the method itself is slow.
+  yesterday's method gives a wrong price. Every road goes one way: if one that pays went both
+  ways, walking up and down it would already pay for ever.
+- **Boards 1 and 2:** 5 and 6 towns. Go through the tickets of all roads, one after another, and ask
+  of each: does it make the town at its end cheaper? A mark on the ticket shows what fell in this
+  round. If anything did, go round again. If a whole round changes nothing, the board is finished.
+- **Boards 3 and 4:** in a sandstorm, with only one road in view. Board 3 has a circle that does not
+  pay in the end. Board 4 has one that does, two coins each time round. With five towns, four rounds
+  are always enough, so if a fifth still finds something cheaper, the Hero must say so. It also
+  counts earlier, as soon as the ways on the board lead into themselves.
+- **Six mistakes**, each explained with the real numbers: writing down a price that is not lower,
+  missing one that is, stopping too early, going round once too often, calling a circle that is not
+  proven, and not calling one that is.
+- **Why luck fails:** a board takes 21 to 35 decisions. Only boards on which Quest 22's method gives a
+  wrong price are used. Tossing a coin and always writing never win. Writing down only first prices
+  wins 7%, 10%, 4% and none. Whoever gets every road right but guesses after each round wins 2%, 4%,
+  1% and 5%.
+- **Files:** `generousRoad.js` (rules), `generousRoadQuest.js`, `generousRoadDialogue.js`.
+- **Trial:** `pricesWithGifts(n, roads)`: the lowest price of every town from town 0, or an empty list
+  if a circle pays for ever. Every town can be reached. The speed test has 1,500 towns and almost
+  3,000 roads in the worst order, so each round gets only one more town right. That is enough: the
+  method itself is slow, and only trying every way is too slow.
+- **A new voice:** the Host, who gives everything away and is hurt by a no. The opposite of the
+  Tollkeeper, and just as hard to get away from.
 - **Joke:** the Hero finds the circle that pays, and is not seen again until dinner.
+- **Ending:** the neat hand went round the circle once a year, and never twice. Two coins, one toll
+  for each of two. "They said there was only one thing missing at home." The road opens again, with a
+  sign: "Once round each".
+- **To pick up later:** the counting house is adding up everything this road will ever pay (Quest 24).
+  The one thing the neat hand ever asked for was a second chair, and the Host gave them two. So
+  there are three chairs at the end (Quest 25).
 
-### Quest 24: The Table of Towns (Floyd-Warshall)
+### Quest 24: The Table of Towns (Floyd-Warshall) (built)
 
-- **Scene:** a wall in a counting house, with the price from every town to every other. Half
-  of it is empty.
-- **Tables 1 and 2:** open one town at a time as a stop on the way. For every pair, ask: is it
-  cheaper through here? Point at every price that improves, then open the next.
-- **Tables 3 and 4:** by candle. Only the row and the column of the open town can be seen, and
-  the one price in question. That is all it needs.
-- **Why luck fails:** one price missed, or one too many, ends the attempt. Tables are chosen
-  so that at least eight improve.
-- **Trial:** `everyPrice(n, roads)`: the whole table, row by row. Some roads pay, so Dijkstra
-  from every town gives a wrong answer. Opening the towns in the innermost loop, the usual
-  mistake, gives a wrong table in about a third of random cases, and the tests include those.
+- **Scene:** all that is left of the counting house is one wall, because the rest was a cost. On it is
+  the price from every town to every other, and half of it is empty.
+- **Walls 1 and 2:** 4 and 5 towns. The towns are opened in turn as a stop on the way. For every pair,
+  ask: is it cheaper through here? Two frames show the prices that have to be added. Write down
+  everything that is cheaper, then open the next town.
+- **Walls 3 and 4:** by candle. Only the row and the column of the open town can be seen, and the one
+  price in question. That is all it needs.
+- **The town without a name** is on wall 4. Somebody has already written the lowest price from every
+  town to it. No way leads out of it, so nothing ever gets cheaper through it.
+- **Mistakes**, each explained with the real numbers: writing down a price that is not lower, or for a
+  pair that has no way through the open town, and opening the next town while something is left behind.
+- **Why luck fails:** about 7, 15, 15 and 8 prices have to be written down, and between 7 and 19 others
+  look possible and are not cheaper. Tossing a coin, only filling the gaps, and always writing never
+  win. Whoever gets 19 of 20 pairs right wins 49%, 21%, 21% and 30%.
+- **Files:** `tableOfTowns.js` (rules), `tableOfTownsQuest.js`, `tableOfTownsDialogue.js`.
+- **Trial:** `everyPrice(n, roads)`: the whole table, row by row, with 1000000 where there is no way.
+  Some roads pay, so Dijkstra from every town gives a wrong answer. The tests also catch the usual
+  mistake, opening the towns in the innermost loop, and adding a gift to "no way". The big test has
+  200 towns.
+- **A new voice:** the Accountant, who loses count whenever somebody says a number. The Hero shouts
+  them, and the Grandmaster says "one" instead of "you".
 - **Joke:** the price from a town to itself is zero. The Tollkeeper is still appealing this.
+- **Ending:** the Accountant has known since the second year that the sum never ends. "It was a long way
+  home." The wall says it is three, and not eleven. They go home, and leave a note.
+- **To pick up later:** the way to the town without a name was worked out from everywhere, because
+  nobody knew where the other one was. It is the last door on the post round (Quest 25).
 
 ### Quest 25: The Last Round (Every Road Once, Hierholzer)
 
@@ -644,8 +724,8 @@ Isles ask where the one who wrote it went. The Salt Roads ask what it takes to f
    a helper that draws islands and bridges, and one harness for all nine trials. Each gets a
    number of places and a list of roads, `[a, b]` or `[a, b, price]`, and some more numbers.
 2. **Quests 18 to 21**, one at a time, each played through before the next.
-3. **Quest 22, with the scene and map of the Salt Roads.**
-4. **Quests 23 to 25**, one at a time.
+3. **Quest 22 (done), with the scene and map of the Salt Roads.**
+4. **Quests 23 and 24 (done), then Quest 25.**
 
 In the code these are `quest16` to `quest24`.
 

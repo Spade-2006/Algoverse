@@ -25,7 +25,7 @@ function Trace({ trace }) {
                 className={`codex-trace__cell${row.marks[i] ? " codex-trace__cell--marked" : ""}${row.out.includes(i) ? " codex-trace__cell--out" : ""}`}
               >
                 <small>{row.marks[i] ?? ""}</small>
-                {value}
+                <span>{value}</span>
               </span>
             ))}
           </div>

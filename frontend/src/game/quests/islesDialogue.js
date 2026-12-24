@@ -164,6 +164,13 @@ export const GAPS = {
     hero("I can't see any rope."),
     signpost("That is what they are all so upset about."),
   ],
+  salt: [
+    signpost("That way is a road."),
+    hero("Where does it go?"),
+    signpost("Up."),
+    hero("And after that?"),
+    signpost("There is nothing after up."),
+  ],
 };
 
 export const lost = (reason) => [

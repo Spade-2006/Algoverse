@@ -316,6 +316,92 @@ The Code Trial asks for `canBeShared(n, bridges)`. Two tests have a ring of abou
 
 ---
 
+## 🎩 Quest XVIII — The After-Yous
+
+Twelve clerks are so polite that nobody has gone in first since the autumn before last. A ribbon runs from each clerk to whoever is waiting for them.
+
+- The Hero writes down how many each clerk is waiting for, and calls in one with a zero.
+- Everybody who was waiting for that clerk is told once, and their number goes down by one. That is where the next zero comes from.
+- If no zero is left and somebody is still outside, the rest wait in a circle, and the Hero must say so.
+- The last two shifts are in fog. The numbers are in the attendance book, but the ribbons can only be seen from close by.
+
+The Code Trial asks for `startingOrder(n, ribbons)`, and any order that works is right. One test has 200,000 clerks and only one such order.
+
+---
+
+## 🪢 Quest XIX — The Loose Isles
+
+The islands were never tied to the ground, and some have drifted off. Every rope makes one raft out of two, and every raft has exactly one captain.
+
+- To compare two islands, the Hero asks up from both until a captain answers. The same captain means the same raft.
+- To join two rafts, one captain goes under the other: the smaller raft under the larger, so that no way up gets long.
+- The last two lakes are in fog, and letters come between the ropes: are these two on one raft or on two?
+- In the last lake, everybody who was asked on the way up gets tied straight to the captain.
+
+The Code Trial asks for `sameRaft(n, calls)`. One test has 200,000 islands and almost 400,000 calls, which careless ropes can't answer in time.
+
+---
+
+## 🧵 Quest XX — The Least Rope
+
+One notice is left, and it has to go round from island to island. So everybody must be joined to everybody else, and there is a single roll of rope. Its label says "Enough".
+
+- The Hero takes the shortest rope that is left. If its two ends are on different rafts, it gets tied. If they are on one raft already, it is left, however cheap it is.
+- The roll is exactly long enough for the least that will do, and not for one knot more.
+- The last two lakes are in fog. Only one rope can be seen at a time, so the captains must be asked.
+- The golden rope is the longest of all, and useless three times. In the last lake, nothing else reaches the island with the cup.
+
+The Code Trial asks for `leastRope(n, ropes)`, the smallest total length, or -1 if somebody can't be joined. One test has 200,000 islands and almost 400,000 ropes.
+
+This delivers the last heap. Under it is the floor of the sorting office, with something painted on it, and then there is a road up into the hills.
+
+---
+
+## 🪙 Quest XXI — The Toll Gates
+
+Above the lake are the Salt Roads, where the sea used to be. Every road has a gate, every gate has a price, and the Tollkeeper charges for everything, questions included. The Hero can't pay, so there are four parcels to deliver, as cheaply as possible.
+
+- A goat called Receipt carries a list with the lowest price known for each town. From the town it stands in, the Hero writes down everything that got cheaper.
+- Then the goat goes to the cheapest town on the list, because that price can't fall any more. It is never the town the Hero wants to go to.
+- The way with the fewest gates is always too dear, and so is always taking the cheapest gate.
+- The last two maps are in a sandstorm. Only the town with the goat and the roads that leave it can be seen. In the last one, one road costs nothing, and that is being looked into.
+
+The Code Trial asks for `cheapestWay(n, roads, start, goal)`, the lowest price, or -1 if there is no way. One test has 100,000 towns and almost 250,000 roads.
+
+This opens the toll book, and it lights the first lamp in front of the Resting House.
+
+---
+
+## 🎁 Quest XXII — The Generous Road
+
+Behind the next gate, some roads pay the traveller. The Host gives everything away, above all chairs, and needs a new board with the price to every town. The old one was worked out with a goat's list, and nearly every price on it was too high.
+
+- A town that was settled can still get cheaper, so the method from the Toll Gates is wrong here. The Hero has only just learned it.
+- There is a ticket for each road, and each road goes one way. The Hero asks them in order: is the town at its end cheaper this way?
+- If anything fell in a round, the Hero goes round again. When a whole round goes by and nothing falls, the board is finished.
+- The last two boards are in a sandstorm, with one road in view. In the last one there is a circle that pays for ever, and the Hero must be able to prove it.
+
+The Code Trial asks for `pricesWithGifts(n, roads)`, the lowest price of every town, or an empty list if a circle pays for ever.
+
+The Hero finds the circle, and is not seen again until dinner. This lights the second lamp.
+
+---
+
+## 🧮 Quest XXIII — The Table of Towns
+
+Only one wall is left of the counting house. The Accountant is adding up everything the Generous Road will ever pay, and loses count whenever somebody says a number. On the wall is a table with the price from every town to every other, and half of it is empty.
+
+- The towns are opened in turn. While a town is open, the Hero looks for every pair that is cheaper through it: the price to the open town plus the price from there.
+- When nothing gets cheaper any more, the next town is opened. No town is ever opened twice, so nothing may be left behind.
+- The last two walls are filled in by candle. Only the row and the column of the open town can be seen, and the one price in question.
+- On the last wall, one town has no name. Somebody has already worked out the way to it, from every town there is.
+
+The Code Trial asks for `everyPrice(n, roads)`, the whole table.
+
+The Accountant learns something about the way home. This lights the third lamp.
+
+---
+
 ## 📜 Ancient Codex
 
 Algorithms discovered during the journey are permanently recorded inside the **Ancient Codex**.
@@ -464,8 +550,31 @@ Progression can include:
        ├── 💌 First Round
        │       └── Breadth First Search
        │
-       └── 🚩 Two Postmasters
-               └── Two Colours (Depth First Search)
+       ├── 🚩 Two Postmasters
+       │       └── Two Colours (Depth First Search)
+       │
+       ├── 🎩 After-Yous
+       │       └── Topological Sort
+       │
+       ├── 🪢 Loose Isles
+       │       └── Union-Find
+       │
+       └── 🧵 Least Rope
+               └── Minimum Spanning Tree
+
+          │
+          ▼
+
+🧂 THE SALT ROADS
+       │
+       ├── 🪙 Toll Gates
+       │       └── Dijkstra's Algorithm
+       │
+       ├── 🎁 Generous Road
+       │       └── Bellman-Ford Algorithm
+       │
+       └── 🧮 Table of Towns
+               └── Floyd-Warshall Algorithm
 ```
 
 ---
@@ -491,6 +600,12 @@ Progression can include:
 | ✉️ Last Letters | Heap |
 | 💌 First Round | Breadth First Search on a graph |
 | 🚩 Two Postmasters | Two Colours (Depth First Search on a graph) |
+| 🎩 After-Yous | Topological Sort |
+| 🪢 Loose Isles | Union-Find |
+| 🧵 Least Rope | Minimum Spanning Tree |
+| 🪙 Toll Gates | Dijkstra's Algorithm |
+| 🎁 Generous Road | Bellman-Ford Algorithm |
+| 🧮 Table of Towns | Floyd-Warshall Algorithm |
 
 Each concept is designed to be introduced through **gameplay first**, followed by its coding challenge.
 
@@ -610,7 +725,7 @@ Screenshots will be added as the game continues to evolve.
 
 ### 🔨 Currently In Development
 
-Nine quests about graphs, in two new regions: the **Paper Isles** and the **Salt Roads**. All 16 quests in the Dungeon, the Plains, the Temple and the Arbor can be played. The first public release comes after Quest 30.
+Nine quests about graphs, in two new regions: the **Paper Isles** and the **Salt Roads**. Eight of them can be played. All 16 quests in the Dungeon, the Plains, the Temple and the Arbor can be played. The first public release comes after Quest 30.
 
 ---
 
@@ -642,8 +757,13 @@ The detailed plan is in [docs/ROADMAP.md](docs/ROADMAP.md).
 - [x] Heap quest, and the end of the Arbor
 - [x] The Paper Isles, and the Breadth First Search quest
 - [x] Two Colours quest (Depth First Search on a graph)
-- [ ] Three more graph quests in the Paper Isles
-- [ ] The Salt Roads: four graph quests
+- [x] Topological Sort quest
+- [x] Union-Find quest
+- [x] Minimum Spanning Tree quest, and the end of the Isles
+- [x] The Salt Roads, and the Dijkstra quest
+- [x] Bellman-Ford quest
+- [x] Floyd-Warshall quest
+- [ ] One more graph quest on the Salt Roads
 - [ ] Quests 26 to 30
 - [ ] Public release
 - [ ] More programming languages
