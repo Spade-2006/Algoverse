@@ -251,6 +251,18 @@ The Code Trial asks for `brightestOfEachRow(root)`. One of its tests is a tree 1
 
 ---
 
+## 🪺 Quest XIII — The Nesting Tree
+
+A weeping tree where birds nest by number: smaller ones to the left, larger ones to the right, all the way down.
+
+- First the Hero leads lost birds home. One look at one nest must decide the way, because the birds won't fly back up.
+- Then one nest holds something that is not a bird. It agrees with the nest right above it, and is wrong because of one much higher up.
+- In the dark, only one nest can be seen, so the Hero carries two numbers: nothing below this, nothing above that.
+
+The Code Trial asks for `isInOrder(root)`. Checking each nest only against the one above it fails.
+
+---
+
 ## 📜 Ancient Codex
 
 Algorithms discovered during the journey are permanently recorded inside the **Ancient Codex**.
@@ -379,8 +391,11 @@ Progression can include:
        ├── 🌱 Root Maze
        │       └── Tree Traversal
        │
-       └── 🏮 Lantern Tree
-               └── Level Order
+       ├── 🏮 Lantern Tree
+       │       └── Level Order
+       │
+       └── 🪺 Nesting Tree
+               └── Search Tree
 ```
 
 ---
@@ -401,7 +416,8 @@ Progression can include:
 | 🕳️ The Well | Monotonic Stack |
 | 🌱 Root Maze | Tree Traversal (Depth First) |
 | 🏮 Lantern Tree | Level Order (Breadth First) |
-| Verdant Arbor, next | Search Tree, Common Ancestor, Heap |
+| 🪺 Nesting Tree | Binary Search Tree |
+| Verdant Arbor, next | Common Ancestor, Heap |
 
 Each concept is designed to be introduced through **gameplay first**, followed by its coding challenge.
 
@@ -546,7 +562,8 @@ The detailed plan, including the design of the next quest, is in [docs/ROADMAP.m
 - [x] Monotonic Stack quest, and the end of the Temple
 - [x] Verdant Arbor, and the Tree Traversal quest
 - [x] Level Order quest
-- [ ] Search Tree, Common Ancestor and Heap quests
+- [x] Search Tree quest
+- [ ] Common Ancestor and Heap quests
 - [ ] More regions
 - [ ] More enemies and puzzles
 - [ ] Expanded progression system

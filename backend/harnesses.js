@@ -55,6 +55,7 @@ export function buildHarness(language, playerCode, allTests, challengeId, tag) {
     return LINKED_LIST_HARNESSES[language](playerCode, inputs, tag, challengeId === "fast-slow");
   }
   if (challengeId === "depth-first") return TREE_HARNESSES[language](playerCode, inputs, tag, "rootsInOrder");
+  if (challengeId === "search-tree") return TREE_HARNESSES[language](playerCode, inputs, tag, "isInOrder");
   if (challengeId === "breadth-first") return TREE_HARNESSES[language](playerCode, inputs, tag, "brightestOfEachRow");
   if (challengeId === "queue") {
     const renamed = inputs.map(({ calls, length }) => ({ values: calls, length }));
@@ -1166,8 +1167,9 @@ _runHarness();
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// (TreeNode root) -> int[] HARNESSES
-// Used by Depth First (rootsInOrder) and Breadth First (brightestOfEachRow).
+// (TreeNode root) -> int[] or boolean HARNESSES
+// Used by Depth First (rootsInOrder), Breadth First (brightestOfEachRow) and
+// Search Tree (isInOrder).
 // Trees come row by row, with null for a gap. A speed test gives only a length: the
 // tree is then one long line, and the answer is printed as a summary.
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1181,8 +1183,10 @@ const TREE_HARNESSES = {
 
 function buildCppTreeHarness(playerCode, tests, tag, name) {
   const callee = hasSolutionClass(playerCode) ? `Solution().${name}` : name;
+  // An answer of the wrong type should not compile
+  const type = name === "isInOrder" ? "bool" : "std::vector<int>";
   const testCode = tests.map(({ tree, length }, i) => `    try {
-        std::vector<int> res = ${callee}(${tree ? `_toTree({ ${tree.map((value) => value ?? "_GAP").join(", ")} })` : `_longTree(${length})`});
+        ${type} res = ${callee}(${tree ? `_toTree({ ${tree.map((value) => value ?? "_GAP").join(", ")} })` : `_longTree(${length})`});
         std::cout << "[ALGOVERSE_TEST_RESULT:${tag}:${i}] " << _toJson(${tree ? "res" : "_summary(res)"}) << "\\n";
     } catch (...) {
         std::cout << "[ALGOVERSE_TEST_RESULT:${tag}:${i}] EXCEPTION\\n";
@@ -1223,6 +1227,8 @@ TreeNode* _toTree(const std::vector<int>& values) {
     }
     return nodes.empty() ? nullptr : nodes[0];
 }
+
+std::string _toJson(bool isTrue) { return isTrue ? "true" : "false"; }
 
 TreeNode* _longTree(int length) {
     TreeNode* below = nullptr;
@@ -1304,6 +1310,7 @@ public class Main {
 
     static String _toJson(int[] values) { return Arrays.toString(values); }
     static String _toJson(List<Integer> values) { return String.valueOf(values); }
+    static String _toJson(boolean isTrue) { return String.valueOf(isTrue); }
 
     static String _summary(int[] values) {
         long sum = 0;

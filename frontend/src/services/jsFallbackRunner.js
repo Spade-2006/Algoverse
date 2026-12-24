@@ -1,6 +1,6 @@
 import { LIST_NODE_JS } from "../challenges/linked-list/listNode";
 import { TREE_NODE_JS } from "../challenges/depth-first/treeNode";
-import { generateCalls, generateHeights, generateStrikes, generateValues, isCorrectAnswer, nestWords } from "../challenges/verify";
+import { generateCalls, generateHeights, generateStrikes, generateValues, isCorrectAnswer, nestWords, placesInOrder } from "../challenges/verify";
 
 /**
  * Runs JavaScript submissions in the browser when the execution service is
@@ -96,6 +96,18 @@ const INPUT_GENERATORS = {
     return { heights: Array.from({ length: randomInt(1, 20) }, () => randomInt(0, 12)) };
   },
   "depth-first": () => ({ tree: randomTree() }),
+  // Every other tree has one value moved, which usually puts it out of order
+  "search-tree": (i) => {
+    const tree = randomTree();
+    let value = randomInt(-50, 0);
+    const places = placesInOrder(tree);
+    places.forEach((place) => {
+      tree[place] = value;
+      value += randomInt(1, 9);
+    });
+    if (i % 2) tree[places[randomInt(0, places.length - 1)]] += randomInt(5, 40) * (Math.random() < 0.5 ? -1 : 1);
+    return { tree };
+  },
   // One long line first, which starting from the top for every row can't finish in time
   "breadth-first": (i) => ({ tree: i === 0 ? generateValues(100_000).flatMap((value) => [value, null]) : randomTree() }),
   "kadane": (i) => {
@@ -115,6 +127,7 @@ const ADAPTERS = {
   },
   "fast-slow": { prelude: LIST_NODE_JS, call: "_findCircle(call, input.values, input.loopAt)" },
   "depth-first": { prelude: TREE_NODE_JS, call: "call(_toTree(input.tree))" },
+  "search-tree": { prelude: TREE_NODE_JS, call: "call(_toTree(input.tree))" },
   "breadth-first": { prelude: TREE_NODE_JS, call: "call(_toTree(input.tree))" },
 };
 const PLAIN = { prelude: "", call: "call(...Object.values(input))" };

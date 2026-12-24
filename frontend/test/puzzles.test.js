@@ -23,6 +23,7 @@ import { STAGE_COUNT as LINE_COUNT, createLine, isArrival, place, serve, pour } 
 import { STAGE_COUNT as WELL_COUNT, createRow, stopVoice, addVoice } from "../src/game/puzzles/theWell.js";
 import { STAGE_COUNT as MAZE_COUNT, createMaze, goDown, goUp, light } from "../src/game/puzzles/rootMaze.js";
 import { STAGE_COUNT as LANTERN_STAGES, createLanterns, lightNext, pick, putInLine } from "../src/game/puzzles/lanternTree.js";
+import { BIRD_COUNT, STAGE_COUNT as NEST_STAGES, accuse, createNests, explainMistake as explainNests, fits, goDown as flyDown, goUp as flyUp, limitsAt } from "../src/game/puzzles/nestingTree.js";
 import { RANK_COUNT, createRank, strongestLines, chooseLine, marchOn, explainMistake } from "../src/game/puzzles/fallenArmy.js";
 
 const isSorted = (marks) => {
@@ -709,4 +710,77 @@ test("lantern tree: luck does not light the last one", () => {
     if (tree.phase === "done") wins++;
   }
   assert.ok(wins < 40, `${wins} of 20000`);
+});
+
+/** Leads every bird home, or walks on until one is lost. */
+const leadBirds = (tree, chooseSide) => {
+  while (tree.phase === "walking") {
+    tree = flyDown(tree, chooseSide(tree.nests[tree.birds[tree.homeCount]].number, tree.nests[tree.at].number));
+  }
+  return tree;
+};
+
+test("nesting tree: smaller left, larger right leads every bird home", () => {
+  for (let run = 0; run < 4000; run++) {
+    const tree = leadBirds(createNests(run % 2), (bird, nest) => (bird < nest ? "left" : "right"));
+    assert.equal(tree.phase, "done");
+    assert.equal(tree.homeCount, BIRD_COUNT);
+  }
+});
+
+test("nesting tree: guessing the way loses a bird, and the first wrong turn is named", () => {
+  let wins = 0;
+  for (let run = 0; run < 20000; run++) {
+    const tree = leadBirds(createNests(1), () => (Math.random() < 0.5 ? "left" : "right"));
+    if (tree.phase === "done") wins++;
+    else {
+      const { bird, nest, side } = tree.slip;
+      assert.equal(side, bird < nest ? "left" : "right");
+      assert.ok(explainNests(tree).includes(String(nest)));
+    }
+  }
+  assert.ok(wins < 120, `${wins} of 20000`);
+});
+
+test("nesting tree: carrying the limits down finds the one stranger", () => {
+  for (let run = 0; run < 4000; run++) {
+    let tree = createNests(2 + (run % (NEST_STAGES - 2)));
+    // Walks the whole tree and carries only the two limits, never a list of numbers
+    const search = (above, below) => {
+      const { number, left, right } = tree.nests[tree.at];
+      if (number <= above || number >= below) return true;
+      for (const [side, next, limits] of [["left", left, [above, number]], ["right", right, [number, below]]]) {
+        if (next === null) continue;
+        tree = flyDown(tree, side);
+        if (search(...limits)) return true;
+        tree = flyUp(tree);
+      }
+      return false;
+    };
+    assert.ok(search(-Infinity, Infinity));
+    assert.equal(accuse(tree).phase, "done");
+  }
+});
+
+test("nesting tree: the stranger is the only misfit, and agrees with the nest above it", () => {
+  for (let run = 0; run < 4000; run++) {
+    const { nests, stranger } = createNests(2 + (run % 2));
+    assert.deepEqual(nests.map((_, i) => i).filter((i) => !fits(nests, i)), [stranger]);
+    for (const { left, right, number } of nests) {
+      assert.ok(left === null || nests[left].number < number);
+      assert.ok(right === null || nests[right].number > number);
+    }
+    assert.equal(new Set(nests.map(({ number }) => number)).size, nests.length);
+    const { above, below } = limitsAt(nests, stranger);
+    assert.ok(above !== null && below !== null);
+  }
+});
+
+test("nesting tree: no way back up while a bird is following, and one accusation for each tree", () => {
+  const leading = flyDown(createNests(0), "left");
+  assert.equal(flyUp(leading), leading);
+  assert.equal(accuse(leading), leading);
+  const accused = accuse(createNests(3)); // the top nest is never the stranger
+  assert.equal(accused.slip.reason, "innocent");
+  assert.equal(accuse(accused), accused);
 });

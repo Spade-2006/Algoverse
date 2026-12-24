@@ -13,11 +13,12 @@ import { STACK_SOLUTIONS } from "../../frontend/src/challenges/stack/solutions.j
 import { QUEUE_SOLUTIONS } from "../../frontend/src/challenges/queue/solutions.js";
 import { MONOTONIC_STACK_SOLUTIONS } from "../../frontend/src/challenges/monotonic-stack/solutions.js";
 import { DEPTH_FIRST_SOLUTIONS } from "../../frontend/src/challenges/depth-first/solutions.js";
+import { SEARCH_TREE_SOLUTIONS } from "../../frontend/src/challenges/search-tree/solutions.js";
 import { BREADTH_FIRST_SOLUTIONS } from "../../frontend/src/challenges/breadth-first/solutions.js";
 import { KADANE_SOLUTIONS } from "../../frontend/src/challenges/kadane/solutions.js";
 
 const readJson = (path) => JSON.parse(fs.readFileSync(new URL(path, import.meta.url), "utf8"));
-const IDS = ["binary-search", "two-pointers", "sliding-window", "prefix-sum", "answer-search", "kadane", "linked-list", "fast-slow", "stack", "queue", "monotonic-stack", "depth-first", "breadth-first"];
+const IDS = ["binary-search", "two-pointers", "sliding-window", "prefix-sum", "answer-search", "kadane", "linked-list", "fast-slow", "stack", "queue", "monotonic-stack", "depth-first", "breadth-first", "search-tree"];
 
 test("every stored expected answer satisfies the verifier", () => {
   for (const id of IDS) {
@@ -243,4 +244,25 @@ test("breadth first: the first or last lantern of a row is not always the bright
     const code = BREADTH_FIRST_SOLUTIONS.javascript.replace("brightest.push(best)", `brightest.push(${end})`);
     assert.ok(!checkAnswers("breadth-first", tests, runJs("breadth-first", code, tests).stdout).every(Boolean), end);
   }
+});
+
+test("search tree: the reference passes every test, and shortcuts do not", () => {
+  const tests = readTests("search-tree");
+  const passes = (code) => checkAnswers("search-tree", tests, runJs("search-tree", code, tests).stdout).every(Boolean);
+  assert.ok(passes(SEARCH_TREE_SOLUTIONS.javascript));
+
+  // Each nest only against the one above it
+  assert.ok(!passes(`function isInOrder(n) {
+    return !n || ((!n.left || n.left.val < n.val) && (!n.right || n.right.val > n.val) && isInOrder(n.left) && isInOrder(n.right));
+  }`));
+  // Limits that a real number can reach
+  assert.ok(!passes(`function isInOrder(n, a = -2147483647, b = 2147483647) {
+    return !n || (n.val > a && n.val < b && isInOrder(n.left, a, n.val) && isInOrder(n.right, n.val, b));
+  }`));
+  // The same number twice
+  assert.ok(!passes(`function isInOrder(n, a = -Infinity, b = Infinity) {
+    return !n || (n.val >= a && n.val <= b && isInOrder(n.left, a, n.val) && isInOrder(n.right, n.val, b));
+  }`));
+  assert.ok(!passes("function isInOrder() { return true; }"));
+  assert.ok(!passes("function isInOrder() { return false; }"));
 });

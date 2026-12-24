@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="90" height="64" tilewidth="32" tileheight="32" infinite="0" nextlayerid="7" nextobjectid="702">
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="90" height="64" tilewidth="32" tileheight="32" infinite="0" nextlayerid="8" nextobjectid="714">
  <tileset firstgid="1" source="../../plains-of-origins/tilesets/Grass/1. Grass and dirt.tsx"/>
  <layer id="1" name="Ground" width="90" height="64">
   <data encoding="csv">
@@ -2311,6 +2311,44 @@
    <point/>
   </object>
   <object id="701" name="prop" type="leaves" x="2712" y="1670">
+   <point/>
+  </object>
+ </objectgroup>
+ <objectgroup id="7" name="Nesting Tree">
+  <object id="702" name="nests_grandmaster" x="868" y="904">
+   <point/>
+  </object>
+  <object id="703" name="campfire" x="305" y="1122">
+   <point/>
+  </object>
+  <object id="704" name="prop" type="log" x="205" y="1140">
+   <point/>
+  </object>
+  <object id="705" name="prop" type="mushroom" x="860" y="1130">
+   <point/>
+  </object>
+  <object id="706" name="prop" type="fern" x="165" y="690">
+   <point/>
+  </object>
+  <object id="707" name="prop" type="fern" x="845" y="690">
+   <point/>
+  </object>
+  <object id="708" name="prop" type="fern" x="620" y="1140">
+   <point/>
+  </object>
+  <object id="709" name="prop" type="stump" x="866" y="1045">
+   <point/>
+  </object>
+  <object id="710" name="prop" type="flowers" x="400" y="1142">
+   <point/>
+  </object>
+  <object id="711" name="prop" type="flowers" x="330" y="680">
+   <point/>
+  </object>
+  <object id="712" name="prop" type="leaves" x="720" y="1138">
+   <point/>
+  </object>
+  <object id="713" name="prop" type="leaves" x="155" y="800">
    <point/>
   </object>
  </objectgroup>

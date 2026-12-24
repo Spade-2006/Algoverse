@@ -46,21 +46,23 @@ const sameList = (received, expected) =>
 /** Speed tests print this instead of hundreds of thousands of answers. */
 const summarise = (totals) => [totals.length, totals.reduce((sum, total) => (sum * 31 + total) % 1000003, 0)];
 
-/** The values of a tree given row by row: left side, knot, right side. */
-function valuesInOrder(tree) {
+/** Where the knots of a tree given row by row are listed: left side, knot, right side. */
+export function placesInOrder(tree) {
   // Where each knot's two sides are, since a gap has nothing below it
   let next = 1;
   const sides = tree.map((value) => (value === null ? [] : [next++, next++]));
-  const values = [];
+  const places = [];
   const walk = (i) => {
     if ((tree[i] ?? null) === null) return;
     walk(sides[i][0]);
-    values.push(tree[i]);
+    places.push(i);
     walk(sides[i][1]);
   };
   walk(0);
-  return values;
+  return places;
 }
+
+const valuesInOrder = (tree) => placesInOrder(tree).map((place) => tree[place]);
 
 /** The largest value in each row of a tree given row by row. */
 function largestInRows(tree) {
@@ -76,6 +78,9 @@ function largestInRows(tree) {
 }
 
 const VERIFIERS = {
+  "search-tree": ({ tree }, received) =>
+    received === valuesInOrder(tree).every((value, i, values) => i === 0 || values[i - 1] < value),
+
   // The speed test has one lantern in every row
   "breadth-first": ({ tree, length }, received) =>
     sameList(received, tree ? largestInRows(tree) : summarise(generateValues(length))),

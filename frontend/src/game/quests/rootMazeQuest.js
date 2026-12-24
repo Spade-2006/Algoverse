@@ -1,7 +1,7 @@
 import Phaser from "phaser";
 import { audio } from "../audio/audioManager";
 import { STAGE_COUNT, createMaze, explainMistake, goDown, goUp, light } from "../puzzles/rootMaze";
-import { RegionQuest, ensurePuff, ensureTexture } from "./regionQuest";
+import { RegionQuest, drawBranch, ensurePuff, ensureTexture } from "./regionQuest";
 import * as lines from "./arborDialogue";
 
 const REGION = { left: 128, right: 960, top: 1280, bottom: 1792 };
@@ -11,7 +11,6 @@ const TOP_Y = 1420;
 const ROOT = { stepX: 58, stepY: 74, knot: 9 };
 const REVEAL_MS = 1300;
 
-const BARK = 0x6b4526;
 const BARK_EDGE = 0x3a2413;
 const LIGHT = 0xffd76a;
 
@@ -90,18 +89,6 @@ export class RootMazeQuest extends RegionQuest {
     return [title, where, "[A] Left side   [D] Right side   [W] Back up   [L] Light this knot   [Q] Leave"];
   }
 
-  /** Draws the roots with a bend, so that they look grown. `reach` cuts them short. */
-  drawRoot(from, to, reach = 1) {
-    const curve = new Phaser.Curves.QuadraticBezier(
-      new Phaser.Math.Vector2(from.x, from.y),
-      new Phaser.Math.Vector2(to.x, (from.y + to.y) / 2 - 8),
-      new Phaser.Math.Vector2(to.x, to.y),
-    );
-    const points = Array.from({ length: 13 }, (_, i) => curve.getPoint((i / 12) * reach));
-    this.roots.lineStyle(13, BARK_EDGE).strokePoints(points);
-    this.roots.lineStyle(8, BARK).strokePoints(points);
-  }
-
   refresh() {
     const { knots, at, litCount } = this.state;
     const isDark = this.isDark();
@@ -111,10 +98,10 @@ export class RootMazeQuest extends RegionQuest {
     this.lights = [];
 
     const trunk = this.knotAt(knots.findIndex(({ parent }) => parent === null));
-    if (!isDark) this.drawRoot({ x: trunk.x + 10, y: TOP_Y - 70 }, trunk);
+    if (!isDark) drawBranch(this.roots, { x: trunk.x + 10, y: TOP_Y - 70 }, trunk);
     knots.forEach(({ left, right }, i) => {
       if (isDark && i !== at) return;
-      for (const side of [left, right]) if (side !== null) this.drawRoot(this.knotAt(i), this.knotAt(side), isDark ? 0.45 : 1);
+      for (const side of [left, right]) if (side !== null) drawBranch(this.roots, this.knotAt(i), this.knotAt(side), isDark ? 0.45 : 1);
     });
     knots.forEach((_, i) => {
       if (isDark && i !== at) return;

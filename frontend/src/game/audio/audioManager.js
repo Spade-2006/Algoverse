@@ -89,6 +89,11 @@ const TRACKS = {
     chords: [[43, 55, 59, 62], [40, 52, 59, 64], [48, 55, 60, 64], [50, 54, 57, 62]],
     melody: [71, 74, 76, 79, 81, 83],
   },
+  nests: {
+    chordSeconds: 5, wave: "triangle", pluckChance: 0.8,
+    chords: [[45, 57, 60, 64], [41, 53, 57, 60], [43, 55, 59, 62], [40, 52, 55, 59]],
+    melody: [76, 79, 81, 84, 86, 88],
+  },
 };
 
 // [midi note, start seconds, length seconds, wave]

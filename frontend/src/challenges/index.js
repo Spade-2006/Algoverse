@@ -10,6 +10,8 @@ import answerSearchMeta from "./answer-search/challenge.json";
 import answerSearchTests from "./answer-search/tests/tests.json";
 import kadaneMeta from "./kadane/challenge.json";
 import kadaneTests from "./kadane/tests/tests.json";
+import searchTreeMeta from "./search-tree/challenge.json";
+import searchTreeTests from "./search-tree/tests/tests.json";
 import breadthFirstMeta from "./breadth-first/challenge.json";
 import breadthFirstTests from "./breadth-first/tests/tests.json";
 import depthFirstMeta from "./depth-first/challenge.json";
@@ -74,6 +76,16 @@ const CHALLENGE_REGISTRY = {
       java: `static int weakestStrength(int[] stones, int shots) {\n    // Write your Binary Search on Answer solution here\n    \n}`,
       python: `def weakestStrength(stones, shots):\n    # Write your Binary Search on Answer solution here\n    pass`,
       javascript: `function weakestStrength(stones, shots) {\n    // Write your Binary Search on Answer solution here\n    \n}`,
+    },
+  },
+  "search-tree": {
+    meta: searchTreeMeta,
+    tests: searchTreeTests,
+    starters: {
+      cpp: `// struct TreeNode { int val; TreeNode* left; TreeNode* right; };\n\nbool isInOrder(TreeNode* root) {\n    // Write your Search Tree solution here\n    \n}`,
+      java: `// class TreeNode { int val; TreeNode left; TreeNode right; }\n\nstatic boolean isInOrder(TreeNode root) {\n    // Write your Search Tree solution here\n    \n}`,
+      python: `# class TreeNode:\n#     val, left, right\n\ndef isInOrder(root):\n    # Write your Search Tree solution here\n    pass`,
+      javascript: `// class TreeNode { val; left; right; }\n\nfunction isInOrder(root) {\n    // Write your Search Tree solution here\n    \n}`,
     },
   },
   "breadth-first": {

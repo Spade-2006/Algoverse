@@ -18,7 +18,7 @@ the Soul-Bind Pillars (called `quest1` in the code and "Quest I" in the README).
 | 10 (built) | Quest 11: The Well, and an ending for the Temple | Monotonic Stack |
 | 11 (built) | Verdant Arbor, and Quest 12: The Root Maze | Tree Traversal (Depth First) |
 | 12 (built) | Quest 13: The Lantern Tree | Level Order (Breadth First) |
-| 13 | Quest 14: The Nesting Tree | Binary Search Tree |
+| 13 (built) | Quest 14: The Nesting Tree | Binary Search Tree |
 | 14 | Quest 15: The Two Paths | Lowest Common Ancestor |
 | 15 | Quest 16: The Last Letters, and an ending for the Arbor | Heap |
 | 16 | Public release. It needs nothing from phases 11 to 15, so it can come first | |
@@ -221,7 +221,7 @@ The name stays unknown. A door on the far side of the Well leads to the next reg
 One quest at a time, each played through before the next. The cups came with Quest 8,
 and the Well's room and stair with Quest 11.
 
-## Phases 11 to 15: Verdant Arbor (Quests 12 and 13 are built)
+## Phases 11 to 15: Verdant Arbor (Quests 12 to 14 are built)
 
 A forest, reached through the door at the bottom of the Well. Everything here is about
 trees. Five quests again, each using something from the Temple.
@@ -290,18 +290,21 @@ trees. Five quests again, each using something from the Temple.
   that is one long line, where starting again from the top for every row is too slow.
 - **Joke:** the lanterns remember the Waiting Hall. "Please take a number."
 
-### Quest 14: The Nesting Tree (Binary Search Tree)
+### Quest 14: The Nesting Tree (Binary Search Tree, built)
 
+- **Code:** `nestingTree.js` in `puzzles/`, `nestingQuest.js` and `nestingDialogue.js`
+  in `quests/`, and the "Nesting Tree" object layer.
 - **Scene:** birds nest by number: smaller to the left, larger to the right. Something in
   the tree is not a bird.
-- **Rows 1 and 2:** lead a lost bird to its nest, with one look for each row of the tree.
-- **Rows 3 and 4:** find the intruder. Every nest agrees with the one right above it, and
-  one of them is still wrong, because of a nest much higher up. Carry down the smallest
-  and largest number that may still come.
+- **Trees 1 and 2:** lead three lost birds home, with one look for each row of the tree and
+  no way back up.
+- **Trees 3 and 4:** find the intruder. Every nest agrees with the one right above it, and
+  one of them is still wrong, because of a nest much higher up. Tree 3 shows the two
+  limits. Tree 4 is dark, and the Hero must carry them.
 - **Why luck fails:** one accusation for each tree, and the obvious check, a nest against
   its parent, always comes out clean.
-- **Trial:** `isInOrder(root)`: true or false. It has enough tests that guessing fails, and
-  most of the false ones pass the parent check.
+- **Trial:** `isInOrder(root)`: true or false. The tests fail the parent check, limits that
+  a real number can reach, and equal numbers.
 - **Joke:** the intruder is the four-ton stone duck lost in Quest 7. Nobody asks how it got
   up there. "Quickly."
 
@@ -341,8 +344,8 @@ The Temple asked who left. The Arbor asks where they went, and why they never ca
 | Quest | What the forest remembers |
 |---|---|
 | 12 | An empty bucket, left at the first fork. It has been cleaned and mended many times since |
-| 13 | A lantern lit every year, on the same night, by someone who did not stay |
-| 14 | A campsite with a view of the old army road. Somebody sat there and watched it |
+| 13 | One lantern hung for every year that somebody waited. For once the Leaves agree: there were two of them |
+| 14 | An old campfire, and a log worn smooth, with a view of the old army road. Somebody watched the wrong road |
 | 15 | Two trails that join. One is the young voice's. The other is the tired one's, who left the line at last and went looking |
 | 16 | The letters. Every one begins "I only went for water", and none was sent |
 

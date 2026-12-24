@@ -11,6 +11,7 @@ import { FAST_SLOW_SOLUTIONS } from "../challenges/fast-slow/solutions";
 import { STACK_SOLUTIONS } from "../challenges/stack/solutions";
 import { QUEUE_SOLUTIONS } from "../challenges/queue/solutions";
 import { MONOTONIC_STACK_SOLUTIONS } from "../challenges/monotonic-stack/solutions";
+import { SEARCH_TREE_SOLUTIONS } from "../challenges/search-tree/solutions";
 import { BREADTH_FIRST_SOLUTIONS } from "../challenges/breadth-first/solutions";
 import { DEPTH_FIRST_SOLUTIONS } from "../challenges/depth-first/solutions";
 import { KADANE_SOLUTIONS } from "../challenges/kadane/solutions";
@@ -560,7 +561,45 @@ export const CODEX_REGIONS = [
         },
         code: BREADTH_FIRST_SOLUTIONS,
       },
-      { id: "search-tree", quest: "The Nesting Tree", isUnlocked: () => false },
+      {
+        id: "search-tree",
+        title: "Binary Search Tree",
+        quest: "The Nesting Tree",
+        isUnlocked: (p) => !!(p.searchTreeUnlocked || p.quest13Solved),
+        memory: "Birds that nest by number, smaller to the left and larger to the right. One of them got along very well with the nest above it, and was a duck.",
+        idea: "For every knot, everything on its left side is smaller and everything on its right side is larger. So one look at one knot rules out a whole side. To check such a tree, carry two limits down: going left lowers the upper one, going right raises the lower one.",
+        useWhen: [
+          "Things must stay sorted while more are added and removed.",
+          "You need the nearest smaller or larger value, or everything between two values.",
+          "You are asked whether a tree is a search tree, or for its k-th smallest value.",
+        ],
+        steps: [
+          "To find a value, start at the top. If it is smaller than the knot, go left. If larger, go right.",
+          "Stop when it is found, or when there is nothing on that side.",
+          "To check a tree, start with no limits at the top.",
+          "A knot outside its limits means that the tree is out of order.",
+          "Check the left side with this value as the new upper limit, and the right side with it as the new lower limit.",
+        ],
+        pitfalls: [
+          "Comparing each knot only with the one right above it. The limits from higher up still count.",
+          "Starting with limits that a real value can reach. Use null, infinity, or a wider number type.",
+          "Forgetting equal values. Decide whether they are allowed, and on which side.",
+          "Trusting that it is fast. A tree that is one long line is no better than a list.",
+        ],
+        time: "O(h) to find, O(n) to check",
+        space: "O(h), the height of the tree",
+        trace: {
+          caption: "40 on top, 20 and 60 below it, 10 and 45 below 20 — shown from left to right as they hang",
+          values: [10, 20, 45, 40, 60],
+          rows: [
+            { marks: { 3: "at" }, out: [], note: "40 has no limits. It fits." },
+            { marks: { 1: "at", 3: "max" }, out: [], note: "Left of 40: it must be below 40. 20 fits." },
+            { marks: { 0: "at", 1: "max" }, out: [], note: "Left of 20: below 20. 10 fits." },
+            { marks: { 2: "at", 1: "min", 3: "max" }, out: [], note: "Right of 20: above 20, and still below 40. 45 agrees with 20, and does not fit." },
+          ],
+        },
+        code: SEARCH_TREE_SOLUTIONS,
+      },
       { id: "common-ancestor", quest: "The Two Paths", isUnlocked: () => false },
       { id: "heap", quest: "The Last Letters", isUnlocked: () => false },
     ],

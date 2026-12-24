@@ -126,7 +126,7 @@ test("the Well's progress and ending survive a save from an earlier region", () 
 });
 
 test("Verdant Arbor progress survives a save from an earlier region", () => {
-  SaveManager.saveGame({ arborDiscovered: true, quest11PhysicalSolved: true, quest11Data: { stage: 3 }, quest12Solved: true, quest12Data: { stage: 2 } });
+  SaveManager.saveGame({ arborDiscovered: true, quest11PhysicalSolved: true, quest11Data: { stage: 3 }, quest12Solved: true, quest12Data: { stage: 2 }, quest13Solved: true, quest13Data: { stage: 1 } });
   SaveManager.saveGame({ gateUnlocked: true });
   const { progression } = SaveManager.loadGame();
   assert.equal(progression.arborDiscovered, true);
@@ -134,5 +134,7 @@ test("Verdant Arbor progress survives a save from an earlier region", () => {
   assert.deepEqual(progression.quest11Data, { stage: 3 });
   assert.equal(progression.quest12Solved, true);
   assert.deepEqual(progression.quest12Data, { stage: 2 });
+  assert.equal(progression.quest13Solved, true);
+  assert.deepEqual(progression.quest13Data, { stage: 1 });
   SaveManager.deleteSave();
 });
