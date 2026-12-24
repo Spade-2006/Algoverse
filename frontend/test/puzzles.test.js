@@ -25,6 +25,13 @@ import { STAGE_COUNT as MAZE_COUNT, createMaze, goDown, goUp, light } from "../s
 import { STAGE_COUNT as LANTERN_STAGES, createLanterns, lightNext, pick, putInLine } from "../src/game/puzzles/lanternTree.js";
 import { BIRD_COUNT, STAGE_COUNT as NEST_STAGES, accuse, createNests, explainMistake as explainNests, fits, goDown as flyDown, goUp as flyUp, limitsAt } from "../src/game/puzzles/nestingTree.js";
 import { BOTH, STAGE_COUNT as PATH_STAGES, answer, createPaths, explainMistake as explainPaths, meetingPlace, point, walk as followTrail, whatItHears, whoIsHere } from "../src/game/puzzles/twoPaths.js";
+import {
+  LEAST_URGENT, STAGE_COUNT as LETTER_STAGES, createLetters, explainMistake as explainLetters, stay, swap, takeNext, waysOut,
+} from "../src/game/puzzles/lastLetters.js";
+import {
+  STAGE_COUNT as ROUND_STAGES, askNext, countBridges, createRound, explainMistake as explainRound, look as lookAround, sayNoWay, stamp, stepBack, turnBack,
+} from "../src/game/puzzles/firstRound.js";
+import { STAGE_COUNT as LAKE_STAGES, accuse as accuseBridge, createLake, declarePeace, explainMistake as explainLake, goBack, look as lookAcross, raiseFlag, startNext } from "../src/game/puzzles/twoPostmasters.js";
 import { RANK_COUNT, createRank, strongestLines, chooseLine, marchOn, explainMistake } from "../src/game/puzzles/fallenArmy.js";
 
 const isSorted = (marks) => {
@@ -848,4 +855,283 @@ test("two paths: luck does not get past the first trail", () => {
   let wins = 0;
   for (let run = 0; run < 20000; run++) if (answerAll(createPaths(0), () => Math.floor(Math.random() * 4)).phase !== "lost") wins++;
   assert.ok(wins < 20, `${wins} of 20000`);
+});
+
+// ─── The Last Letters ────────────────────────────────────────────────────────
+/** Plays only from the loose letter and its neighbours. */
+function heapMove(state) {
+  const { letters, loose, isSinking } = state;
+  const near = Object.entries(waysOut(state)).filter(([, place]) => (isSinking ? letters[place] > letters[loose] : letters[place] < letters[loose]));
+  return near.sort((a, b) => letters[b[1]] - letters[a[1]])[0]?.[0] ?? "stay";
+}
+
+function playLetters(state, choose, onEvent = () => {}) {
+  while (state.phase === "ready" || state.phase === "moving") {
+    if (state.phase === "ready") {
+      onEvent(state);
+      state = takeNext(state);
+      continue;
+    }
+    const move = choose(state);
+    state = move === "stay" ? stay(state) : swap(state, move);
+  }
+  return state;
+}
+
+const isInOrder = (letters) => letters.every((number, i) => i === 0 || letters[(i - 1) >> 1] > number);
+
+test("last letters: looking only at the neighbours always sends the most urgent", () => {
+  for (let run = 0; run < 2000; run++) {
+    const start = createLetters(run % LETTER_STAGES);
+    const waiting = [...start.letters];
+    const expected = [];
+    for (const { type, number } of start.events) {
+      if (type === "arrive") waiting.push(number);
+      else expected.push(...waiting.sort((a, b) => a - b).splice(-1));
+    }
+    const end = playLetters(start, heapMove, ({ letters }) => assert.ok(isInOrder(letters)));
+    assert.equal(end.phase, "done");
+    assert.deepEqual(end.sent, expected);
+    assert.ok(isInOrder(end.letters));
+  }
+});
+
+test("last letters: every shortcut fails on every tree", () => {
+  const instead = (from, to) => (state) => (heapMove(state) === from && to in { stay: 1, ...waysOut(state) } ? to : heapMove(state));
+  const stopEarly = () => "stay";
+  const alwaysSink = (state) => {
+    const { letters, isSinking } = state;
+    if (!isSinking) return heapMove(state);
+    const ways = Object.entries(waysOut(state));
+    return ways.sort((a, b) => letters[b[1]] - letters[a[1]])[0][0]; // never stops in time
+  };
+  for (let run = 0; run < 1000; run++) {
+    const start = createLetters(run % LETTER_STAGES);
+    for (const choose of [stopEarly, alwaysSink, instead("right", "left")]) {
+      const end = playLetters(start, choose);
+      assert.equal(end.phase, "lost");
+      assert.ok(explainLetters(end).includes(end.slip.letter) || end.slip.reason === "wrong-side");
+      assert.ok(!explainLetters(end).includes("undefined"));
+    }
+    if (start.stage < 2) continue;
+    const alwaysRise = (state) => (state.isSinking ? heapMove(state) : "up");
+    assert.equal(playLetters(start, alwaysRise).slip.reason, "rose-too-far");
+  }
+});
+
+test("last letters: the last letter is never sent, and impossible moves change nothing", () => {
+  for (let run = 0; run < 300; run++) {
+    const start = createLetters(LETTER_STAGES - 1);
+    assert.ok(playLetters(start, heapMove).letters.includes(LEAST_URGENT));
+    assert.equal(swap(start, "left"), start);
+    const moving = takeNext(start); // a letter arrives first, and can only rise
+    assert.equal(swap(moving, "left"), moving);
+    assert.equal(takeNext(moving), moving);
+  }
+});
+
+test("last letters: luck does not get past the first tree", () => {
+  let wins = 0;
+  const guess = (state) => {
+    const moves = ["stay", ...Object.keys(waysOut(state))];
+    return moves[Math.floor(Math.random() * moves.length)];
+  };
+  for (let run = 0; run < 20000; run++) if (playLetters(createLetters(0), guess).phase === "done") wins++;
+  assert.ok(wins < 60, `${wins} of 20000`);
+});
+
+// ─── The First Round ─────────────────────────────────────────────────────────
+
+const EVERY_MOVE = [
+  (s) => lookAround(s, 1), (s) => lookAround(s, -1), (s) => stamp(s, s.stamps[s.at] + 1), (s) => stamp(s, s.stamps[s.at]),
+  (s) => askNext(s, "first"), (s) => askNext(s, "last"), turnBack, stepBack, sayNoWay,
+];
+const isOver = ({ phase }) => phase === "done" || phase === "lost";
+const lookAt = (state, isle) => {
+  let next = state;
+  while (next.picked !== isle) next = lookAround(next, 1);
+  return next;
+};
+
+/** Breadth first: every neighbour without a stamp, then whoever has waited longest. */
+function askInRings(state) {
+  const { isles, at, stamps, address, line, phase } = state;
+  if (phase === "returning") return stepBack(lookAt(state, isles[at].neighbours.find((i) => stamps[i] === stamps[at] - 1)));
+  const found = isles[at].neighbours.find((i) => stamps[i] === null);
+  if (found !== undefined) return stamp(lookAt(state, found), stamps[at] + 1);
+  if (stamps[address] !== null) return turnBack(state);
+  return line.length > 0 ? askNext(state, "first") : sayNoWay(state);
+}
+
+function playRound(state, move) {
+  let next = state;
+  for (let moves = 0; moves < 2000 && !isOver(next); moves++) next = move(next);
+  return next;
+}
+
+test("asking ring by ring always finds the shortest way, or proves that there is none", () => {
+  for (let run = 0; run < 2000; run++) {
+    const start = createRound(run % ROUND_STAGES);
+    const counts = countBridges(start.isles);
+    const end = playRound(start, askInRings);
+    assert.equal(end.phase, "done");
+    end.stamps.forEach((number, i) => assert.ok(number === null || number === counts[i]));
+    if (counts[start.address] === null) assert.deepEqual(end.way, []);
+    else assert.equal(end.way.length, counts[start.address] + 1);
+  }
+});
+
+test("only the last isles have an address that no bridge leads to", () => {
+  for (let run = 0; run < 400; run++) {
+    const { stage, isles, address, bridges } = createRound(run % ROUND_STAGES);
+    assert.equal(countBridges(isles)[address] === null, stage === ROUND_STAGES - 1);
+    assert.equal(new Set(isles.map(({ column, row }) => `${column},${row}`)).size, isles.length);
+    assert.ok(bridges.length >= countBridges(isles).filter((count) => count !== null).length, "the bridges must run in circles");
+    assert.equal(new Set(isles.map(({ name }) => name)).size, isles.length);
+  }
+});
+
+test("asking the newest island first goes wrong", () => {
+  const newestFirst = (state) => (state.phase === "asking" && askInRings(state).at !== state.at && state.line.length > 0 && state.stamps[state.address] === null
+    ? askNext(state, "last") : askInRings(state));
+  let lost = 0;
+  for (let run = 0; run < 400; run++) if (playRound(createRound(run % ROUND_STAGES), newestFirst).slip?.reason === "too-far") lost++;
+  assert.ok(lost > 380, `${lost} of 400`);
+});
+
+test("every mistake on a round is explained by name", () => {
+  const seen = new Set();
+  for (let run = 0; run < 6000; run++) {
+    const end = playRound(createRound(run % ROUND_STAGES), (state) => (Math.random() < 0.75 ? askInRings(state) : EVERY_MOVE[Math.floor(Math.random() * EVERY_MOVE.length)](state)));
+    if (end.phase !== "lost") continue;
+    seen.add(end.slip.reason);
+    assert.ok(explainRound(end).includes(end.slip.isle === 0 ? "the office" : end.isles[end.slip.isle].name));
+    assert.doesNotMatch(explainRound(end), /undefined|null/);
+  }
+  seen.delete("there-is-a-way"); // rare by chance, so it has a test of its own
+  assert.deepEqual([...seen].sort(), ["forgotten", "long-way", "stamped-twice", "too-far", "wrong-number"]);
+});
+
+test("a stamped address is not out of reach, even when everybody has been asked", () => {
+  let round = createRound(0);
+  for (let isDone = false; !isDone;) {
+    const { isles, at, stamps, line } = round;
+    const isNew = isles[at].neighbours.some((i) => stamps[i] === null);
+    isDone = !isNew && line.length === 0;
+    if (isNew) {
+      while (round.picked === null || stamps[round.picked] !== null) round = lookAround(round, 1);
+      round = stamp(round, stamps[at] + 1);
+    } else if (!isDone) round = askNext(round, "first");
+  }
+  const end = sayNoWay(round);
+  assert.equal(end.slip.reason, "there-is-a-way");
+  assert.ok(explainRound(end).startsWith(end.isles[end.address].name));
+});
+
+test("guessing does not find the way", () => {
+  let wins = 0;
+  for (let run = 0; run < 20000; run++) if (playRound(createRound(0), (state) => EVERY_MOVE[Math.floor(Math.random() * EVERY_MOVE.length)](state)).phase === "done") wins++;
+  assert.equal(wins, 0);
+});
+
+test("nothing happens where nothing can", () => {
+  const start = createRound(0);
+  assert.equal(stamp(start, 1), start, "no neighbour in view");
+  assert.equal(askNext(start, "first"), start, "nobody in line");
+  assert.equal(turnBack(start), start, "the address has no stamp yet");
+  assert.equal(stepBack(start), start);
+  assert.equal(sayNoWay(stamp(lookAround(start, 1), 1)).phase, "asking", "somebody is in line");
+});
+
+test("the first round: after a stamp, looking goes on to the next neighbour", () => {
+  let round = lookAround(createRound(0), 1);
+  const [first, second] = round.isles[0].neighbours;
+  assert.equal(round.picked, first);
+  round = lookAround(stamp(round, 1), 1);
+  assert.equal(round.picked, second);
+  assert.match(explainRound(stamp(round, 3)), /This is the office/);
+});
+
+// ─── The Two Postmasters ─────────────────────────────────────────────────────
+
+const EVERY_FLAG_MOVE = [
+  (s) => lookAcross(s, 1), (s) => lookAcross(s, -1), (s) => raiseFlag(s, "red"), (s) => raiseFlag(s, "blue"), accuseBridge, goBack, startNext, declarePeace,
+];
+const lookTo = (state, isle) => {
+  let next = state;
+  while (next.picked !== isle) next = lookAcross(next, 1);
+  return next;
+};
+
+/** Depth first: a neighbour without a flag, then a bridge that can't be right, then back along the string. */
+function shareInTurns(state) {
+  const { isles, at, flags, string } = state;
+  if (flags[at] === null) return raiseFlag(state, Math.random() < 0.5 ? "red" : "blue");
+  const same = isles[at].neighbours.find((i) => flags[i] === flags[at]);
+  if (same !== undefined) return accuseBridge(lookTo(state, same));
+  const bare = isles[at].neighbours.find((i) => flags[i] === null);
+  if (bare !== undefined) return raiseFlag(lookTo(state, bare), flags[at] === "red" ? "blue" : "red");
+  if (string.length > 1) return goBack(state);
+  return flags.includes(null) ? startNext(state) : declarePeace(state);
+}
+
+/** Every way to hang the flags, one after the other. */
+const canShareSomehow = ({ isles, bridges }) => Array.from({ length: 2 ** isles.length }, (_, way) => way)
+  .some((way) => bridges.every(([a, b]) => ((way >> a) & 1) !== ((way >> b) & 1)));
+
+test("one string and one walk share the islands, or prove that nobody can", () => {
+  const verdicts = {};
+  for (let run = 0; run < 1200; run++) {
+    const start = createLake(run % LAKE_STAGES);
+    const end = playRound(start, shareInTurns);
+    assert.equal(end.phase, "done");
+    assert.equal(end.badBridge === null, canShareSomehow(start), "the verdict must be right for every way to hang the flags");
+    if (end.badBridge) assert.equal(end.flags[end.badBridge[0]], end.flags[end.badBridge[1]]);
+    else assert.ok(end.bridges.every(([a, b]) => end.flags[a] && end.flags[b] && end.flags[a] !== end.flags[b]));
+    (verdicts[start.stage] ??= new Set()).add(end.badBridge === null);
+  }
+  assert.deepEqual([...verdicts[0]], [true]);
+  assert.deepEqual([...verdicts[1]], [false]);
+  assert.equal(verdicts[2].size, 2, "in the fog, nobody can know the answer before");
+  assert.equal(verdicts[3].size, 2);
+});
+
+test("the last lake is in two pieces, and any trouble is in the second", () => {
+  for (let run = 0; run < 200; run++) {
+    const start = createLake(3);
+    const reached = new Set([0]);
+    for (const i of reached) start.isles[i].neighbours.forEach((j) => reached.add(j));
+    assert.equal(reached.size, 6);
+    const end = playRound(start, shareInTurns);
+    if (end.badBridge) assert.ok(end.badBridge.every((i) => i >= 6));
+  }
+});
+
+test("every mistake with the flags is explained by name", () => {
+  const seen = new Set();
+  for (let run = 0; run < 6000; run++) {
+    const end = playRound(createLake(run % LAKE_STAGES), (state) => (Math.random() < 0.8 ? shareInTurns(state) : EVERY_FLAG_MOVE[Math.floor(Math.random() * EVERY_FLAG_MOVE.length)](state)));
+    if (end.phase !== "lost") continue;
+    seen.add(end.slip.reason);
+    assert.ok(explainLake(end).includes(end.isles[end.slip.isle].name));
+    assert.doesNotMatch(explainLake(end), /undefined|null/);
+  }
+  assert.deepEqual([...seen].sort(), ["flagged-twice", "forgotten", "good-bridge", "not-asked", "overlooked", "same-colour"]);
+});
+
+test("guessing does not share the islands", () => {
+  let wins = 0;
+  for (let run = 0; run < 20000; run++) if (playRound(createLake(0), (state) => EVERY_FLAG_MOVE[Math.floor(Math.random() * EVERY_FLAG_MOVE.length)](state)).phase === "done") wins++;
+  assert.equal(wins, 0);
+});
+
+test("looking goes on from the island the hero came back from", () => {
+  let lake = raiseFlag(createLake(0), "red");
+  const [first, second] = lake.isles[0].neighbours;
+  assert.equal(lookAcross(createLake(0), 1).picked, null, "the first flag comes first");
+  assert.equal(goBack(lake), lake, "there is no string yet");
+  assert.equal(accuseBridge(lookAcross(lake, 1)).phase, "flagging", "nobody can accuse a bridge without a second flag");
+  lake = lookAcross(lake, 1);
+  assert.equal(lake.picked, first);
+  assert.equal(lookAcross({ ...lake, picked: null, left: first }, 1).picked, second);
 });

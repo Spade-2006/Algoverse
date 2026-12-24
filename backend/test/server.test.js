@@ -1,6 +1,9 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import http from "node:http";
+import os from "node:os";
+import path from "node:path";
 import { spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
 import { fileURLToPath } from "node:url";
@@ -9,6 +12,12 @@ import { TWO_POINTERS_SOLUTIONS } from "../../frontend/src/challenges/two-pointe
 // Runs the real server against a stand-in Judge0 that executes the JavaScript
 // programs written in this file.
 let judge, server, base;
+
+const game = fs.mkdtempSync(path.join(os.tmpdir(), "algoverse-game-"));
+fs.mkdirSync(path.join(game, "assets"));
+fs.writeFileSync(path.join(game, "index.html"), "<title>AlgoVerse</title>");
+fs.writeFileSync(path.join(game, "assets", "index-abc123.js"), "1;");
+fs.writeFileSync(`${game}-secret.txt`, "secret"); // beside the folder, not in it
 
 before(async () => {
   judge = http.createServer((req, res) => {
@@ -35,6 +44,8 @@ before(async () => {
       ...process.env,
       PORT: String(port),
       HOST: "127.0.0.1",
+      GAME_DIR: game,
+      TRUST_PROXY: "1",
       RATE_LIMIT_PER_MINUTE: "12",
       CODE_EXECUTION_PROVIDER: "judge0",
       CODE_EXECUTION_URL: `http://127.0.0.1:${judge.address().port}`,
@@ -46,6 +57,8 @@ before(async () => {
 after(() => {
   server?.kill();
   judge?.close();
+  fs.rmSync(game, { recursive: true, force: true });
+  fs.rmSync(`${game}-secret.txt`, { force: true });
 });
 
 const submit = (body, headers = {}) =>
@@ -83,8 +96,36 @@ test("bad requests are rejected", async () => {
   assert.equal((await submit(js("x".repeat(50000)))).status, 413);
 });
 
-test("too many submissions are rate limited", async () => {
+test("the server also serves the built game, and nothing beside it", async () => {
+  const page = await fetch(`${base}/`);
+  assert.match(page.headers.get("content-type"), /text\/html/);
+  assert.equal(page.headers.get("cache-control"), "no-cache");
+  assert.match(await page.text(), /AlgoVerse/);
+
+  const script = await fetch(`${base}/assets/index-abc123.js`);
+  assert.match(script.headers.get("content-type"), /javascript/);
+  assert.match(script.headers.get("cache-control"), /immutable/);
+
+  const name = path.basename(game);
+  for (const wrong of ["/missing.js", "/api/missing", `/..%2f${name}-secret.txt`, `/%2e%2e%5c${name}-secret.txt`, "/%", "/%00"]) {
+    assert.equal((await fetch(base + wrong)).status, 404, wrong);
+  }
+});
+
+test("when the code runner is down, players are not shown where it is", async () => {
+  const { port } = judge.address();
+  judge.close();
+  judge.closeAllConnections();
+  const text = await (await submit(js("x"), { "X-Forwarded-For": "9.9.9.9" })).text();
+  assert.match(text, /not answering/);
+  assert.ok(!text.includes(String(port)) && !text.includes("127.0.0.1"));
+});
+
+test("too many submissions are rate limited, for one player and not for all", async () => {
   const statuses = [];
-  for (let i = 0; i < 13; i++) statuses.push((await submit("{}")).status);
+  for (let i = 0; i < 13; i++) statuses.push((await submit("{}", { "X-Forwarded-For": "made-up, 1.1.1.1" })).status);
   assert.equal(statuses.at(-1), 429);
+  assert.equal((await submit("{}", { "X-Forwarded-For": "2.2.2.2" })).status, 400);
+  // Inventing addresses in front of the one that the proxy adds does not help
+  assert.equal((await submit("{}", { "X-Forwarded-For": "3.3.3.3, 1.1.1.1" })).status, 429);
 });

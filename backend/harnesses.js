@@ -58,13 +58,22 @@ export function buildHarness(language, playerCode, allTests, challengeId, tag) {
   if (challengeId === "common-ancestor") return TREE_HARNESSES[language](playerCode, inputs, tag, "whereTheyMeet");
   if (challengeId === "search-tree") return TREE_HARNESSES[language](playerCode, inputs, tag, "isInOrder");
   if (challengeId === "breadth-first") return TREE_HARNESSES[language](playerCode, inputs, tag, "brightestOfEachRow");
-  if (challengeId === "queue") {
+  if (challengeId === "queue" || challengeId === "heap") {
     const renamed = inputs.map(({ calls, length }) => ({ values: calls, length }));
-    return LIST_HARNESSES[language](playerCode, renamed, tag, SERVE_IN_ORDER);
+    return LIST_HARNESSES[language](playerCode, renamed, tag, challengeId === "heap" ? SEND_MOST_URGENT : SERVE_IN_ORDER);
   }
   if (challengeId === "monotonic-stack") {
     const renamed = inputs.map(({ heights, length }) => ({ values: heights, length }));
     return LIST_HARNESSES[language](playerCode, renamed, tag, WHO_ANSWERS);
+  }
+  if (challengeId === "graph-breadth-first") {
+    const renamed = inputs.map(({ n, bridges, start, goal, length }) => (
+      length ? { length, numbers: [0, length - 1] } : { n, roads: bridges, numbers: [start, goal] }));
+    return GRAPH_HARNESSES[language](playerCode, renamed, tag, "fewestBridges");
+  }
+  if (challengeId === "graph-two-colours") {
+    const renamed = inputs.map(({ n, bridges, length }) => (length ? { length, isRing: true, numbers: [] } : { n, roads: bridges, numbers: [] }));
+    return GRAPH_HARNESSES[language](playerCode, renamed, tag, "canBeShared");
   }
   if (challengeId === "stack") return WORDS_HARNESSES[language](playerCode, inputs, tag);
   if (challengeId === "prefix-sum") return PREFIX_SUM_HARNESSES[language](playerCode, inputs, tag);
@@ -980,7 +989,7 @@ function _runHarness() {
   const tests = ${JSON.stringify(tests)};
   tests.forEach((test, i) => {
     try {
-      const words = test.words ?? _nestWords(test.depth);
+      const words = test.words === undefined ? _nestWords(test.depth) : test.words;
       const call = typeof isAnswered === "function" ? isAnswered : (words) => new Solution().isAnswered(words);
       console.log(\`[ALGOVERSE_TEST_RESULT:${tag}:\${i}] \${JSON.stringify(call(words))}\`);
     } catch (err) {
@@ -1004,6 +1013,11 @@ const SERVE_IN_ORDER = {
   name: "serveInOrder",
   value: "i < n - n / 3 ? i % 9973 + 1 : 0",
   pythonValue: "i % 9973 + 1 if i < n - n // 3 else 0",
+};
+const SEND_MOST_URGENT = {
+  name: "sendMostUrgent",
+  value: "i % 3 == 2 ? 0 : i % 9973 * 7919 % 9973 + 1",
+  pythonValue: "0 if i % 3 == 2 else i % 9973 * 7919 % 9973 + 1",
 };
 const WHO_ANSWERS = {
   name: "whoAnswers",
@@ -1404,6 +1418,190 @@ function _runHarness() {
       const root = test.tree ? _toTree(test.tree) : _longTree(Array.from({ length: test.length }, (_, i) => ((i % 1009) * (i % 1013)) % 97));
       let res = "a" in test ? call(root, test.a, test.b) : call(root);
       if (!test.tree) res = [res.length, res.reduce((sum, value) => (sum * 31 + value) % 1000003, 0)];
+      console.log(\`[ALGOVERSE_TEST_RESULT:${tag}:\${i}] \${JSON.stringify(res)}\`);
+    } catch (err) {
+      console.log(\`[ALGOVERSE_TEST_RESULT:${tag}:\${i}] EXCEPTION: \${err.message}\`);
+    }
+  });
+}
+
+_runHarness();
+`;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// (int n, int[][] roads, int...) -> int or boolean HARNESSES
+// For challenges on graphs: a number of places, a list of roads, and then any more
+// numbers. Used by Breadth First Search on a graph (fewestBridges) and Two Colours
+// (canBeShared).
+// A speed test gives only a length. Its roads are made inside the program, with the same
+// formulas as generateBridges and generateRing in frontend/src/challenges/verify.js.
+// ─────────────────────────────────────────────────────────────────────────────
+
+const GRAPH_HARNESSES = {
+  cpp: buildCppGraphHarness,
+  java: buildJavaGraphHarness,
+  python: buildPythonGraphHarness,
+  javascript: buildJsGraphHarness,
+};
+
+/** What goes after the roads. */
+const afterRoads = ({ numbers }) => numbers.map((number) => `, ${number}`).join("");
+
+function buildCppGraphHarness(playerCode, tests, tag, name) {
+  const callee = hasSolutionClass(playerCode) ? `Solution().${name}` : name;
+  const testCode = tests.map((t, i) => `    try {
+        std::vector<std::vector<int>> roads = ${t.length ? `_makeRoads(${t.length}, ${!!t.isRing})` : `{ ${t.roads.map((road) => `std::vector<int>{ ${road.join(", ")} }`).join(", ")} }`};
+        auto res = ${callee}(${t.length ?? t.n}, roads${afterRoads(t)});
+        std::cout << std::boolalpha << "[ALGOVERSE_TEST_RESULT:${tag}:${i}] " << res << "\\n";
+    } catch (...) {
+        std::cout << "[ALGOVERSE_TEST_RESULT:${tag}:${i}] EXCEPTION\\n";
+    }`).join("\n");
+
+  return `#include <iostream>
+#include <vector>
+#include <queue>
+#include <deque>
+#include <stack>
+#include <list>
+#include <map>
+#include <set>
+#include <unordered_map>
+#include <unordered_set>
+#include <string>
+#include <climits>
+#include <algorithm>
+
+using namespace std;
+
+// --- PLAYER CODE START ---
+${playerCode}
+// --- PLAYER CODE END ---
+
+std::vector<std::vector<int>> _makeRoads(int n, bool isRing) {
+    std::vector<std::vector<int>> roads;
+    if (isRing) {
+        for (int first = 0; first < 2; ++first) for (int i = first; i + 1 < n; i += 2) roads.push_back({ i, i + 1 });
+        roads.push_back({ n - 1, 0 });
+        return roads;
+    }
+    for (int i = n - 2; i >= 0; --i) {
+        roads.push_back({ i + 1, i });
+        if (i % 2 == 0 && i + 2 < n) roads.push_back({ i, i + 2 });
+    }
+    return roads;
+}
+
+int main() {
+${testCode}
+    return 0;
+}
+`;
+}
+
+function buildJavaGraphHarness(playerCode, tests, tag, name) {
+  const { imports, topLevel, member, receiver } = splitJavaCode(playerCode);
+  const testCode = tests.map((t, i) => `        try {
+            int[][] roads = ${t.length ? `_makeRoads(${t.length}, ${!!t.isRing})` : `new int[][]{ ${t.roads.map((road) => `{ ${road.join(", ")} }`).join(", ")} }`};
+            var res = ${receiver}.${name}(${t.length ?? t.n}, roads${afterRoads(t)});
+            System.out.println("[ALGOVERSE_TEST_RESULT:${tag}:${i}] " + res);
+        } catch (Throwable e) {
+            System.out.println("[ALGOVERSE_TEST_RESULT:${tag}:${i}] EXCEPTION");
+        }`).join("\n");
+
+  return `import java.util.*;
+${imports}
+
+${topLevel}
+
+public class Main {
+    // --- PLAYER CODE START ---
+    ${member}
+    // --- PLAYER CODE END ---
+
+    static int[][] _makeRoads(int n, boolean isRing) {
+        List<int[]> roads = new ArrayList<>();
+        if (isRing) {
+            for (int first = 0; first < 2; first++) for (int i = first; i + 1 < n; i += 2) roads.add(new int[]{ i, i + 1 });
+            roads.add(new int[]{ n - 1, 0 });
+            return roads.toArray(new int[0][]);
+        }
+        for (int i = n - 2; i >= 0; i--) {
+            roads.add(new int[]{ i + 1, i });
+            if (i % 2 == 0 && i + 2 < n) roads.add(new int[]{ i, i + 2 });
+        }
+        return roads.toArray(new int[0][]);
+    }
+
+    public static void main(String[] args) {
+${testCode}
+    }
+}
+`;
+}
+
+function buildPythonGraphHarness(playerCode, tests, tag, name) {
+  return `# --- PLAYER CODE START ---
+${playerCode}
+# --- PLAYER CODE END ---
+
+import json
+
+def _make_roads(n, is_ring):
+    if is_ring:
+        return [[i, i + 1] for first in range(2) for i in range(first, n - 1, 2)] + [[n - 1, 0]]
+    roads = []
+    for i in range(n - 2, -1, -1):
+        roads.append([i + 1, i])
+        if i % 2 == 0 and i + 2 < n:
+            roads.append([i, i + 2])
+    return roads
+
+def _run_harness():
+    tests = json.loads('''${JSON.stringify(tests)}''')
+    for i, test in enumerate(tests):
+        try:
+            call = ${name} if "${name}" in globals() else Solution().${name}
+            if "length" in test:
+                res = call(test["length"], _make_roads(test["length"], test.get("isRing", False)), *test["numbers"])
+            else:
+                res = call(test["n"], test["roads"], *test["numbers"])
+            print(f"[ALGOVERSE_TEST_RESULT:${tag}:{i}] {json.dumps(res)}")
+        except Exception as e:
+            print(f"[ALGOVERSE_TEST_RESULT:${tag}:{i}] EXCEPTION: {e}")
+
+if __name__ == "__main__":
+    _run_harness()
+`;
+}
+
+function buildJsGraphHarness(playerCode, tests, tag, name) {
+  return `// --- PLAYER CODE START ---
+${playerCode}
+// --- PLAYER CODE END ---
+
+function _makeRoads(n, isRing) {
+  const roads = [];
+  if (isRing) {
+    for (const first of [0, 1]) for (let i = first; i + 1 < n; i += 2) roads.push([i, i + 1]);
+    roads.push([n - 1, 0]);
+    return roads;
+  }
+  for (let i = n - 2; i >= 0; i--) {
+    roads.push([i + 1, i]);
+    if (i % 2 === 0 && i + 2 < n) roads.push([i, i + 2]);
+  }
+  return roads;
+}
+
+function _runHarness() {
+  const tests = ${JSON.stringify(tests)};
+  tests.forEach((test, i) => {
+    try {
+      const call = typeof ${name} === "function" ? ${name} : (...inputs) => new Solution().${name}(...inputs);
+      const res = test.length
+        ? call(test.length, _makeRoads(test.length, test.isRing), ...test.numbers)
+        : call(test.n, test.roads, ...test.numbers);
       console.log(\`[ALGOVERSE_TEST_RESULT:${tag}:\${i}] \${JSON.stringify(res)}\`);
     } catch (err) {
       console.log(\`[ALGOVERSE_TEST_RESULT:${tag}:\${i}] EXCEPTION: \${err.message}\`);

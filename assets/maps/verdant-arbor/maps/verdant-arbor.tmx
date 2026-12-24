@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="90" height="64" tilewidth="32" tileheight="32" infinite="0" nextlayerid="9" nextobjectid="724">
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="90" height="64" tilewidth="32" tileheight="32" infinite="0" nextlayerid="10" nextobjectid="737">
  <tileset firstgid="1" source="../../plains-of-origins/tilesets/Grass/1. Grass and dirt.tsx"/>
  <layer id="1" name="Ground" width="90" height="64">
   <data encoding="csv">
@@ -2240,147 +2240,188 @@
   <object id="678" name="forest" type="berry-bush" x="2856" y="2068">
    <point/>
   </object>
+  <object id="679" name="road_north" x="1250" y="118">
+   <point/>
+  </object>
  </objectgroup>
  <objectgroup id="5" name="Root Maze">
-  <object id="679" name="roots_grandmaster" x="930" y="1480">
+  <object id="680" name="roots_grandmaster" x="930" y="1480">
    <point/>
   </object>
-  <object id="680" name="bucket" x="880" y="1452">
+  <object id="681" name="bucket" x="880" y="1452">
    <point/>
   </object>
-  <object id="681" name="prop" type="mushroom" x="170" y="1330">
+  <object id="682" name="prop" type="mushroom" x="170" y="1330">
    <point/>
   </object>
-  <object id="682" name="prop" type="mushroom" x="930" y="1770">
+  <object id="683" name="prop" type="mushroom" x="930" y="1770">
    <point/>
   </object>
-  <object id="683" name="prop" type="fern" x="300" y="1320">
+  <object id="684" name="prop" type="fern" x="300" y="1320">
    <point/>
   </object>
-  <object id="684" name="prop" type="fern" x="180" y="1760">
+  <object id="685" name="prop" type="fern" x="180" y="1760">
    <point/>
   </object>
-  <object id="685" name="prop" type="fern" x="700" y="1325">
+  <object id="686" name="prop" type="fern" x="700" y="1325">
    <point/>
   </object>
-  <object id="686" name="prop" type="stump" x="170" y="1450">
+  <object id="687" name="prop" type="stump" x="170" y="1450">
    <point/>
   </object>
-  <object id="687" name="prop" type="leaves" x="400" y="1770">
+  <object id="688" name="prop" type="leaves" x="400" y="1770">
    <point/>
   </object>
-  <object id="688" name="prop" type="leaves" x="760" y="1770">
+  <object id="689" name="prop" type="leaves" x="760" y="1770">
    <point/>
   </object>
-  <object id="689" name="prop" type="leaves" x="240" y="1400">
+  <object id="690" name="prop" type="leaves" x="240" y="1400">
    <point/>
   </object>
-  <object id="690" name="prop" type="flowers" x="600" y="1775">
+  <object id="691" name="prop" type="flowers" x="600" y="1775">
    <point/>
   </object>
  </objectgroup>
  <objectgroup id="6" name="Lantern Tree">
-  <object id="691" name="lanterns_grandmaster" x="1950" y="1480">
+  <object id="692" name="lanterns_grandmaster" x="1950" y="1480">
    <point/>
   </object>
-  <object id="692" name="prop" type="mushroom" x="2715" y="1330">
+  <object id="693" name="prop" type="mushroom" x="2715" y="1330">
    <point/>
   </object>
-  <object id="693" name="prop" type="mushroom" x="1945" y="1770">
+  <object id="694" name="prop" type="mushroom" x="1945" y="1770">
    <point/>
   </object>
-  <object id="694" name="prop" type="fern" x="2060" y="1325">
+  <object id="695" name="prop" type="fern" x="2060" y="1325">
    <point/>
   </object>
-  <object id="695" name="prop" type="fern" x="2715" y="1740">
+  <object id="696" name="prop" type="fern" x="2715" y="1740">
    <point/>
   </object>
-  <object id="696" name="prop" type="fern" x="2580" y="1320">
+  <object id="697" name="prop" type="fern" x="2580" y="1320">
    <point/>
   </object>
-  <object id="697" name="prop" type="stump" x="2710" y="1600">
+  <object id="698" name="prop" type="stump" x="2710" y="1600">
    <point/>
   </object>
-  <object id="698" name="prop" type="flowers" x="2600" y="1775">
+  <object id="699" name="prop" type="flowers" x="2600" y="1775">
    <point/>
   </object>
-  <object id="699" name="prop" type="flowers" x="1960" y="1340">
+  <object id="700" name="prop" type="flowers" x="1960" y="1340">
    <point/>
   </object>
-  <object id="700" name="prop" type="leaves" x="2718" y="1480">
+  <object id="701" name="prop" type="leaves" x="2718" y="1480">
    <point/>
   </object>
-  <object id="701" name="prop" type="leaves" x="2712" y="1670">
+  <object id="702" name="prop" type="leaves" x="2712" y="1670">
    <point/>
   </object>
  </objectgroup>
  <objectgroup id="7" name="Nesting Tree">
-  <object id="702" name="nests_grandmaster" x="868" y="904">
+  <object id="703" name="nests_grandmaster" x="868" y="904">
    <point/>
   </object>
-  <object id="703" name="campfire" x="305" y="1122">
+  <object id="704" name="campfire" x="305" y="1122">
    <point/>
   </object>
-  <object id="704" name="prop" type="log" x="205" y="1140">
+  <object id="705" name="prop" type="log" x="205" y="1140">
    <point/>
   </object>
-  <object id="705" name="prop" type="mushroom" x="860" y="1130">
+  <object id="706" name="prop" type="mushroom" x="860" y="1130">
    <point/>
   </object>
-  <object id="706" name="prop" type="fern" x="165" y="690">
+  <object id="707" name="prop" type="fern" x="165" y="690">
    <point/>
   </object>
-  <object id="707" name="prop" type="fern" x="845" y="690">
+  <object id="708" name="prop" type="fern" x="845" y="690">
    <point/>
   </object>
-  <object id="708" name="prop" type="fern" x="620" y="1140">
+  <object id="709" name="prop" type="fern" x="620" y="1140">
    <point/>
   </object>
-  <object id="709" name="prop" type="stump" x="866" y="1045">
+  <object id="710" name="prop" type="stump" x="866" y="1045">
    <point/>
   </object>
-  <object id="710" name="prop" type="flowers" x="400" y="1142">
+  <object id="711" name="prop" type="flowers" x="400" y="1142">
    <point/>
   </object>
-  <object id="711" name="prop" type="flowers" x="330" y="680">
+  <object id="712" name="prop" type="flowers" x="330" y="680">
    <point/>
   </object>
-  <object id="712" name="prop" type="leaves" x="720" y="1138">
+  <object id="713" name="prop" type="leaves" x="720" y="1138">
    <point/>
   </object>
-  <object id="713" name="prop" type="leaves" x="155" y="800">
+  <object id="714" name="prop" type="leaves" x="155" y="800">
    <point/>
   </object>
  </objectgroup>
  <objectgroup id="8" name="Two Paths">
-  <object id="714" name="paths_grandmaster" x="1815" y="470">
+  <object id="715" name="paths_grandmaster" x="1815" y="470">
    <point/>
   </object>
-  <object id="715" name="prop" type="mushroom" x="1055" y="480">
+  <object id="716" name="prop" type="mushroom" x="1055" y="480">
    <point/>
   </object>
-  <object id="716" name="prop" type="fern" x="1060" y="110">
+  <object id="717" name="prop" type="fern" x="1060" y="110">
    <point/>
   </object>
-  <object id="717" name="prop" type="fern" x="1830" y="130">
+  <object id="718" name="prop" type="fern" x="1830" y="130">
    <point/>
   </object>
-  <object id="718" name="prop" type="fern" x="1050" y="400">
+  <object id="719" name="prop" type="fern" x="1050" y="400">
    <point/>
   </object>
-  <object id="719" name="prop" type="stump" x="1062" y="300">
+  <object id="720" name="prop" type="stump" x="1062" y="300">
    <point/>
   </object>
-  <object id="720" name="prop" type="flowers" x="1690" y="108">
+  <object id="721" name="prop" type="flowers" x="1690" y="108">
    <point/>
   </object>
-  <object id="721" name="prop" type="flowers" x="1835" y="300">
+  <object id="722" name="prop" type="flowers" x="1835" y="300">
    <point/>
   </object>
-  <object id="722" name="prop" type="leaves" x="1180" y="105">
+  <object id="723" name="prop" type="leaves" x="1180" y="105">
    <point/>
   </object>
-  <object id="723" name="prop" type="leaves" x="1830" y="215">
+  <object id="724" name="prop" type="leaves" x="1830" y="215">
+   <point/>
+  </object>
+ </objectgroup>
+ <objectgroup id="9" name="Last Letters">
+  <object id="725" name="letters_grandmaster" x="2012" y="904">
+   <point/>
+  </object>
+  <object id="726" name="prop" type="mushroom" x="2728" y="1135">
+   <point/>
+  </object>
+  <object id="727" name="prop" type="fern" x="2010" y="690">
+   <point/>
+  </object>
+  <object id="728" name="prop" type="fern" x="2726" y="700">
+   <point/>
+  </object>
+  <object id="729" name="prop" type="fern" x="2000" y="1010">
+   <point/>
+  </object>
+  <object id="730" name="prop" type="stump" x="2030" y="1130">
+   <point/>
+  </object>
+  <object id="731" name="prop" type="flowers" x="2130" y="1142">
+   <point/>
+  </object>
+  <object id="732" name="prop" type="flowers" x="2650" y="1142">
+   <point/>
+  </object>
+  <object id="733" name="prop" type="leaves" x="2250" y="1146">
+   <point/>
+  </object>
+  <object id="734" name="prop" type="leaves" x="2540" y="1144">
+   <point/>
+  </object>
+  <object id="735" name="prop" type="leaves" x="2060" y="780">
+   <point/>
+  </object>
+  <object id="736" name="prop" type="leaves" x="2730" y="930">
    <point/>
   </object>
  </objectgroup>

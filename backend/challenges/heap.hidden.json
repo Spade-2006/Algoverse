@@ -1,0 +1,14 @@
+{
+  "hidden": [
+    {"id":"hidden-1","name":"An empty morning","input":{"calls":[]},"expected":[]},
+    {"id":"hidden-2","name":"Letters that nobody sends","input":{"calls":[4,9,1]},"expected":[]},
+    {"id":"hidden-3","name":"Equally sorry","input":{"calls":[6,9,9,6,0,0,0,0]},"expected":[9,9,6,6]},
+    {"id":"hidden-4","name":"Already in rising order","input":{"calls":[1,2,3,4,5,6,7,0,0,0,0,0,0,0]},"expected":[7,6,5,4,3,2,1]},
+    {"id":"hidden-5","name":"Already in falling order","input":{"calls":[7,6,5,4,3,2,1,0,0,0,0,0,0,0]},"expected":[7,6,5,4,3,2,1]},
+    {"id":"hidden-6","name":"Emptied, and then filled again","input":{"calls":[3,0,0,12,20,15,0,0]},"expected":[3,-1,20,15]},
+    {"id":"hidden-7","name":"The right side matters more","input":{"calls":[50,20,40,10,15,35,30,0,0,0,0,0]},"expected":[50,40,35,30,20]},
+    {"id":"hidden-8","name":"More arrive after every sending","input":{"calls":[10,30,0,25,40,0,5,0,28,0,0,0]},"expected":[30,40,25,28,10,5]},
+    {"id":"hidden-9","name":"Numbers of different lengths","input":{"calls":[9,100,20,1000,3,0,0,0,0,0]},"expected":[1000,100,20,9,3]},
+    {"id":"hidden-10","name":"A hundred and fifty thousand sendings","input":{"length":450000}}
+  ]
+}

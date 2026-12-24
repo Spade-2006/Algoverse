@@ -99,6 +99,27 @@ const TRACKS = {
     chords: [[45, 52, 57, 60], [41, 53, 57, 60], [48, 55, 60, 64], [43, 50, 55, 59]],
     melody: [64, 67, 69, 72, 76],
   },
+  letters: {
+    chordSeconds: 7, wave: "triangle", pluckChance: 0.45,
+    chords: [[48, 55, 60, 64], [45, 52, 60, 64], [41, 53, 57, 60], [43, 55, 59, 62]],
+    melody: [67, 72, 74, 76, 79, 84],
+  },
+  isles: {
+    chordSeconds: 7, wave: "triangle", pluckChance: 0.45,
+    chords: [[46, 53, 58, 62], [43, 55, 58, 65], [48, 55, 58, 63], [41, 53, 57, 60]],
+    melody: [65, 67, 70, 72, 74, 77],
+  },
+  // Two chords that take turns, and never play together
+  feud: {
+    chordSeconds: 3, wave: "triangle", pluckChance: 0.5,
+    chords: [[41, 53, 56, 60], [47, 54, 59, 62], [41, 53, 56, 60], [46, 53, 58, 61]],
+    melody: [65, 68, 70, 72, 75, 77],
+  },
+  rounds: {
+    chordSeconds: 4.5, wave: "triangle", pluckChance: 0.7,
+    chords: [[41, 53, 57, 60], [48, 52, 55, 60], [46, 53, 58, 62], [43, 55, 59, 62]],
+    melody: [72, 74, 76, 77, 79, 81],
+  },
 };
 
 // [midi note, start seconds, length seconds, wave]

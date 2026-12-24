@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import kingdomPeaceful   from "../../../assets/cutscenes/intro/kingdom_peaceful.png";
-import kingdomScholars   from "../../../assets/cutscenes/intro/kingdom-scholars.png";
-import castleGlory       from "../../../assets/cutscenes/intro/castle-glory.png";
-import kingdomFall       from "../../../assets/cutscenes/intro/kingdom-fall.png";
-import kingdomRuins      from "../../../assets/cutscenes/intro/kingdom-ruins.png";
-import dungeonAwakening  from "../../../assets/cutscenes/intro/dungeon-awakening.png";
+import kingdomPeaceful   from "../../../assets/cutscenes/intro/kingdom_peaceful.webp";
+import kingdomScholars   from "../../../assets/cutscenes/intro/kingdom-scholars.webp";
+import castleGlory       from "../../../assets/cutscenes/intro/castle-glory.webp";
+import kingdomFall       from "../../../assets/cutscenes/intro/kingdom-fall.webp";
+import kingdomRuins      from "../../../assets/cutscenes/intro/kingdom-ruins.webp";
+import dungeonAwakening  from "../../../assets/cutscenes/intro/dungeon-awakening.webp";
 
 // ─── Timing constants (milliseconds) ─────────────────────────────────────────
 const T = {

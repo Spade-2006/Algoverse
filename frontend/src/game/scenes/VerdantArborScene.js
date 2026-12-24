@@ -5,6 +5,7 @@ import { ARRIVAL, BRAMBLES } from "../quests/arborDialogue";
 import { PROPS, addProp } from "../quests/props";
 import { ensureTexture } from "../quests/regionQuest";
 import { LanternQuest } from "../quests/lanternQuest";
+import { LettersQuest } from "../quests/lettersQuest";
 import { NestingQuest } from "../quests/nestingQuest";
 import { PathsQuest } from "../quests/pathsQuest";
 import { RootMazeQuest } from "../quests/rootMazeQuest";
@@ -12,6 +13,9 @@ import { RegionScene } from "./regionScene";
 
 const FOREST_TINT = 0x6f8f6a; // the ground under the trees, where nobody can walk
 const WELL_DOOR = { x: 3104, y: 365 };
+const ISLES_LANDING = { x: 1440, y: 1880 };
+// Letters that caught in the grass on their way north, from the foot of the signpost
+const STRAY_LETTERS = [[36, -14, 0.3], [-34, 10, -0.5], [58, 14, -0.2], [12, 30, 0.7], [-62, -18, 0.2], [84, -20, -0.6], [-14, 58, -0.3], [46, 66, 0.4]];
 
 const GREAT_TREE_SCALE = 2.6;
 // Where the five main branches end, from the foot of the tree, before scaling
@@ -64,7 +68,7 @@ function paintHole(context) {
 /**
  * Verdant Arbor: a forest around the Great Tree, with five clearings. Each solved
  * quest brings one of its branches into leaf. Brambles close the other
- * clearings until the quest before is solved; the last quest is not built yet.
+ * clearings until the quest before is solved.
  */
 export default class VerdantArborScene extends RegionScene {
   constructor() {
@@ -83,6 +87,7 @@ export default class VerdantArborScene extends RegionScene {
     this.fadeInScene();
     this.hasArrived = !!this.initSaveData?.progression?.arborDiscovered;
     this.branchesInLeaf = 0;
+    this.northRoad = null;
     this.createHeroTextures();
 
     const map = this.make.tilemap({ key: "verdant-arbor" });
@@ -103,13 +108,14 @@ export default class VerdantArborScene extends RegionScene {
     // The forest itself needs no walls: the Forest layer already keeps the hero out
     objects.filter((o) => o.name === "forest").forEach((o) => addProp(this, o.type, o.x, o.y));
     this.createHole(find("hole"));
+    this.roadNorth = find("road_north");
     this.createBrambles(objects.filter((o) => o.name.startsWith("bramble_")));
     this.greatTree = find("great_tree");
     this.createGreatTree(this.greatTree);
 
     this.createDialogueUI();
     this.createControls();
-    this.createQuests(map, [RootMazeQuest, LanternQuest, NestingQuest, PathsQuest]);
+    this.createQuests(map, [RootMazeQuest, LanternQuest, NestingQuest, PathsQuest, LettersQuest]);
     this.showBranches(false);
     this.startCamera(map);
     this.listenForTrials();
@@ -138,6 +144,19 @@ export default class VerdantArborScene extends RegionScene {
     ensureTexture(this, "root-hole", 96, 60, paintHole);
     this.hole = { x, y };
     this.add.image(x, y, "root-hole").setDepth(1);
+  }
+
+  /** The way to the Paper Isles. It shows once the letters have flown. */
+  createNorthRoad({ x, y }) {
+    ensureTexture(this, "stray-letter", 28, 20, (context) => {
+      [["#3a2a18", 0, 0, 28, 20], ["#ece0c2", 2, 2, 24, 16], ["#b9a981", 2, 2, 24, 2], ["#a23b2e", 11, 8, 5, 5]].forEach(([color, ...rect]) => {
+        context.fillStyle = color;
+        context.fillRect(...rect);
+      });
+    });
+    STRAY_LETTERS.forEach(([dx, dy, turn]) => this.add.image(x + dx, y + dy, "stray-letter").setRotation(turn).setDepth(2));
+    this.addScenery("signpost", x, y);
+    this.northRoad = { x, y };
   }
 
   createBrambles(objects) {
@@ -204,6 +223,11 @@ export default class VerdantArborScene extends RegionScene {
     this.fadeTree(center.x, bottom);
     this.promptTextUI.setVisible(false);
     if (isNear(this.hole, 60)) this.offer("[E] Climb down", () => this.travelTo("TempleOfEchoesScene", WELL_DOOR.x, WELL_DOOR.y));
+    if (this.northRoad) {
+      if (isNear(this.northRoad, 75)) this.offer("[E] Follow the letters", () => this.travelTo("PaperIslesScene", ISLES_LANDING.x, ISLES_LANDING.y));
+    } else if (this.quests.every((quest) => quest.isSolved)) {
+      this.createNorthRoad(this.roadNorth);
+    }
     const bramble = this.brambles.find((other) => isNear(other, 95));
     if (bramble) this.offer("[E] Listen", () => this.startDialogue(bramble.lines));
 

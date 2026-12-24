@@ -79,6 +79,19 @@ const PROGRESSION_FLAGS = [
   "quest14PhysicalSolved",
   "quest14Solved",
   "commonAncestorUnlocked",
+  "quest15Discovered",
+  "quest15PhysicalSolved",
+  "quest15Solved",
+  "heapUnlocked",
+  "islesDiscovered",
+  "quest16Discovered",
+  "quest16PhysicalSolved",
+  "quest16Solved",
+  "graphBreadthFirstUnlocked",
+  "quest17Discovered",
+  "quest17PhysicalSolved",
+  "quest17Solved",
+  "graphTwoColoursUnlocked",
 ];
 
 export const DEFAULT_SETTINGS = {
@@ -121,6 +134,9 @@ export const SaveManager = {
           quest12Data: merged.quest12Data || null,
           quest13Data: merged.quest13Data || null,
           quest14Data: merged.quest14Data || null,
+          quest15Data: merged.quest15Data || null,
+          quest16Data: merged.quest16Data || null,
+          quest17Data: merged.quest17Data || null,
         },
 
         world: {

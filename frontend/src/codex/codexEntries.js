@@ -11,6 +11,9 @@ import { FAST_SLOW_SOLUTIONS } from "../challenges/fast-slow/solutions";
 import { STACK_SOLUTIONS } from "../challenges/stack/solutions";
 import { QUEUE_SOLUTIONS } from "../challenges/queue/solutions";
 import { MONOTONIC_STACK_SOLUTIONS } from "../challenges/monotonic-stack/solutions";
+import { GRAPH_BREADTH_FIRST_SOLUTIONS } from "../challenges/graph-breadth-first/solutions";
+import { GRAPH_TWO_COLOURS_SOLUTIONS } from "../challenges/graph-two-colours/solutions";
+import { HEAP_SOLUTIONS } from "../challenges/heap/solutions";
 import { COMMON_ANCESTOR_SOLUTIONS } from "../challenges/common-ancestor/solutions";
 import { SEARCH_TREE_SOLUTIONS } from "../challenges/search-tree/solutions";
 import { BREADTH_FIRST_SOLUTIONS } from "../challenges/breadth-first/solutions";
@@ -641,7 +644,131 @@ export const CODEX_REGIONS = [
         },
         code: COMMON_ANCESTOR_SOLUTIONS,
       },
-      { id: "heap", quest: "The Last Letters", isUnlocked: () => false },
+      {
+        id: "heap",
+        title: "Heap",
+        quest: "The Last Letters",
+        isUnlocked: (p) => !!(p.heapUnlocked || p.quest15Solved),
+        memory: "A hollow tree, and four thousand letters that began the same way. We sent the most urgent first, and every time the last one took its place and sank. One was marked with a one. It had been at the bottom all along, and it was the only one that mattered.",
+        idea: "A heap is a tree with one promise: nothing hangs below something that matters less. So the largest is always on top, and nothing else has to be in order. Adding or removing one item disturbs only a single path between the top and the bottom.",
+        useWhen: [
+          "You need the largest or smallest again and again, while new items keep arriving.",
+          "You want the k largest of very many, without sorting them all.",
+          "Something must always go to the nearest, cheapest or most urgent next, as in finding the shortest way.",
+        ],
+        steps: [
+          "Keep the tree in an array: below place i are places 2i + 1 and 2i + 2.",
+          "Something new: put it at the end. While it is larger than the one above, let them change places.",
+          "Take the largest: it is at place 0. Move the last item there.",
+          "Let that item sink: while one below is larger, change places with the larger of the two.",
+        ],
+        pitfalls: [
+          "Sinking to the smaller of the two puts it above the larger one, and the promise is broken.",
+          "Forgetting that the lowest fork may have only a left side.",
+          "Thinking that the array is sorted. Only the top is certain.",
+          "Python and Java keep the smallest on top. Turn the numbers or the order around.",
+        ],
+        time: "O(log n) for each letter",
+        space: "O(n)",
+        trace: {
+          caption: "5 and 8 fall in, one is sent, 9 and 2 fall in, two are sent — the crossed-out are gone",
+          values: [5, 8, 9, 2],
+          rows: [
+            { marks: { 0: "top" }, out: [], note: "5 is alone, so it is on top." },
+            { marks: { 0: "below", 1: "top" }, out: [], note: "8 lands below 5, and is larger. They change places." },
+            { marks: { 0: "top", 1: "sent" }, out: [], note: "Send 8. The last letter, 5, takes its place." },
+            { marks: { 0: "below", 2: "top", 3: "below" }, out: [1], note: "9 rises past 5. 2 lands below 9 and stays there." },
+            { marks: { 0: "top", 2: "sent", 3: "below" }, out: [1], note: "Send 9. The last letter, 2, takes its place, and sinks below 5." },
+            { marks: { 0: "sent", 3: "top" }, out: [1, 2], note: "Send 5. Only 2 is left. Nobody has asked for it yet." },
+          ],
+        },
+        code: HEAP_SOLUTIONS,
+      },
+    ],
+  },
+  {
+    id: "isles",
+    name: "The Paper Isles",
+    isKnown: (p) => !!p.islesDiscovered,
+    entries: [
+      {
+        id: "graph-breadth-first",
+        title: "Breadth First Search",
+        quest: "The First Round",
+        isUnlocked: (p) => !!(p.graphBreadthFirstUnlocked || p.quest16Solved),
+        memory: "One letter, and a lake full of signposts that each knew only what was next door. I asked the near ones before the far ones and stamped every island once. When the line was empty and there was still no stamp on the address, that was an answer too.",
+        idea: "A graph is a set of places and the roads between them. Search it ring by ring: first everything one road away, then everything two roads away. The first time you find a place, you have come by a shortest way, so you never need to look at it again.",
+        useWhen: [
+          "You want the fewest steps from one place to another, and every step costs the same.",
+          "You want to know what can be reached at all.",
+          "The steps are moves in a puzzle or a maze: each position is a place, and each move is a road.",
+        ],
+        steps: [
+          "Make a list for every place of who is next to it.",
+          "Stamp the start with 0 and put it in a queue.",
+          "Take the first in line. Stamp each neighbour without a stamp with one more, and put it at the back.",
+          "Stop when the goal has a stamp, or when the queue is empty. Then there is no way.",
+        ],
+        pitfalls: [
+          "Stamping a place when you reach it, not when you find it. It then joins the line twice.",
+          "Writing down a road for only one of its two ends.",
+          "Taking the newest from the line. That still finds every place, but not by the shortest way.",
+          "Using it when the roads have different lengths. The fewest roads may not be the cheapest.",
+        ],
+        time: "O(n + b)",
+        space: "O(n + b)",
+        trace: {
+          caption: "Islands 0 to 5, with bridges 0-1, 0-2, 1-3, 2-3, 3-4 and 2-5 — the crossed-out have been asked",
+          values: [0, 1, 2, 3, 4, 5],
+          rows: [
+            { marks: { 0: "stamp 0" }, out: [], note: "Start at 0. The line is 0." },
+            { marks: { 1: "stamp 1", 2: "stamp 1" }, out: [0], note: "0 is next to 1 and 2. The line is 1, 2." },
+            { marks: { 2: "stamp 1", 3: "stamp 2" }, out: [0, 1], note: "1 is next to 0 and 3. 0 has a stamp, so only 3 is new." },
+            { marks: { 3: "stamp 2", 5: "stamp 2" }, out: [0, 1, 2], note: "2 is next to 3, which has a stamp by now, and 5, which is new." },
+            { marks: { 4: "stamp 3", 5: "stamp 2" }, out: [0, 1, 2, 3], note: "3 is next to 4. Island 4 is three bridges out, and no way is shorter." },
+          ],
+        },
+        code: GRAPH_BREADTH_FIRST_SOLUTIONS,
+      },
+      {
+        id: "graph-two-colours",
+        title: "Two Colours (Depth First Search)",
+        quest: "The Two Postmasters",
+        isUnlocked: (p) => !!(p.graphTwoColoursUnlocked || p.quest17Solved),
+        memory: "Two postmasters who don't speak, and one string. I chose a single flag and the bridges chose all the others. When two neighbours matched, it was nobody's fault, and nobody could have done better. It was the wrong blue the whole time.",
+        idea: "Give the first place any colour, and every neighbour the other one. Go in as deep as you can, and come back when there is nobody new. Only the first colour of each piece is a choice, so if a road ever has two ends of one colour, there is no answer at all. That happens exactly when a circle has an odd number of places.",
+        useWhen: [
+          "Things must be split into two groups, and some pairs can't be together.",
+          "You must visit everything that can be reached, and the order or the distance doesn't matter.",
+          "You want to know how many separate pieces there are: count how often you had to start again.",
+        ],
+        steps: [
+          "Make a list for every place of who is next to it.",
+          "Go through all the places. If one has no colour, give it one and put it on a stack.",
+          "Take the last one off the stack. Give each neighbour without a colour the other colour, and put it on the stack.",
+          "If a neighbour already has the same colour, stop. It can't be done.",
+        ],
+        pitfalls: [
+          "Starting only once. A second piece is never reached from the first.",
+          "Ignoring neighbours that have a colour. They are the ones that can prove you wrong.",
+          "Trying other colours after a clash. Only the first was a choice, and swapping it swaps all of them.",
+          "A function that calls itself for every place. On a long line of places it runs out of room.",
+        ],
+        time: "O(n + b)",
+        space: "O(n + b)",
+        trace: {
+          caption: "Islands 0 to 4, with bridges 0-1, 1-2, 2-3, 3-1 and 0-4 — the crossed-out are finished",
+          values: [0, 1, 2, 3, 4],
+          rows: [
+            { marks: { 0: "red" }, out: [], note: "0 may have any colour. It gets red." },
+            { marks: { 1: "blue", 4: "blue" }, out: [0], note: "0 is next to 1 and 4, so both are blue. The stack is 1, 4." },
+            { marks: { 1: "blue" }, out: [0, 4], note: "4 comes off first. It is only next to 0, which is red. All is well." },
+            { marks: { 2: "red", 3: "red" }, out: [0, 1, 4], note: "1 is next to 0, 2 and 3. The two new ones are red. The stack is 2, 3." },
+            { marks: { 2: "red", 3: "red" }, out: [0, 1, 4], note: "3 is next to 2, and both are red. The answer is false: 1, 2 and 3 are a circle of three." },
+          ],
+        },
+        code: GRAPH_TWO_COLOURS_SOLUTIONS,
+      },
     ],
   },
 ];

@@ -1,7 +1,7 @@
-import { test } from "node:test";
+import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { buildHarness } from "../harnesses.js";
 import { isCorrectAnswer } from "../../frontend/src/challenges/verify.js";
 import { SLIDING_WINDOW_SOLUTIONS } from "../../frontend/src/challenges/sliding-window/solutions.js";
@@ -13,13 +13,16 @@ import { STACK_SOLUTIONS } from "../../frontend/src/challenges/stack/solutions.j
 import { QUEUE_SOLUTIONS } from "../../frontend/src/challenges/queue/solutions.js";
 import { MONOTONIC_STACK_SOLUTIONS } from "../../frontend/src/challenges/monotonic-stack/solutions.js";
 import { DEPTH_FIRST_SOLUTIONS } from "../../frontend/src/challenges/depth-first/solutions.js";
+import { GRAPH_BREADTH_FIRST_SOLUTIONS } from "../../frontend/src/challenges/graph-breadth-first/solutions.js";
+import { GRAPH_TWO_COLOURS_SOLUTIONS } from "../../frontend/src/challenges/graph-two-colours/solutions.js";
+import { HEAP_SOLUTIONS } from "../../frontend/src/challenges/heap/solutions.js";
 import { COMMON_ANCESTOR_SOLUTIONS } from "../../frontend/src/challenges/common-ancestor/solutions.js";
 import { SEARCH_TREE_SOLUTIONS } from "../../frontend/src/challenges/search-tree/solutions.js";
 import { BREADTH_FIRST_SOLUTIONS } from "../../frontend/src/challenges/breadth-first/solutions.js";
 import { KADANE_SOLUTIONS } from "../../frontend/src/challenges/kadane/solutions.js";
 
 const readJson = (path) => JSON.parse(fs.readFileSync(new URL(path, import.meta.url), "utf8"));
-const IDS = ["binary-search", "two-pointers", "sliding-window", "prefix-sum", "answer-search", "kadane", "linked-list", "fast-slow", "stack", "queue", "monotonic-stack", "depth-first", "breadth-first", "search-tree", "common-ancestor"];
+const IDS = ["binary-search", "two-pointers", "sliding-window", "prefix-sum", "answer-search", "kadane", "linked-list", "fast-slow", "stack", "queue", "monotonic-stack", "depth-first", "breadth-first", "search-tree", "common-ancestor", "heap", "graph-breadth-first", "graph-two-colours"];
 
 test("every stored expected answer satisfies the verifier", () => {
   for (const id of IDS) {
@@ -57,9 +60,11 @@ test("a Java Solution class is placed beside Main, with imports first", () => {
   assert.ok(out.includes("new Solution().search(arr, target)"));
 });
 
-/** Runs both programs for real, under the time limit the judge uses. */
+const TIME_LIMIT_MS = 5000; // the same as the judge's
+
+/** Runs a program for real. */
 const runJs = (id, code, tests) =>
-  spawnSync(process.execPath, ["-"], { input: buildHarness("javascript", code, tests, id, "tag"), encoding: "utf8", timeout: 5000 });
+  spawnSync(process.execPath, ["-"], { input: buildHarness("javascript", code, tests, id, "tag"), encoding: "utf8", timeout: TIME_LIMIT_MS });
 
 /** Whether each stored test accepts what the code printed. */
 function checkAnswers(id, tests, stdout) {
@@ -72,14 +77,32 @@ function readTests(id) {
   return [...visible, ...hidden];
 }
 
-function assertOnlyFastPasses(id, fast, slow) {
-  const tests = readTests(id);
-  checkAnswers(id, tests, runJs(id, fast, tests).stdout).forEach((isCorrect, i) => assert.ok(isCorrect, tests[i].id));
-  assert.equal(runJs(id, slow, tests).error?.code, "ETIMEDOUT");
+/** Like runJs, but lets other tests run meanwhile. A program over the time limit is killed. */
+function runJsAside(id, code, tests) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, ["-"], { timeout: TIME_LIMIT_MS });
+    let stdout = "";
+    child.stdout.on("data", (data) => { stdout += data; });
+    child.on("error", reject);
+    child.on("close", (code, signal) => resolve({ stdout, isTooSlow: signal !== null }));
+    child.stdin.end(buildHarness("javascript", code, tests, id, "tag"));
+  });
 }
 
-test("sliding window: the reference passes every test, and re-adding is too slow", () => {
-  assertOnlyFastPasses("sliding-window", SLIDING_WINDOW_SOLUTIONS.javascript, `function findCalmestStretch(m, k) {
+async function assertOnlyFastPasses(id, fast, slow) {
+  const tests = readTests(id);
+  const right = await runJsAside(id, fast, tests);
+  assert.ok(!right.isTooSlow, "the reference is too slow");
+  checkAnswers(id, tests, right.stdout).forEach((isCorrect, i) => assert.ok(isCorrect, tests[i].id));
+  assert.ok((await runJsAside(id, slow, tests)).isTooSlow, "the slow one should not finish");
+}
+
+// Each of these waits for a slow program to run out of time, so a few run at once
+const speedTests = [];
+const speedTest = (name, run) => speedTests.push([name, run]);
+
+speedTest("sliding window: the reference passes every test, and re-adding is too slow", async () => {
+  await assertOnlyFastPasses("sliding-window", SLIDING_WINDOW_SOLUTIONS.javascript, `function findCalmestStretch(m, k) {
     let best = Infinity;
     for (let s = 0; s + k <= m.length; s++) {
       let t = 0;
@@ -90,8 +113,8 @@ test("sliding window: the reference passes every test, and re-adding is too slow
   }`);
 });
 
-test("prefix sum: the reference passes every test, and walking again is too slow", () => {
-  assertOnlyFastPasses("prefix-sum", PREFIX_SUM_SOLUTIONS.javascript, `function strikeDamage(field, strikes) {
+speedTest("prefix sum: the reference passes every test, and walking again is too slow", async () => {
+  await assertOnlyFastPasses("prefix-sum", PREFIX_SUM_SOLUTIONS.javascript, `function strikeDamage(field, strikes) {
     return strikes.map(([from, to]) => {
       let t = 0;
       for (let i = from; i <= to; i++) t += field[i];
@@ -100,8 +123,8 @@ test("prefix sum: the reference passes every test, and walking again is too slow
   }`);
 });
 
-test("answer search: the reference passes every test, and trying every strength is too slow", () => {
-  assertOnlyFastPasses("answer-search", ANSWER_SEARCH_SOLUTIONS.javascript, `function weakestStrength(stones, shots) {
+speedTest("answer search: the reference passes every test, and trying every strength is too slow", async () => {
+  await assertOnlyFastPasses("answer-search", ANSWER_SEARCH_SOLUTIONS.javascript, `function weakestStrength(stones, shots) {
     for (let strength = Math.max(...stones.slice(0, 1000)); ; strength++) {
       let used = 1, carried = 0;
       for (const w of stones) {
@@ -121,8 +144,8 @@ test("answer search: only the weakest strength is accepted", () => {
   assert.ok(!isCorrectAnswer("answer-search", input, 9));
 });
 
-test("kadane: the reference passes every test, and trying every line is too slow", () => {
-  assertOnlyFastPasses("kadane", KADANE_SOLUTIONS.javascript, `function strongestLine(a) {
+speedTest("kadane: the reference passes every test, and trying every line is too slow", async () => {
+  await assertOnlyFastPasses("kadane", KADANE_SOLUTIONS.javascript, `function strongestLine(a) {
     let best = -Infinity;
     for (let s = 0; s < a.length; s++) {
       let t = 0;
@@ -147,8 +170,8 @@ test("a challenge without a second value calls the function with the array alone
   }
 });
 
-test("linked list: the reference passes every test, and walking to the end each time is too slow", () => {
-  assertOnlyFastPasses("linked-list", LINKED_LIST_SOLUTIONS.javascript, `function reverseChain(head) {
+speedTest("linked list: the reference passes every test, and walking to the end each time is too slow", async () => {
+  await assertOnlyFastPasses("linked-list", LINKED_LIST_SOLUTIONS.javascript, `function reverseChain(head) {
     let turned = null, tail = null;
     while (head) {
       let before = null, last = head;
@@ -164,12 +187,12 @@ test("linked list: the reference passes every test, and walking to the end each 
 test("linked list: a chain that circles is wrong, not endless", () => {
   const circle = "function reverseChain(head) { if (head) head.next = head; return head; }";
   const program = buildHarness("javascript", circle, [{ input: { values: [1, 2] } }], "linked-list", "tag");
-  const { stdout } = spawnSync(process.execPath, ["-"], { input: program, encoding: "utf8", timeout: 5000 });
+  const { stdout } = spawnSync(process.execPath, ["-"], { input: program, encoding: "utf8", timeout: TIME_LIMIT_MS });
   assert.ok(stdout.includes("[1,1,1]"));
 });
 
-test("fast and slow: the reference passes every test, and checking every earlier room is too slow", () => {
-  assertOnlyFastPasses("fast-slow", FAST_SLOW_SOLUTIONS.javascript, `function circleStart(head) {
+speedTest("fast and slow: the reference passes every test, and checking every earlier room is too slow", async () => {
+  await assertOnlyFastPasses("fast-slow", FAST_SLOW_SOLUTIONS.javascript, `function circleStart(head) {
     const seen = [];
     for (let room = head; room; room = room.next) {
       if (seen.includes(room)) return room;
@@ -179,8 +202,8 @@ test("fast and slow: the reference passes every test, and checking every earlier
   }`);
 });
 
-test("stack: the reference passes every test, and crossing out pairs is too slow", () => {
-  assertOnlyFastPasses("stack", STACK_SOLUTIONS.javascript, `function isAnswered(words) {
+speedTest("stack: the reference passes every test, and crossing out pairs is too slow", async () => {
+  await assertOnlyFastPasses("stack", STACK_SOLUTIONS.javascript, `function isAnswered(words) {
     for (let before = ""; before !== words;) {
       before = words;
       words = words.replace("()", "").replace("[]", "").replace("{}", "");
@@ -189,8 +212,8 @@ test("stack: the reference passes every test, and crossing out pairs is too slow
   }`);
 });
 
-test("queue: the reference passes every test, and moving everyone up is too slow", () => {
-  assertOnlyFastPasses("queue", QUEUE_SOLUTIONS.javascript, `function serveInOrder(calls) {
+speedTest("queue: the reference passes every test, and moving everyone up is too slow", async () => {
+  await assertOnlyFastPasses("queue", QUEUE_SOLUTIONS.javascript, `function serveInOrder(calls) {
     let line = [];
     const served = [];
     for (const ticket of calls) {
@@ -202,8 +225,138 @@ test("queue: the reference passes every test, and moving everyone up is too slow
   }`);
 });
 
-test("monotonic stack: the reference passes every test, and looking along the row is too slow", () => {
-  assertOnlyFastPasses("monotonic-stack", MONOTONIC_STACK_SOLUTIONS.javascript, `function whoAnswers(heights) {
+speedTest("heap: the reference passes every test, and looking through every letter is too slow", async () => {
+  await assertOnlyFastPasses("heap", HEAP_SOLUTIONS.javascript, `function sendMostUrgent(calls) {
+    const letters = [];
+    const sent = [];
+    for (const urgency of calls) {
+      if (urgency > 0) { letters.push(urgency); continue; }
+      let most = 0;
+      for (let i = 1; i < letters.length; i++) if (letters[i] > letters[most]) most = i;
+      sent.push(letters.length ? letters.splice(most, 1)[0] : -1);
+    }
+    return sent;
+  }`);
+});
+
+speedTest("heap: sorting again for every sending is too slow", async () => {
+  await assertOnlyFastPasses("heap", HEAP_SOLUTIONS.javascript, `function sendMostUrgent(calls) {
+    const letters = [];
+    const sent = [];
+    for (const urgency of calls) {
+      if (urgency > 0) letters.push(urgency);
+      else sent.push(letters.length ? letters.sort((a, b) => a - b).pop() : -1);
+    }
+    return sent;
+  }`);
+});
+
+speedTest("first round: the reference passes every test, and looking through every bridge is too slow", async () => {
+  await assertOnlyFastPasses("graph-breadth-first", GRAPH_BREADTH_FIRST_SOLUTIONS.javascript, `function fewestBridges(n, bridges, start, goal) {
+    const stamps = new Array(n).fill(-1);
+    stamps[start] = 0;
+    {
+      const line = [start];
+      for (const at of line) for (const [a, b] of bridges) {
+        const other = a === at ? b : b === at ? a : -1;
+        if (other >= 0 && stamps[other] === -1) { stamps[other] = stamps[at] + 1; line.push(other); }
+      }
+    }
+    return stamps[goal];
+  }`);
+});
+
+speedTest("first round: going over all the bridges until nothing changes is too slow", async () => {
+  await assertOnlyFastPasses("graph-breadth-first", GRAPH_BREADTH_FIRST_SOLUTIONS.javascript, `function fewestBridges(n, bridges, start, goal) {
+    const stamps = new Array(n).fill(Infinity);
+    stamps[start] = 0;
+    for (let isChanged = true; isChanged;) {
+      isChanged = false;
+      for (const [a, b] of bridges) {
+        if (stamps[a] + 1 < stamps[b]) { stamps[b] = stamps[a] + 1; isChanged = true; }
+        else if (stamps[b] + 1 < stamps[a]) { stamps[a] = stamps[b] + 1; isChanged = true; }
+      }
+    }
+    return stamps[goal] === Infinity ? -1 : stamps[goal];
+  }`);
+});
+
+test("first round: the usual mistakes give a wrong number", () => {
+  const tests = readTests("graph-breadth-first").filter(({ input }) => input.bridges);
+  const right = GRAPH_BREADTH_FIRST_SOLUTIONS.javascript;
+  const mistakes = {
+    "bridges that go one way only": right.replace("        nextTo[b].push(a);\n", ""),
+    "asking the newest island first": right.replace("for (const island of line) {", "while (line.length) { const island = line.pop();"),
+    "forgetting the start's own stamp": right.replace("stamps[start] = 0;", "stamps[start] = 1;"),
+  };
+  for (const [name, code] of Object.entries(mistakes)) {
+    assert.notEqual(code, right, name);
+    assert.ok(!checkAnswers("graph-breadth-first", tests, runJs("graph-breadth-first", code, tests).stdout).every(Boolean), name);
+  }
+});
+
+speedTest("two postmasters: the reference passes every test, and going over all the bridges until nothing changes is too slow", async () => {
+  await assertOnlyFastPasses("graph-two-colours", GRAPH_TWO_COLOURS_SOLUTIONS.javascript, `function canBeShared(n, bridges) {
+    const flags = new Array(n).fill(0);
+    for (let first = 0; first < n; first++) {
+      if (flags[first] !== 0) continue;
+      flags[first] = 1;
+      for (let isChanged = true; isChanged;) {
+        isChanged = false;
+        for (const [a, b] of bridges) {
+          if (flags[a] !== 0 && flags[a] === flags[b]) return false;
+          if (flags[a] !== 0 && flags[b] === 0) { flags[b] = -flags[a]; isChanged = true; }
+          if (flags[b] !== 0 && flags[a] === 0) { flags[a] = -flags[b]; isChanged = true; }
+        }
+      }
+    }
+    return true;
+  }`);
+});
+
+test("two postmasters: the usual mistakes give a wrong answer", () => {
+  const tests = readTests("graph-two-colours").filter(({ input }) => input.bridges);
+  const right = GRAPH_TWO_COLOURS_SOLUTIONS.javascript;
+  const mistakes = {
+    "only the first piece": right.replace("first < n", "first < 1"),
+    "bridges that go one way only": right.replace("        nextTo[b].push(a);\n", ""),
+    "never checking a flag that is there": right.replace("if (flags[other] === flags[island]) return false;", ""),
+    "counting the bridges": "const canBeShared = (n, bridges) => bridges.length % 2 === 0;",
+    "even and odd numbers": "const canBeShared = (n, bridges) => bridges.every(([a, b]) => a % 2 !== b % 2);",
+    "any circle is trouble": "const canBeShared = (n, bridges) => bridges.length < n;",
+  };
+  for (const [name, code] of Object.entries(mistakes)) {
+    assert.notEqual(code, right, name);
+    assert.ok(!checkAnswers("graph-two-colours", tests, runJs("graph-two-colours", code, tests).stdout).every(Boolean), name);
+  }
+});
+
+test("two postmasters: a function that calls itself runs out of string on the long ring", () => {
+  const tests = readTests("graph-two-colours");
+  const { stdout } = runJs("graph-two-colours", `function canBeShared(n, bridges) {
+    const nextTo = Array.from({ length: n }, () => []);
+    for (const [a, b] of bridges) { nextTo[a].push(b); nextTo[b].push(a); }
+    const flags = new Array(n).fill(0);
+    const visit = (island, flag) => {
+      if (flags[island]) return flags[island] === flag;
+      flags[island] = flag;
+      return nextTo[island].every((other) => visit(other, -flag));
+    };
+    return flags.every((_, i) => flags[i] || visit(i, 1));
+  }`, tests);
+  const failed = tests.filter((_, i) => /EXCEPTION/.test(stdout.match(new RegExp(`tag:${i}\\] (.+)`))[1])).map(({ input }) => input.length);
+  assert.deepEqual(failed, [200000, 200001]);
+});
+
+test("heap: sinking to the left only sends the wrong letters", () => {
+  const tests = readTests("heap").filter(({ input }) => input.calls);
+  const leftOnly = HEAP_SOLUTIONS.javascript.replace(/\n +if \(right < heap[^\n]+/, "");
+  assert.notEqual(leftOnly, HEAP_SOLUTIONS.javascript);
+  assert.ok(!checkAnswers("heap", tests, runJs("heap", leftOnly, tests).stdout).every(Boolean));
+});
+
+speedTest("monotonic stack: the reference passes every test, and looking along the row is too slow", async () => {
+  await assertOnlyFastPasses("monotonic-stack", MONOTONIC_STACK_SOLUTIONS.javascript, `function whoAnswers(heights) {
     return heights.map((height, i) => {
       for (let j = i + 1; j < heights.length; j++) if (heights[j] > height) return heights[j];
       return -1;
@@ -221,8 +374,8 @@ test("depth first: the reference passes every test, and other orders do not", ()
   assert.ok(!checkAnswers("depth-first", tests, runJs("depth-first", knotFirst, tests).stdout).every(Boolean));
 });
 
-test("breadth first: the reference passes every test, and starting from the top for each row is too slow", () => {
-  assertOnlyFastPasses("breadth-first", BREADTH_FIRST_SOLUTIONS.javascript, `function brightestOfEachRow(root) {
+speedTest("breadth first: the reference passes every test, and starting from the top for each row is too slow", async () => {
+  await assertOnlyFastPasses("breadth-first", BREADTH_FIRST_SOLUTIONS.javascript, `function brightestOfEachRow(root) {
     const brightest = [];
     for (let row = 0; ; row++) {
       let best = -Infinity;
@@ -292,4 +445,8 @@ test("common ancestor: the reference passes every test, and shortcuts do not", (
   }`));
   assert.ok(!passes("function whereTheyMeet(root) { return root.val; }"));
   assert.ok(!passes("function whereTheyMeet(root, a) { return a; }"));
+});
+
+describe("speed", { concurrency: 4 }, () => {
+  speedTests.forEach(([name, run]) => test(name, run));
 });

@@ -1,0 +1,19 @@
+{
+  "id": "heap",
+  "title": "Heap — The Last Letters",
+  "domain": "VERDANT ARBOR",
+  "functionName": "sendMostUrgent",
+  "timeComplexity": "O(n log n)",
+  "spaceComplexity": "O(n)",
+  "description": "You are given what happened at the hollow tree, in order. A number above zero is the urgency of a letter that falls in. A zero means: send the most urgent letter now. Return the urgency of each letter sent, in order, with -1 for each zero when the tree was empty. Letters keep arriving between sendings, two can be equally urgent, and some may never be sent. Some lists are hundreds of thousands long: looking through every letter each time, or sorting them again, may run out of time.",
+  "inputSignature": [
+    {
+      "name": "calls",
+      "type": "int[]"
+    }
+  ],
+  "outputSignature": {
+    "type": "int[]"
+  },
+  "notes": "One answer for each zero, in order."
+}

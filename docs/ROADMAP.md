@@ -20,8 +20,18 @@ the Soul-Bind Pillars (called `quest1` in the code and "Quest I" in the README).
 | 12 (built) | Quest 13: The Lantern Tree | Level Order (Breadth First) |
 | 13 (built) | Quest 14: The Nesting Tree | Binary Search Tree |
 | 14 (built) | Quest 15: The Two Paths | Lowest Common Ancestor |
-| 15 | Quest 16: The Last Letters, and an ending for the Arbor | Heap |
-| 16 | Public release. It needs nothing from phases 11 to 15, so it can come first | |
+| 15 (built) | Quest 16: The Last Letters, and an ending for the Arbor | Heap |
+| 16 (built) | The Paper Isles, and Quest 17: The First Round | Breadth First Search on a graph |
+| 17 (built) | Quest 18: The Two Postmasters | Two Colours (Depth First Search on a graph) |
+| 18 | Quest 19: The After-Yous | Topological Sort |
+| 19 | Quest 20: The Loose Isles | Union-Find |
+| 20 | Quest 21: The Least Rope, and an ending for the Isles | Minimum Spanning Tree |
+| 21 | The Salt Roads, and Quest 22: The Toll Gates | Dijkstra |
+| 22 | Quest 23: The Generous Road | Bellman-Ford |
+| 23 | Quest 24: The Table of Towns | Floyd-Warshall |
+| 24 | Quest 25: The Last Round | Every Road Once (Hierholzer) |
+| 25 to 29 | Quests 26 to 30, not planned yet | |
+| 30 (prepared) | Public release, once there are 30 quests | |
 
 ## The rule every quest follows
 
@@ -221,7 +231,7 @@ The name stays unknown. A door on the far side of the Well leads to the next reg
 One quest at a time, each played through before the next. The cups came with Quest 8,
 and the Well's room and stair with Quest 11.
 
-## Phases 11 to 15: Verdant Arbor (Quests 12 to 15 are built)
+## Phases 11 to 15: Verdant Arbor (built)
 
 A forest, reached through the door at the bottom of the Well. Everything here is about
 trees. Five quests again, each using something from the Temple.
@@ -325,19 +335,23 @@ trees. Five quests again, each using something from the Temple.
   tests one of the two is that place.
 - **Joke:** the Leaves insist that there were nine travellers and a horse.
 
-### Quest 16: The Last Letters (Heap, and the end of the Arbor)
+### Quest 16: The Last Letters (Heap, and the end of the Arbor, built)
 
+- **Code:** `lastLetters.js` in `puzzles/`, `lettersQuest.js` and `lettersDialogue.js` in
+  `quests/`, and the "Last Letters" object layer.
 - **Scene:** a hollow tree full of letters that were never sent. The most urgent must
   always go first, and more keep falling in.
-- **Rows 1 and 2:** the most urgent sits on top. Send it, put the last letter in its place,
-  and let that sink, always changing places with the more urgent of the two below.
-- **Rows 3 and 4:** new letters arrive at the bottom between calls, and rise. Only a letter
-  and its neighbours above and below can be seen.
-- **Why luck fails:** there are exactly enough swaps, and changing places with the wrong
-  one of the two leaves a less urgent letter above a more urgent one.
+- **Trees 1 and 2:** the most urgent sits on top. It leaves, the last letter takes its
+  place, and the Hero lets that sink, always changing places with the more urgent of the
+  two below.
+- **Trees 3 and 4:** in the dark. New letters arrive at the bottom between sendings, and
+  rise. Only the loose letter and its neighbours can be seen. In tree 4, the letter marked
+  with a one is there, and is never sent.
+- **Why luck fails:** the first wrong move ends the attempt. Every tree needs both sides,
+  and at least one letter that must stop before the bottom.
 - **Trial:** `sendMostUrgent(calls)`: a number means a letter arrives, 0 asks for the most
-  urgent, -1 if there is none. One test has hundreds of thousands of calls, where looking
-  through every letter is too slow. The harness from Quest 10 already fits it.
+  urgent, -1 if there is none. It uses the list harness from Quest 10. The speed test mixes
+  arrivals and sendings, so that sorting once is not enough.
 - **Joke:** it is the Waiting Hall with one rule changed. "They would riot."
 
 ### The story across the five
@@ -375,8 +389,275 @@ In the code these are `quest11` to `quest15`.
 - **Deep trees:** Python stops after about 1,000 nested calls. Trials whose natural answer
   calls itself (Quests 12, 14 and 15) keep their trees shallow, so they check the idea and
   not the speed. Quests 13 and 16 have the speed tests.
-- **Java:** no Java solution has been run yet, and `TreeNode` adds more to go wrong. Install
-  a compiler before Quest 12.
+- **Java:** the checks on GitHub compile and run every Java solution. To run them here too,
+  install a compiler (`javac`).
+
+## Phases 16 to 24: graphs
+
+Nine quests, each with a different graph algorithm, in two new regions. A tree is a graph
+whose roads never meet again. Here they do.
+
+| Region | Quests | The question it asks |
+|---|---|---|
+| The Paper Isles | 17 to 21 | What is joined to what? |
+| The Salt Roads | 22 to 25 | What does it cost to get there? |
+
+**How it starts:** the 3,911 letters from the Last Letters had no address. The Leaves only
+pass things on, so all of them came down in one place: the sorting office of the old
+kingdom's post. The Grandmaster has a reply to send too. So far it is one date long.
+
+### The Paper Isles
+
+A lake full of small islands, where the kingdom sorted its post. The road there leads out
+of the north side of the Arbor, and opens when Quest 16 is solved. The Hero lands in the south.
+
+```text
+                          ┌─────────────┐
+                          │ Least Rope  │ ─ ─ up to the Salt Roads
+                          │ Q21 Spanning│
+                          └──────┬──────┘
+ ┌────────────────────┐   ┌──────┴──────┐   ┌──────────────────┐
+ │ The Two Postmasters│   │ The Sorting │   │  The After-Yous  │
+ │ Q18  Two Colours   ├───┤   Office    ├───┤  Q19  Order      │
+ └────────────────────┘   │3,911 letters│   └──────────────────┘
+                          └──────┬──────┘
+ ┌────────────────────┐   ┌──────┴──────┐   ┌──────────────────┐
+ │ The First Round    │   │ The Landing │   │  The Loose Isles │
+ │ Q17  Breadth First ├───┤ (from the   ├───┤  Q20  Union-Find │
+ └────────────────────┘   │   Arbor)    │   └──────────────────┘
+                          └─────────────┘
+```
+
+- **Map:** a new scene, `PaperIslesScene`, 90 × 64 tiles, with the grass and water of the Plains.
+  The shores and bridges have a small tileset of their own (`shore.png`). The office, the
+  letters and the small islands of the puzzle are drawn in code.
+- **What opens the way:** a missing bridge before each island. It is let down when the quest
+  before it is solved: the new quest calls `scene.buildBridge(path)` with `postmasters`,
+  `afteryous`, `loose` or `rope`. Until then a Signpost has something to say about it.
+- **What fills up, or rather empties:** the office is buried in letters. Each solved quest
+  delivers one of five heaps.
+- **A new voice:** the Signposts. The Echo repeated, and the Leaves got it wrong. A Signpost
+  is always right, about the very next island and nothing else, and very proud of it. "I know
+  EVERYTHING. That way is Elm Island." "And after that?" "There is nothing after that."
+  This is also exactly what a graph gives a program: a place, and its neighbours.
+
+### Quest 17: The First Round (Breadth First Search on a graph) (built)
+
+- **Scene:** a letter goes to every island, ring by ring. The bridges run in circles, so
+  Quest 13's line of lanterns would never end.
+- **Rounds 1 and 2:** look at each neighbour of this island. New: stamp it with the number of
+  bridges so far, and it joins the line. Already stamped: leave it. Then ask the first in
+  line. When the address has a stamp, follow the stamps back for the shortest way.
+- **Rounds 3 and 4:** in fog. Only this island and its neighbours can be seen. In round 4 the
+  address can't be reached at all, and the Hero must say so.
+- **Why luck fails:** each neighbour is a decision. In a test, 20,000 guessed rounds
+  delivered no letter.
+- **Files:** `firstRound.js` (rules), `firstRoundQuest.js`, `islesDialogue.js`, and
+  `GRAPH_HARNESSES` in `backend/harnesses.js`, which the next graph trials can use too.
+- **Trial:** `fewestBridges(n, bridges, start, goal)`: a number, or -1. One test has 200,000 islands.
+- **Joke:** the Hero posts a letter to the office they are standing in. It comes back marked
+  "Not known here".
+
+### Quest 18: The Two Postmasters (Two Colours, Depth First Search on a graph) (built)
+
+- **Scene:** red post and blue post stopped speaking long ago. Each wants one end of every
+  bridge, so two islands joined by a bridge must fly different flags.
+- **Lakes 1 and 2:** give the first island a flag, and go on as far as one bridge leads, then
+  back along a string. Every neighbour of red must be blue. In lake 2 it can't be done, and the
+  Hero must point at the bridge that proves it.
+- **Lakes 3 and 4:** in fog, and about half of them can't be shared. Lake 4 is in two pieces, and
+  the second needs a start of its own. A list on the quay shows who has no flag yet.
+- **Why luck fails:** an island gets a flag only next to one that has a flag, so each colour is
+  forced. A bridge may be accused only when both its ends have the same colour, and "all is
+  well" counts only when everybody has been asked. In a test, 20,000 guessed lakes were all lost.
+- **Files:** `twoPostmasters.js` (rules), `postmastersQuest.js`, `postmastersDialogue.js`. What
+  all quests of the Isles share is in `puzzles/isles.js` (growing a lake) and
+  `quests/islesQuest.js` (drawing it, fog, the boat, and the way from briefing to trial).
+- **Trial:** `canBeShared(n, bridges)`: true or false. Two tests are a ring of about 200,000
+  islands, one even and one odd. That is too deep for a function that calls itself, and the
+  task says so.
+- **Joke:** nobody remembers the reason for the feud. It was the shade of blue.
+
+### Quest 19: The After-Yous (Topological Sort)
+
+- **Scene:** twelve very polite clerks. Each one waits until certain others have started, and
+  nobody has started for a long time.
+- **Offices 1 and 2:** write above each clerk how many they are waiting for. Call one with a
+  zero, and lower the number of everyone who was waiting for them.
+- **Offices 3 and 4:** the arrows can't be seen, only the numbers. In office 4 the last few
+  wait for each other in a circle, and the Hero must say so.
+- **Why luck fails:** calling a clerk who is still waiting ends the attempt. "It is a circle"
+  counts only when no zero is left and somebody is.
+- **Trial:** `startingOrder(n, waits)`: any order that works, or an empty list. The speed test
+  has 200,000 clerks and only one order that works, so a summary of it can be checked.
+- **Joke:** "After you." "No, after YOU." The Grandmaster holds the door for all of them.
+
+### Quest 20: The Loose Isles (Union-Find)
+
+- **Scene:** the islands were never fixed to the ground. Some have drifted off, and the
+  bridges with them. Each rope that is tied makes one raft out of two.
+- **Lakes 1 and 2:** each raft has one captain. To compare two islands, ask upwards until
+  both captains are found. To join two rafts, tie captain to captain, the smaller raft under
+  the larger.
+- **Lakes 3 and 4:** in fog, with ropes and questions mixed. In lake 4, everyone who was
+  asked on the way up gets tied straight to the captain.
+- **Why luck fails:** the Hero has a limited number of questions to ask. Checked with 2,000 lakes of 12 islands:
+  the method never needed more than 17, and careless tying never fewer than 46.
+- **Trial:** `sameRaft(n, calls)`: each call ties two islands or asks about two. One test has
+  400,000 calls, where searching the raft each time is too slow.
+- **Joke:** each captain is convinced the other raft joined theirs.
+
+### Quest 21: The Least Rope (Minimum Spanning Tree, and the end of the Isles)
+
+- **Scene:** every island must be joined to the rest for good, and there is one roll of rope.
+- **Lakes 1 and 2:** take the ropes from the shortest to the longest. Tie one if its two ends
+  are on different rafts, and leave it if not. This is Quest 20's question, used as a tool.
+- **Lakes 3 and 4:** in fog. The rafts can't be seen, so the captains must be asked.
+- **Why luck fails:** the roll is exactly long enough. Tying or leaving by the toss of a coin
+  won 0.07% of 20,000 lakes with seven islands.
+- **Trial:** `leastRope(n, ropes)`: the total length, or -1. One test has 400,000 ropes.
+- **Joke:** the longest rope is very beautiful, and the Hero may not use it. "Not even to LOOK at?"
+- **Ending:** the last letter leaves, and the floor of the office can be seen. The road up to
+  the Salt Roads opens.
+
+### The Salt Roads
+
+Dry hills above the lake, with four old towns and a toll gate on every road.
+
+```text
+ ┌──────────────────┐   ┌─────────────┐   ┌─────────────────────┐
+ │ The Generous Road│   │             │   │ The Table of Towns  │
+ │ Q23 Bellman-Ford ├───┤ The Resting ├───┤ Q24 Floyd-Warshall  │
+ └──────────────────┘   │    House    │   └─────────────────────┘
+ ┌──────────────────┐   │             │   ┌─────────────────────┐
+ │ The Toll Gates   │   │  one lamp   │   │ The Last Round      │
+ │ Q22 Dijkstra     ├───┤  for each   ├───┤ Q25 Every Road Once │
+ └──────────────────┘   └──────┬──────┘   └─────────────────────┘
+                               │
+                     down to the Paper Isles
+```
+
+- **Map:** a new scene, `SaltRoadsScene`, 84 × 56 tiles, on the desert and rock sheets, which
+  the Plains hardly use.
+- **What opens the way:** a toll gate before each town. It lifts when the quest before it is
+  solved.
+- **What fills up:** the Grandmaster's reply. It arrives with a date. Each quest adds a few
+  words, and usually loses some.
+- **A new voice:** the Tollkeeper, who charges for everything. "That will be one coin." "For
+  WHAT?" "For asking. That is two."
+
+### Quest 22: The Toll Gates (Dijkstra)
+
+- **Scene:** each road has a price. The way with the fewest gates is rarely the cheapest, and
+  the cheapest next gate is a worse guide still.
+- **Roads 1 and 2:** keep a list of towns with the best price known for each. Always settle the
+  cheapest one, then see whether it makes its neighbours cheaper.
+- **Roads 3 and 4:** in a sandstorm. Only this town, its roads and the top of the list can be
+  seen. The list is the tree from the Last Letters.
+- **Why luck fails:** settling a town too early ends the attempt. Only maps on which both
+  shortcuts fail are used: about a fifth of random maps defeat "fewest gates", and three
+  quarters defeat "cheapest next gate".
+- **Trial:** `cheapestWay(n, roads, start, goal)`: a price, or -1. One test has 100,000 towns,
+  where looking through every town for the cheapest is too slow.
+- **Joke:** the Hero asks whether there is a discount for saving the kingdom. There is a fee.
+
+### Quest 23: The Generous Road (Bellman-Ford)
+
+- **Scene:** some roads pay the traveller. A settled town can now become cheaper later, so
+  yesterday's method gives a wrong price.
+- **Roads 1 and 2:** go through all the roads, one after another, and ask of each: does it make
+  the next town cheaper? Then go through all of them again, until a whole round changes
+  nothing.
+- **Roads 3 and 4:** in a sandstorm, with only one road in view. With seven towns, six rounds
+  are always enough. If a seventh still finds something cheaper, there is a circle that pays
+  forever, and the Hero must say so.
+- **Why luck fails:** each road in each round is a decision. Only maps on which Quest 22's
+  method gives a wrong price are used, about one random map in five.
+- **Trial:** `pricesWithGifts(n, roads)`: the cheapest price of every town from town 0, or an
+  empty list if a circle pays forever. 1,500 towns are enough here: the method itself is slow.
+- **Joke:** the Hero finds the circle that pays, and is not seen again until dinner.
+
+### Quest 24: The Table of Towns (Floyd-Warshall)
+
+- **Scene:** a wall in a counting house, with the price from every town to every other. Half
+  of it is empty.
+- **Tables 1 and 2:** open one town at a time as a stop on the way. For every pair, ask: is it
+  cheaper through here? Point at every price that improves, then open the next.
+- **Tables 3 and 4:** by candle. Only the row and the column of the open town can be seen, and
+  the one price in question. That is all it needs.
+- **Why luck fails:** one price missed, or one too many, ends the attempt. Tables are chosen
+  so that at least eight improve.
+- **Trial:** `everyPrice(n, roads)`: the whole table, row by row. Some roads pay, so Dijkstra
+  from every town gives a wrong answer. Opening the towns in the innermost loop, the usual
+  mistake, gives a wrong table in about a third of random cases, and the tests include those.
+- **Joke:** the price from a town to itself is zero. The Tollkeeper is still appealing this.
+
+### Quest 25: The Last Round (Every Road Once, Hierholzer)
+
+- **Scene:** the Hero must walk every road once, and none twice, with the post for every
+  door. The Grandmaster has already set off, and is stuck.
+- **Rounds 1 and 2:** count the roads at each town. With no odd towns, the walk ends where it
+  began. With two, it must start at one and it can only end at the other. With more, it can't
+  be done.
+- **The walk:** always take the road to the smallest number. When there is none left, write
+  this town down, step back, and look again. The list, read backwards, is the round.
+- **Rounds 3 and 4:** in a sandstorm. Only this town's roads and the end of the way back can be seen.
+  One of the rounds can't be walked, and the Hero must say so first.
+- **Why luck fails:** the walk itself is not the test. From the right start, stumbling along
+  finishes most maps. So every step is judged: a road must be taken while there is one, and a town
+  written down only when there is none.
+- **Trial:** `everyRoadOnce(n, roads)`: the round with the smallest numbers first, or an empty
+  list. That has one right answer, so a big test can be checked. One has 200,000 roads.
+- **Joke:** a town with seven bridges, whose people have argued about this for years. The Hero
+  counts for ten seconds. Nobody thanks them.
+- **Why it is last:** two odd towns decide where a round ends. It can only end at one door.
+
+### The story across the nine
+
+The Arbor ended with a letter in a neat hand: "I kept your place. Come when you like." The
+Isles ask where the one who wrote it went. The Salt Roads ask what it takes to follow.
+
+| Quest | What the post remembers |
+|---|---|
+| 17 | On every old map in the office, somebody drew a small cup beside one island. The same neat hand |
+| 18 | A change of address, the first ever posted here. The water has taken everything but the date. The Grandmaster checks it against their own, twice |
+| 19 | The clerks' attendance book. One name is first every morning for years, and it is smudged |
+| 20 | The first rope ever tied here has an army knot. The Grandmaster unties it, and ties it again, without looking |
+| 21 | The neat hand ran this office, and left. Forwarding address: "Somewhere nearer the road" |
+| 22 | The toll book. Every year, one traveller paid for two. "The other one is just behind me" |
+| 23 | Why they could afford it: they found the circle that pays, went round it exactly enough, and left it |
+| 24 | One row of the table has no name. Somebody measured the way to it from every town there is |
+| 25 | The round can only end at one door. There is a light on |
+
+- **The reply:** it never gets past "Dear". By Quest 25 the Grandmaster gives it to the Hero to
+  carry, and then takes it back. Some letters are delivered by hand.
+- **The ending:** nobody answers. The door is open, there are two cups on the table, and one
+  is still warm. A note in the neat hand says: "Gone for water. Back soon." The Hero: "You
+  have GOT to be joking." The Grandmaster takes the chair by the cold cup, and waits.
+- **What stays unsaid:** both names, and whose table it is. The Hero counts the chairs, and
+  there are three.
+- This leaves Quests 26 to 30 something to finish.
+
+### Order of work
+
+1. **Groundwork, with Quest 17 (done):** the scene and map of the Isles, the road out of the Arbor,
+   a helper that draws islands and bridges, and one harness for all nine trials. Each gets a
+   number of places and a list of roads, `[a, b]` or `[a, b, price]`, and some more numbers.
+2. **Quests 18 to 21**, one at a time, each played through before the next.
+3. **Quest 22, with the scene and map of the Salt Roads.**
+4. **Quests 23 to 25**, one at a time.
+
+In the code these are `quest16` to `quest24`.
+
+### Checked before building
+
+- **Time:** a plain Python solution of every trial, at the sizes above, takes about one second
+  or less on the computer this was planned on. The limit is five seconds on Judge0, which may be slower.
+- **One answer:** the server sees only a summary of a large answer, so each large test must
+  have exactly one. That holds for all nine. For Quest 25, the smallest-first walk was
+  compared with trying everything on 4,000 small maps, and always agreed.
+- **Fairness:** each puzzle's generator must throw away maps on which a shortcut happens to
+  work, and a test must prove it.
 
 ## How the two of them talk
 
@@ -393,14 +674,22 @@ The map is 90 × 60 tiles. A full-size quest uses about 32 × 18.
 | Hills behind the artillery field | 45–66, 30–41 | 22 × 12 | One small quest |
 | North-east corners | 62–76 and 79–89, 0–7 | 15 × 8 and 11 × 8 | Secrets or scenery |
 
-## Phase 16: release
+## Phase 30: release
 
-- Host the game, and a code runner for C++, Java and Python. JavaScript already
-  works in the browser without one.
-- Run the tests automatically on every push.
+Done:
+
+- One command serves the game and its API, ready for a hosting service. See Hosting in
+  [GAME_ARCHITECTURE.md](game-design/GAME_ARCHITECTURE.md#hosting).
+- Every push runs the tests, with every reference solution in all four languages.
+- Menus, puzzles and Code Trials fit on small laptops, down to 1280 × 600.
+- The architecture document describes the real game.
+
+To do:
+
+- Choose where to host the game, and a code runner for C++, Java and Python. JavaScript
+  already works in the browser without one.
 - Watch five people who don't know these algorithms play it, and fix where they stall.
-- Check it on small laptops. Decide whether phones are supported.
-- Replace the outdated `docs/game-design/GAME_ARCHITECTURE.md`.
+- Decide whether phones are supported. The game needs a keyboard today.
 
 ## Open decision
 

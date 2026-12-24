@@ -13,10 +13,10 @@ function _toTree(values) {
   let next = 1;
   for (const node of nodes) {
     if (node === null) continue;
-    node.left = nodes[next++] ?? null;
-    node.right = nodes[next++] ?? null;
+    node.left = nodes[next++] || null;
+    node.right = nodes[next++] || null;
   }
-  return nodes[0] ?? null;
+  return nodes[0] || null;
 }
 
 // One knot in every row, for a speed test

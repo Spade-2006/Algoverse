@@ -1,6 +1,6 @@
 import { LIST_NODE_JS } from "../challenges/linked-list/listNode";
 import { TREE_NODE_JS } from "../challenges/depth-first/treeNode";
-import { generateCalls, generateHeights, generateStrikes, generateValues, isCorrectAnswer, nestWords, placesInOrder } from "../challenges/verify";
+import { generateBridges, generateCalls, generateRing, generateHeights, generateLetters, generateStrikes, generateValues, isCorrectAnswer, nestWords, placesInOrder } from "../challenges/verify";
 
 /**
  * Runs JavaScript submissions in the browser when the execution service is
@@ -13,6 +13,13 @@ const TIME_LIMIT_MS = 3000;
 const RANDOM_TEST_COUNT = 8;
 
 const randomInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+
+/** Islands with up to `extra` more bridges than islands. */
+function randomIslands(extra) {
+  const n = randomInt(2, 12);
+  const island = () => randomInt(0, n - 1);
+  return { n, bridges: Array.from({ length: randomInt(0, n + extra) }, () => [island(), island()]).filter(([a, b]) => a !== b) };
+}
 
 /** Row by row: a gap has nothing below it, so only real knots add two more places. */
 function randomTree() {
@@ -90,6 +97,18 @@ const INPUT_GENERATORS = {
     if (i === 0) return { calls: generateCalls(600_000) };
     return { calls: Array.from({ length: randomInt(1, 20) }, () => (Math.random() < 0.45 ? 0 : randomInt(1, 50))) };
   },
+  "heap": (i) => {
+    // One long list that looking through every letter can't finish in time
+    if (i === 0) return { calls: generateLetters(450_000) };
+    return { calls: Array.from({ length: randomInt(1, 30) }, () => (Math.random() < 0.4 ? 0 : randomInt(1, 50))) };
+  },
+  "graph-breadth-first": (i) => {
+    // One long line of islands that looking through every bridge can't finish in time
+    if (i === 0) return { n: 200_000, bridges: generateBridges(200_000), start: 0, goal: 199_999 };
+    const { n, bridges } = randomIslands(4);
+    return { n, bridges, start: randomInt(0, n - 1), goal: randomInt(0, n - 1) };
+  },
+  "graph-two-colours": (i) => (i === 0 ? { n: 200_001, bridges: generateRing(200_001) } : randomIslands(-1)),
   "monotonic-stack": (i) => {
     // One long row that looking along it for each statue can't finish in time
     if (i === 0) return { heights: generateHeights(600_000) };

@@ -20,6 +20,12 @@ import depthFirstMeta from "./depth-first/challenge.json";
 import depthFirstTests from "./depth-first/tests/tests.json";
 import monotonicStackMeta from "./monotonic-stack/challenge.json";
 import monotonicStackTests from "./monotonic-stack/tests/tests.json";
+import heapMeta from "./heap/challenge.json";
+import heapTests from "./heap/tests/tests.json";
+import graphBreadthFirstMeta from "./graph-breadth-first/challenge.json";
+import graphBreadthFirstTests from "./graph-breadth-first/tests/tests.json";
+import graphTwoColoursMeta from "./graph-two-colours/challenge.json";
+import graphTwoColoursTests from "./graph-two-colours/tests/tests.json";
 import queueMeta from "./queue/challenge.json";
 import queueTests from "./queue/tests/tests.json";
 import stackMeta from "./stack/challenge.json";
@@ -128,6 +134,36 @@ const CHALLENGE_REGISTRY = {
       java: `static int[] whoAnswers(int[] heights) {\n    // Write your Monotonic Stack solution here\n    \n}`,
       python: `def whoAnswers(heights):\n    # Write your Monotonic Stack solution here\n    pass`,
       javascript: `function whoAnswers(heights) {\n    // Write your Monotonic Stack solution here\n    \n}`,
+    },
+  },
+  "graph-two-colours": {
+    meta: graphTwoColoursMeta,
+    tests: graphTwoColoursTests,
+    starters: {
+      cpp: `bool canBeShared(int n, const vector<vector<int>>& bridges) {\n    // Give out the two colours here\n    \n}`,
+      java: `static boolean canBeShared(int n, int[][] bridges) {\n    // Give out the two colours here\n    \n}`,
+      python: `def canBeShared(n, bridges):\n    # Give out the two colours here\n    pass`,
+      javascript: `function canBeShared(n, bridges) {\n    // Give out the two colours here\n    \n}`,
+    },
+  },
+  "graph-breadth-first": {
+    meta: graphBreadthFirstMeta,
+    tests: graphBreadthFirstTests,
+    starters: {
+      cpp: `int fewestBridges(int n, const vector<vector<int>>& bridges, int start, int goal) {\n    // Write your Breadth First Search here\n    \n}`,
+      java: `static int fewestBridges(int n, int[][] bridges, int start, int goal) {\n    // Write your Breadth First Search here\n    \n}`,
+      python: `def fewestBridges(n, bridges, start, goal):\n    # Write your Breadth First Search here\n    pass`,
+      javascript: `function fewestBridges(n, bridges, start, goal) {\n    // Write your Breadth First Search here\n    \n}`,
+    },
+  },
+  "heap": {
+    meta: heapMeta,
+    tests: heapTests,
+    starters: {
+      cpp: `vector<int> sendMostUrgent(const vector<int>& calls) {\n    // Write your Heap solution here\n    \n}`,
+      java: `static int[] sendMostUrgent(int[] calls) {\n    // Write your Heap solution here\n    \n}`,
+      python: `def sendMostUrgent(calls):\n    # Write your Heap solution here\n    pass`,
+      javascript: `function sendMostUrgent(calls) {\n    // Write your Heap solution here\n    \n}`,
     },
   },
   "queue": {

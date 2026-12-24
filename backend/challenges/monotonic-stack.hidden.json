@@ -1,7 +1,7 @@
 {
   "hidden": [
     {"id":"hidden-1","name":"No statues","input":{"heights":[]},"expected":[]},
-    {"id":"hidden-2","name":"One statue","input":{"heights":[7]},"expected":[-1]},
+    {"id":"hidden-2","name":"A lone statue","input":{"heights":[7]},"expected":[-1]},
     {"id":"hidden-3","name":"Each one taller than the last","input":{"heights":[1,2,3,4,5]},"expected":[2,3,4,5,-1]},
     {"id":"hidden-4","name":"One statue stops everyone","input":{"heights":[8,6,4,2,9]},"expected":[9,9,9,9,-1]},
     {"id":"hidden-5","name":"All the same","input":{"heights":[5,5,5,5]},"expected":[-1,-1,-1,-1]},

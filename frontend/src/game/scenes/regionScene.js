@@ -42,7 +42,10 @@ const BODY_H = 180;
 // Typewriter text animation speed (ms per character)
 const TYPEWRITER_SPEED = 24;
 
-const SPEAKER_COLORS = { GRANDMASTER: "#f0e0a0", ECHO: "#c9a3ff", LEAVES: "#a6e07a", LANTERNS: "#ffc457", BIRD: "#8fd0ff", DUCK: "#b4b9c4" };
+const SPEAKER_COLORS = {
+  GRANDMASTER: "#f0e0a0", ECHO: "#c9a3ff", LEAVES: "#a6e07a", LANTERNS: "#ffc457", BIRD: "#8fd0ff", DUCK: "#b4b9c4",
+  SIGNPOST: "#e8b878", "RED POSTMASTER": "#ff8a7a", "BLUE POSTMASTER": "#8ab4ff",
+};
 
 // ─── Safe Bounding Box Helper ─────────────────────────────────────────────────
 function getFrameBounds(scene, frameIndex) {
@@ -73,15 +76,19 @@ function getFrameBounds(scene, frameIndex) {
     const data = ctx.getImageData(0, 0, FRAME_W, FRAME_H).data;
     let minX = FRAME_W, maxX = -1, minY = FRAME_H, maxY = -1;
 
-    for (let y = 0; y < FRAME_H; y++) {
+    // From the feet up to the first empty row: some frames hold a strip of the one above
+    for (let y = FRAME_H - 1; y >= 0; y--) {
+      let isEmpty = true;
       for (let x = 0; x < FRAME_W; x++) {
         if (data[(y * FRAME_W + x) * 4 + 3] > ALPHA_THRESHOLD) {
+          isEmpty = false;
           if (x < minX) minX = x;
           if (x > maxX) maxX = x;
           if (y < minY) minY = y;
           if (y > maxY) maxY = y;
         }
       }
+      if (isEmpty && maxY >= 0) break;
     }
 
     if (maxX < minX || maxY < minY) {

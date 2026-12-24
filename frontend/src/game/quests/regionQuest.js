@@ -190,7 +190,9 @@ export class RegionQuest {
     this.typed = "";
     this.previousZoom = camera.zoom;
 
-    camera.setZoom(Math.min(camera.zoom, scene.scale.width / viewWidth));
+    // Each puzzle needs a view about 0.64 times as high as it is wide, so low screens zoom out further
+    const { width, height } = scene.scale;
+    camera.setZoom(Math.min(camera.zoom, width / viewWidth, height / (viewWidth * 0.64)));
     camera.stopFollow();
     camera.pan(centerX, centerY, 600, "Sine.easeInOut");
     scene.layoutUI();

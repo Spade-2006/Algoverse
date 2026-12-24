@@ -5,6 +5,7 @@ import { randomBytes } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { buildHarness } from "./harnesses.js";
 import { executeCode } from "./executionService.js";
+import { sendFile } from "./staticFiles.js";
 import { isCorrectAnswer } from "../frontend/src/challenges/verify.js";
 
 const BACKEND_DIR = path.dirname(fileURLToPath(import.meta.url));
@@ -34,6 +35,12 @@ const PORT = process.env.PORT || 3001;
 // self-hosted execution service, so exposing it must be a deliberate choice.
 const HOST = process.env.HOST || "127.0.0.1";
 
+const isLocalOnly = ["127.0.0.1", "localhost", "::1"].includes(HOST);
+// The built game. Without it only the API answers, which is all that development needs.
+const GAME_DIR = path.resolve(PROJECT_ROOT, process.env.GAME_DIR || "frontend/dist");
+// Set when a proxy, such as a hosting service's, is the only way in
+const isBehindProxy = process.env.TRUST_PROXY === "1";
+
 const MAX_BODY_BYTES = 40000;
 const RATE_LIMIT_WINDOW_MS = 60_000;
 const RATE_LIMIT_MAX = Number(process.env.RATE_LIMIT_PER_MINUTE) || 30;
@@ -43,13 +50,21 @@ const EXTRA_ORIGINS = (process.env.ALLOWED_ORIGINS || "")
   .map((o) => o.trim())
   .filter(Boolean);
 
-function isAllowedOrigin(origin) {
+function isAllowedOrigin({ origin, host }) {
   if (!origin) return true; // same-origin or non-browser client
   if (EXTRA_ORIGINS.includes(origin)) return true;
+  // The game's own pages. Not on a private server: a site can point its name at 127.0.0.1.
+  if (!isLocalOnly && URL.canParse(origin) && new URL(origin).host === host) return true;
   return /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(origin);
 }
 
 const requestLog = new Map(); // client address -> recent request timestamps
+
+/** Behind a proxy every request comes from the same address, and the proxy adds the real one last. */
+function clientAddress(req) {
+  const forwarded = isBehindProxy && req.headers["x-forwarded-for"]?.split(",").at(-1).trim();
+  return forwarded || req.socket.remoteAddress;
+}
 
 function isRateLimited(address) {
   const now = Date.now();
@@ -89,7 +104,7 @@ function loadServerChallenge(challengeId) {
 
 const server = http.createServer(async (req, res) => {
   const { origin } = req.headers;
-  if (!isAllowedOrigin(origin)) {
+  if (!isAllowedOrigin(req.headers)) {
     sendJson(res, 403, { error: "Origin not allowed." });
     return;
   }
@@ -121,7 +136,7 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
-    if (isRateLimited(req.socket.remoteAddress)) {
+    if (isRateLimited(clientAddress(req))) {
       sendJson(res, 429, { error: "Too many attempts. Wait a minute and try again." });
       return;
     }
@@ -207,12 +222,14 @@ const server = http.createServer(async (req, res) => {
         }
 
         if (execResult.error) {
+          // The details are for whoever runs the server, not for the players
+          console.error(`[Backend] ${execResult.error} Is the execution service at ${process.env.CODE_EXECUTION_URL} running?`);
           res.writeHead(200, { "Content-Type": "application/json" });
           res.end(JSON.stringify({
             isConfigured: true,
             status: "EXECUTION_ERROR",
             errorTitle: "EXECUTION SERVICE OFFLINE",
-            errorMessage: `${execResult.error}\nCheck that the execution service at ${process.env.CODE_EXECUTION_URL} is running.`,
+            errorMessage: "The code runner is not answering. Try again in a moment, or use JavaScript, which runs in your browser.",
           }));
           return;
         }
@@ -307,18 +324,21 @@ const server = http.createServer(async (req, res) => {
       } catch (err) {
         console.error("[Backend] Error processing execution request:", err);
         res.writeHead(500, { "Content-Type": "application/json" });
-        res.end(JSON.stringify({ error: `Internal server error: ${err.message}` }));
+        res.end(JSON.stringify({ error: "Something went wrong on the server." }));
       }
     });
     return;
   }
 
-  res.writeHead(404, { "Content-Type": "application/json" });
-  res.end(JSON.stringify({ error: "Endpoint not found" }));
+  const isPage = ["GET", "HEAD"].includes(req.method) && !url.pathname.startsWith("/api/");
+  if (isPage && sendFile(GAME_DIR, url.pathname, req, res)) return;
+
+  sendJson(res, 404, { error: "Not found." });
 });
 
 server.listen(PORT, HOST, () => {
   console.log(`[AlgoVerse Backend] Running on http://${HOST}:${PORT}`);
+  console.log(`[AlgoVerse Backend] Game: ${fs.existsSync(GAME_DIR) ? GAME_DIR : "not built, API only"}`);
   console.log(`[AlgoVerse Backend] Provider: ${process.env.CODE_EXECUTION_PROVIDER || "piston"}`);
   console.log(`[AlgoVerse Backend] Remote Sandbox URL: ${process.env.CODE_EXECUTION_URL || "NOT CONFIGURED"}`);
 });

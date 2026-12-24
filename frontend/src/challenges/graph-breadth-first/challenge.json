@@ -1,0 +1,19 @@
+{
+  "id": "graph-breadth-first",
+  "title": "Breadth First Search — The First Round",
+  "domain": "THE PAPER ISLES",
+  "functionName": "fewestBridges",
+  "timeComplexity": "O(n + b)",
+  "spaceComplexity": "O(n + b)",
+  "description": "There are n islands, numbered from 0 to n - 1. Each bridge is a pair [a, b] and can be crossed both ways. Return the fewest bridges between the island start and the island goal, or -1 if there is no way. The bridges come in no order, and they may run in circles. Some islands may have no bridge at all, and two islands may be joined twice. One test has 200,000 islands: looking through every bridge for each island runs out of time, so first make a list for each island of who is next to it.",
+  "inputSignature": [
+    { "name": "n", "type": "int" },
+    { "name": "bridges", "type": "int[][]" },
+    { "name": "start", "type": "int" },
+    { "name": "goal", "type": "int" }
+  ],
+  "outputSignature": {
+    "type": "int"
+  },
+  "notes": "If start and goal are the same island, the answer is 0."
+}

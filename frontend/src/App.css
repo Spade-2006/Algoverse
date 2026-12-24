@@ -1536,6 +1536,8 @@ body,
   flex-direction: column;
   width: 100%;
   max-width: 840px;
+  max-height: 100%;
+  overflow-y: auto; /* small laptops can't show all of it */
   background: #110e08;
   border: 2px solid #d2b978;
   box-shadow: 0 0 32px rgba(0, 0, 0, 0.9), inset 0 0 16px rgba(210, 185, 120, 0.1);
@@ -1659,6 +1661,12 @@ body,
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
+  /* Always in reach, however long the results are */
+  position: sticky;
+  bottom: -1.25rem;
+  margin-bottom: -1.25rem;
+  padding-bottom: 1.25rem;
+  background: #110e08;
 }
 
 .code-trial-btn {
@@ -1741,6 +1749,8 @@ body,
   margin-bottom: 0.75rem;
   max-height: 140px;
   overflow-y: auto;
+  flex-shrink: 0;
+  scroll-margin-bottom: 6rem; /* clear of the buttons */
 }
 
 .code-trial-result-card {

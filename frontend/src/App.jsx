@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import "./App.css";
-import titleScreen from "../../assets/background/title-screen.png";
+import titleScreen from "../../assets/background/title-screen.webp";
 import titleTaglineScroll from "../../assets/ui/title-tagline-scroll-wide.png";
 import AncientCodex from "./pages/AncientCodex";
 import ExitConfirmation from "./pages/ExitConfirmation";

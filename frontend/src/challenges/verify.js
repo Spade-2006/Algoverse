@@ -35,9 +35,98 @@ export function generateCalls(length) {
   return Array.from({ length }, (_, i) => (i < length - Math.floor(length / 3) ? (i % 9973) + 1 : 0));
 }
 
+/** Two letters, then a call, over and over, for a speed test. Sorting once is not enough. */
+export function generateLetters(length) {
+  return Array.from({ length }, (_, i) => (i % 3 === 2 ? 0 : (((i % 9973) * 7919) % 9973) + 1));
+}
+
+/** The largest number so far at every zero, each used once, or -1. */
+function largestAtEachCall(calls) {
+  // Counts per number, kept in order, so that this does not repeat the heap it checks
+  const numbers = [...new Set(calls.filter((call) => call > 0))].sort((a, b) => a - b);
+  const places = new Map(numbers.map((number, i) => [number, i]));
+  const counts = numbers.map(() => 0);
+  const answers = [];
+  let top = -1; // no number above this place is waiting
+  for (const call of calls) {
+    if (call > 0) {
+      const place = places.get(call);
+      counts[place]++;
+      top = Math.max(top, place);
+      continue;
+    }
+    while (top >= 0 && counts[top] === 0) top--;
+    answers.push(top < 0 ? -1 : numbers[top]);
+    if (top >= 0) counts[top]--;
+  }
+  return answers;
+}
+
 /** A row that mostly falls, so that many statues have nobody taller after them. */
 export function generateHeights(length) {
   return Array.from({ length }, (_, i) => length - i + ((i * 5) % 13));
+}
+
+/** A long line of islands with short cuts, last bridge first. The backend harnesses use the same formula. */
+export function generateBridges(length) {
+  const bridges = [];
+  for (let i = length - 2; i >= 0; i--) {
+    bridges.push([i + 1, i]);
+    if (i % 2 === 0 && i + 2 < length) bridges.push([i, i + 2]);
+  }
+  return bridges;
+}
+
+/**
+ * One long ring of islands: every second bridge, then the others, then the one that closes it.
+ * In this order, no walk along the list goes round the ring. The backend harnesses use the same formula.
+ */
+export function generateRing(length) {
+  const bridges = [];
+  for (const first of [0, 1]) for (let i = first; i + 1 < length; i += 2) bridges.push([i, i + 1]);
+  bridges.push([length - 1, 0]);
+  return bridges;
+}
+
+/** Whether every bridge can have two colours. Joins islands into groups, and keeps for each its side of the group. */
+function haveTwoSides(n, bridges) {
+  const above = Array.from({ length: n }, (_, i) => i);
+  const side = new Array(n).fill(0); // against the island above
+  const size = new Array(n).fill(1);
+  const find = (island) => {
+    let top = island;
+    let total = 0;
+    while (above[top] !== top) {
+      total ^= side[top];
+      top = above[top];
+    }
+    return [top, total];
+  };
+  return bridges.every(([a, b]) => {
+    const [[topA, sideA], [topB, sideB]] = [find(a), find(b)];
+    if (topA === topB) return sideA !== sideB;
+    const [small, large] = size[topA] < size[topB] ? [topA, topB] : [topB, topA];
+    above[small] = large;
+    side[small] = sideA ^ sideB ^ 1;
+    size[large] += size[small];
+    return true;
+  });
+}
+
+/** The fewest bridges from one island to another, ring by ring, or -1. */
+function bridgesBetween(n, bridges, start, goal) {
+  const nextTo = Array.from({ length: n }, () => new Set());
+  bridges.forEach(([a, b]) => {
+    nextTo[a].add(b);
+    nextTo[b].add(a);
+  });
+  const found = new Set([start]);
+  for (let count = 0, ring = [start]; ring.length > 0; count++) {
+    if (ring.includes(goal)) return count;
+    ring = [...new Set(ring.flatMap((island) => [...nextTo[island]]))].filter((island) => !found.has(island));
+    ring.forEach((island) => found.add(island));
+  }
+  return -1;
 }
 
 const sameList = (received, expected) =>
@@ -90,6 +179,11 @@ function valuesUpFrom(tree, value) {
 }
 
 const VERIFIERS = {
+  "graph-two-colours": ({ length, n, bridges }, received) => received === haveTwoSides(length ?? n, bridges ?? generateRing(length)),
+
+  "graph-breadth-first": ({ length, n, bridges, start, goal }, received) =>
+    received === (length ? bridgesBetween(length, generateBridges(length), 0, length - 1) : bridgesBetween(n, bridges, start, goal)),
+
   "common-ancestor": ({ tree, a, b }, received) => {
     const aboveA = valuesUpFrom(tree, a);
     return received === valuesUpFrom(tree, b).find((value) => aboveA.includes(value));
@@ -190,6 +284,11 @@ const VERIFIERS = {
       else served.push(front < line.length ? line[front++] : -1);
     });
     return sameList(received, calls ? served : summarise(served));
+  },
+
+  "heap": ({ calls, length }, received) => {
+    const sent = largestAtEachCall(calls ?? generateLetters(length));
+    return sameList(received, calls ? sent : summarise(sent));
   },
 
   "monotonic-stack": ({ heights, length }, received) => {

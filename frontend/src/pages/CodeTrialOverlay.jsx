@@ -7,6 +7,12 @@ import { SaveManager } from "../services/saveManager";
 
 const ERROR_STATUSES = ["COMPILATION_ERROR", "RUNTIME_ERROR", "TIME_LIMIT_EXCEEDED", "EXECUTION_ERROR"];
 
+/** Shown for every language but JavaScript, which the browser can run by itself. */
+const NO_RUNNER = {
+  errorTitle: "CODE RUNNER NOT AVAILABLE",
+  errorMessage: "Only JavaScript can be run right now. It runs in your browser: choose the JavaScript tab.",
+};
+
 export default function CodeTrialOverlay({ challengeId = "binary-search", onClose }) {
   const challenge = useMemo(() => getChallengeById(challengeId), [challengeId]);
 
@@ -19,6 +25,7 @@ export default function CodeTrialOverlay({ challengeId = "binary-search", onClos
   const [executionResult, setExecutionResult] = useState(null);
 
   const textareaRef = useRef(null);
+  const resultsRef = useRef(null);
 
   // Keep unfinished code when the panel closes
   useEffect(() => {
@@ -31,6 +38,11 @@ export default function CodeTrialOverlay({ challengeId = "binary-search", onClos
       textareaRef.current.focus();
     }
   }, [selectedLanguage]);
+
+  // On a small screen the results appear below the part that can be seen
+  useEffect(() => {
+    resultsRef.current?.scrollIntoView({ block: "nearest" });
+  }, [executionResult]);
 
   // Handle global ESC key when not inside textarea
   useEffect(() => {
@@ -92,7 +104,7 @@ export default function CodeTrialOverlay({ challengeId = "binary-search", onClos
   const requestExecution = async (sourceCode) => {
     let response;
     try {
-      response = await fetch("/api/code/run", {
+      response = await fetch(`${import.meta.env.BASE_URL}api/code/run`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -101,26 +113,29 @@ export default function CodeTrialOverlay({ challengeId = "binary-search", onClos
           sourceCode,
         }),
       });
-    } catch (err) {
+    } catch {
       return {
         serviceUnavailable: true,
         isConfigured: true,
         status: "RUNTIME_ERROR",
-        errorTitle: "CONNECTION ERROR",
-        errorMessage: `Failed to connect to execution endpoint: ${err.message}`,
+        ...NO_RUNNER,
       };
     }
 
     const data = await response.json().catch(() => null);
 
-    if (!response.ok || !data) {
+    // The dev proxy answers 5xx when the backend isn't running. A host that has only the
+    // game's files answers with a page of its own, which is not JSON.
+    if (response.status >= 500 || !data) {
+      return { serviceUnavailable: true, isConfigured: true, status: "RUNTIME_ERROR", ...NO_RUNNER };
+    }
+
+    if (!response.ok) {
       return {
-        // 5xx is what the dev proxy returns when the backend isn't running
-        serviceUnavailable: response.status >= 500,
         isConfigured: true,
         status: "RUNTIME_ERROR",
         errorTitle: "API ERROR",
-        errorMessage: data?.error || `HTTP ${response.status}: ${response.statusText}`,
+        errorMessage: data.error || `HTTP ${response.status}: ${response.statusText}`,
       };
     }
 
@@ -227,7 +242,7 @@ export default function CodeTrialOverlay({ challengeId = "binary-search", onClos
 
         {/* Execution Results Feedback */}
         {executionResult && (
-          <section className="code-trial-results">
+          <section className="code-trial-results" ref={resultsRef}>
             {!executionResult.isConfigured ? (
               <div className="code-trial-result-card code-trial-result-card--unconfigured">
                 <p className="code-trial-result-card__title">⚠️ SERVICE NOT CONFIGURED</p>

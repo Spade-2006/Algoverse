@@ -28,6 +28,15 @@ test("a save from one region keeps progress from another", () => {
   assert.equal(SaveManager.loadGame().progression.quest1Solved, true);
 });
 
+test("progress in the Paper Isles survives a save from an earlier region", () => {
+  SaveManager.saveGame({ islesDiscovered: true, quest16PhysicalSolved: true, graphBreadthFirstUnlocked: true, quest16Data: { stage: 2 }, quest17Solved: true, graphTwoColoursUnlocked: true, quest17Data: { stage: 3 } });
+  SaveManager.saveGame({ gateUnlocked: true });
+  const { progression } = SaveManager.loadGame();
+  for (const flag of ["islesDiscovered", "quest16PhysicalSolved", "graphBreadthFirstUnlocked", "quest17Solved", "graphTwoColoursUnlocked"]) assert.equal(progression[flag], true, flag);
+  assert.deepEqual(progression.quest16Data, { stage: 2 });
+  assert.deepEqual(progression.quest17Data, { stage: 3 });
+});
+
 test("starting over clears progress and code drafts", () => {
   SaveManager.saveGame({ quest1Solved: true });
   SaveManager.saveDrafts("binary-search", { cpp: "int x;" });
@@ -126,7 +135,7 @@ test("the Well's progress and ending survive a save from an earlier region", () 
 });
 
 test("Verdant Arbor progress survives a save from an earlier region", () => {
-  SaveManager.saveGame({ arborDiscovered: true, quest11PhysicalSolved: true, quest11Data: { stage: 3 }, quest12Solved: true, quest12Data: { stage: 2 }, quest13Solved: true, quest13Data: { stage: 1 }, quest14Solved: true, quest14Data: { stage: 3 } });
+  SaveManager.saveGame({ arborDiscovered: true, quest11PhysicalSolved: true, quest11Data: { stage: 3 }, quest12Solved: true, quest12Data: { stage: 2 }, quest13Solved: true, quest13Data: { stage: 1 }, quest14Solved: true, quest14Data: { stage: 3 }, quest15Solved: true, quest15Data: { stage: 3, hasSeenEnding: true } });
   SaveManager.saveGame({ gateUnlocked: true });
   const { progression } = SaveManager.loadGame();
   assert.equal(progression.arborDiscovered, true);
@@ -138,5 +147,7 @@ test("Verdant Arbor progress survives a save from an earlier region", () => {
   assert.deepEqual(progression.quest13Data, { stage: 1 });
   assert.equal(progression.quest14Solved, true);
   assert.deepEqual(progression.quest14Data, { stage: 3 });
+  assert.equal(progression.quest15Solved, true);
+  assert.deepEqual(progression.quest15Data, { stage: 3, hasSeenEnding: true });
   SaveManager.deleteSave();
 });

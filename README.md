@@ -275,6 +275,47 @@ The Code Trial asks for `whereTheyMeet(root, a, b)`. In some tests one of the tw
 
 ---
 
+## ✉️ Quest XV — The Last Letters
+
+A hollow tree is full of letters that were never sent. Each has a number for how much it matters, and the most urgent always hangs on top.
+
+- When the top letter leaves, the last one takes its place. The Hero lets it sink, always changing places with the more urgent of the two below.
+- New letters land at the bottom, and rise past every less urgent one.
+- The last two trees are dark: only one letter and its neighbours can be seen.
+
+The Code Trial asks for `sendMostUrgent(calls)`. Looking through every letter, or sorting them again each time, is too slow.
+
+Solving it brings the last branch of the Great Tree into leaf, and ends the story of the Arbor.
+
+---
+
+## 💌 Quest XVI — The First Round
+
+The 3,911 letters came down in the **Paper Isles**, a lake where the old kingdom sorted its post. One letter has to go to an island nobody knows the way to, and each Signpost knows only the islands next to its own.
+
+- The Hero stamps each neighbour with its number of bridges from the office, and sends it to the back of the line. Then the first in line is asked.
+- The bridges run in circles, so an island that has a stamp must be left alone.
+- When the address has a stamp, the stamps lead back to the office by the shortest way.
+- The last two rounds are in fog, and one address can't be reached at all.
+
+The Code Trial asks for `fewestBridges(n, bridges, start, goal)`. One test has 200,000 islands, and looking through every bridge for each of them is too slow.
+
+Each solved quest in the Isles delivers one of the five heaps of letters in the sorting office.
+
+---
+
+## 🚩 Quest XVII — The Two Postmasters
+
+Red post and blue post have not spoken for years. Each of them wants one end of every bridge, so two islands joined by a bridge can't fly the same flag.
+
+- The Hero gives the first island any flag, and every neighbour the other one, always going on as deep as the bridges lead. A string leads back.
+- Only the first flag is a choice. If a bridge has two ends of one colour, nobody could have done better, and that bridge is the proof.
+- The last two lakes are in fog. One is in two pieces, and the second needs a first flag of its own.
+
+The Code Trial asks for `canBeShared(n, bridges)`. Two tests have a ring of about 200,000 islands, which is too deep for a function that calls itself.
+
+---
+
 ## 📜 Ancient Codex
 
 Algorithms discovered during the journey are permanently recorded inside the **Ancient Codex**.
@@ -409,8 +450,22 @@ Progression can include:
        ├── 🪺 Nesting Tree
        │       └── Search Tree
        │
-       └── 👣 Two Paths
-               └── Common Ancestor
+       ├── 👣 Two Paths
+       │       └── Common Ancestor
+       │
+       └── ✉️ Last Letters
+               └── Heap
+
+          │
+          ▼
+
+🏝️ THE PAPER ISLES
+       │
+       ├── 💌 First Round
+       │       └── Breadth First Search
+       │
+       └── 🚩 Two Postmasters
+               └── Two Colours (Depth First Search)
 ```
 
 ---
@@ -433,7 +488,9 @@ Progression can include:
 | 🏮 Lantern Tree | Level Order (Breadth First) |
 | 🪺 Nesting Tree | Binary Search Tree |
 | 👣 Two Paths | Lowest Common Ancestor |
-| Verdant Arbor, next | Heap |
+| ✉️ Last Letters | Heap |
+| 💌 First Round | Breadth First Search on a graph |
+| 🚩 Two Postmasters | Two Colours (Depth First Search on a graph) |
 
 Each concept is designed to be introduced through **gameplay first**, followed by its coding challenge.
 
@@ -509,13 +566,15 @@ AlgoVerse/
 ├── backend/                # API and code-execution services
 │
 ├── docs/
-│   └── game-design/        # Game design documentation
+│   ├── ROADMAP.md
+│   └── game-design/        # Game design and architecture
 │
 ├── frontend/               # React + Phaser game client
 │   └── src/
 │       └── game/
 │           └── scenes/
 │
+├── scripts/                # Checks on the built game
 ├── .env.example
 ├── package.json
 └── README.md
@@ -551,13 +610,13 @@ Screenshots will be added as the game continues to evolve.
 
 ### 🔨 Currently In Development
 
-The **Plains of Origins** is being expanded with additional DSA quests, challenges, and progression toward its final encounter.
+Nine quests about graphs, in two new regions: the **Paper Isles** and the **Salt Roads**. All 16 quests in the Dungeon, the Plains, the Temple and the Arbor can be played. The first public release comes after Quest 30.
 
 ---
 
 ## 🗺️ Roadmap
 
-The detailed plan, including the design of the next quest, is in [docs/ROADMAP.md](docs/ROADMAP.md).
+The detailed plan is in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 - [x] Core RPG foundation
 - [x] Dungeon
@@ -580,12 +639,14 @@ The detailed plan, including the design of the next quest, is in [docs/ROADMAP.m
 - [x] Level Order quest
 - [x] Search Tree quest
 - [x] Common Ancestor quest
-- [ ] Heap quest
-- [ ] More regions
-- [ ] More enemies and puzzles
-- [ ] Expanded progression system
+- [x] Heap quest, and the end of the Arbor
+- [x] The Paper Isles, and the Breadth First Search quest
+- [x] Two Colours quest (Depth First Search on a graph)
+- [ ] Three more graph quests in the Paper Isles
+- [ ] The Salt Roads: four graph quests
+- [ ] Quests 26 to 30
+- [ ] Public release
 - [ ] More programming languages
-- [ ] Final Plains of Origins encounter
 
 ---
 
@@ -634,6 +695,17 @@ npm run frontend
 ```bash
 npm test
 ```
+
+C++, Java and Python solutions are tested too if `g++`, `javac` and `python` are installed.
+
+### Host it
+
+```bash
+npm run build
+npm start
+```
+
+This serves the game and its API from one address. The settings for a hosting service are explained in [the architecture document](docs/game-design/GAME_ARCHITECTURE.md#hosting).
 
 ---
 
