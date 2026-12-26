@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { getChallengeById } from "../challenges";
 import { audio } from "../game/audio/audioManager";
+import { HINTS } from "../game/hints/hints";
 import { gameEvents } from "../game/events/gameEvents";
 import { runJsFallback } from "../services/jsFallbackRunner";
 import { SaveManager } from "../services/saveManager";
@@ -37,9 +38,15 @@ export default function CodeTrialOverlay({ challengeId = "binary-search", onClos
   const [isRunning, setIsRunning] = useState(false);
   const [executionResult, setExecutionResult] = useState(null);
   const [isWrittenForHero, setIsWrittenForHero] = useState(false);
+  const [hintCount, setHintCount] = useState(0);
+  const hints = HINTS[challenge.id]?.trial ?? [];
 
   const textareaRef = useRef(null);
   const resultsRef = useRef(null);
+  const hintsRef = useRef(null);
+  useEffect(() => {
+    if (hintCount > 0) hintsRef.current?.scrollIntoView({ block: "center" });
+  }, [hintCount]);
 
   // Keep unfinished code when the panel closes
   useEffect(() => {
@@ -310,6 +317,12 @@ export default function CodeTrialOverlay({ challengeId = "binary-search", onClos
           </p>
         )}
 
+        {hintCount > 0 && (
+          <section className="code-trial-hints" aria-live="polite" ref={hintsRef}>
+            {hints.slice(0, hintCount).map((hint, i) => <p key={hint}><strong>Hint {i + 1}.</strong> {hint}</p>)}
+          </section>
+        )}
+
         {/* Actions Footer */}
         <footer className="code-trial-actions">
           <button
@@ -320,6 +333,19 @@ export default function CodeTrialOverlay({ challengeId = "binary-search", onClos
           >
             {isRunning ? "RUNNING TRIAL..." : "[RUN TESTS]"}
           </button>
+          {hints.length > 0 && (
+            <button
+              type="button"
+              className="code-trial-btn"
+              onClick={() => {
+                audio.sfx("reveal");
+                setHintCount(hintCount + 1);
+              }}
+              disabled={hintCount >= hints.length}
+            >
+              {hintCount < hints.length ? `[HINT ${hintCount + 1} OF ${hints.length}]` : "[NO MORE HINTS]"}
+            </button>
+          )}
           {!isPractice && (
             <button
               type="button"

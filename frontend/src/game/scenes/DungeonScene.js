@@ -7,9 +7,15 @@ import tilesetMain            from "../../../../assets/maps/dungeon/tilesets/Tin
 import tilesetDecor           from "../../../../assets/maps/dungeon/tilesets/dungoen_tileset_png.png";
 import { gameEvents }         from "../events/gameEvents";
 import { audio }              from "../audio/audioManager";
+import { Atmosphere } from "../atmosphere";
+import { ensureTexture, NUMBER_FONT } from "../quests/regionQuest";
 import { Footsteps } from "../audio/footsteps";
-import { makeClickable, wayToPointer } from "../controls";
-import { Guide, KeyReport }   from "../guide";
+import { wayToPointer } from "../controls";
+import { nextStone } from "../hints/nextStep";
+import { aimOf, OldBook } from "../hints/oldBook";
+import { Hud } from "../hud";
+import { KeyReport } from "../keyReport";
+import { Speech } from "../speech";
 import { createBinaryTrial, readStone, getFailureHint, MAX_LOOKS, STONE_COUNT } from "../puzzles/binaryTrial";
 
 // ─── Verified directional row mapping (1024×1536, 3 cols × 4 rows, 341×384) ──
@@ -52,6 +58,8 @@ const TS_DECOR = "decorations";
 const LAYER_FLOOR  = "floor";
 const LAYER_WALLS  = "walls";
 const LAYER_DECOR  = "decorations";
+const LANTERN_TILE = 212;
+const GATE_TILE = 92;
 const LAYER_OBJ    = "objects";
 
 // ─── Interaction defaults ────────────────────────────────────────────────────
@@ -291,17 +299,6 @@ export default class DungeonScene extends Phaser.Scene {
     this.failedAttempts = 0;
     this.trialSlots     = [];
 
-    // Trial HUD UI elements
-    this.trialHUDPanel           = null;
-    this.trialHUDTargetText      = null;
-    this.trialHUDActivationsText = null;
-
-    // Code Trial Prompt UI elements
-    this.codeTrialPromptGraphics = null;
-    this.codeTrialPromptTitle    = null;
-    this.codeTrialPromptSub      = null;
-    this.codeTrialPromptKey      = null;
-
     // ── Dialogue System v1 State ────────────────────────────────────────────
     this.isDialogueActive                    = false;
     this.currentDialogue                     = [];
@@ -311,11 +308,6 @@ export default class DungeonScene extends Phaser.Scene {
     this.isPostTrialConversation             = false;
     this.isDoorStoryConversation             = false;
     this.isPostCodeTrialConversation         = false;
-
-    this.dialogueBoxGraphics  = null;
-    this.dialogueSpeakerUI    = null;
-    this.dialogueTextUI       = null;
-    this.dialogueIndicatorUI  = null;
 
     // ── Save State Data (set via init(data)) ─────────────────────────────────
     this.initSaveData = null;
@@ -425,9 +417,13 @@ export default class DungeonScene extends Phaser.Scene {
     this.wallsLayer  = map.createLayer(LAYER_WALLS, [tsMain, tsDecor], 0, 0);
 
     this.wallsLayer.setCollisionByExclusion([-1, 0]);
+    this.wallsLayer.forEachTile((tile) => { if (tile.index === GATE_TILE) this.paintGate(tile); });
 
     void floorLayer;
-    void decorLayer;
+    this.atmosphere = new Atmosphere(this);
+    decorLayer.forEachTile((tile) => {
+      if (tile.index === LANTERN_TILE) this.atmosphere.addGlow(tile.getCenterX(), tile.getCenterY(), 1.5, 0xffa53d);
+    });
 
     // ── Read object layer ───────────────────────────────────────────────────
     this.interactables = [];
@@ -656,19 +652,13 @@ export default class DungeonScene extends Phaser.Scene {
     this.events.once("shutdown", cleanup);
     this.events.once("destroy", cleanup);
 
-    audio.playMusic("dungeon");
     audio.playAmbience("dungeon");
     this.footsteps = new Footsteps(() => "stone");
 
     // ── Create UI Elements ───────────────────────────────────────────────────
-    this.createInteractionUI();
-    this.createDialogueUI();
-    this.createTrialHUD();
-    this.createCodeTrialUI();
+    this.createWindows();
 
-    // ── Mouse and touch, and the arrow to the next step ─────────────────────
-    makeClickable(this.promptTextUI);
-    makeClickable(this.codeTrialPromptKey);
+    // ── Mouse and touch ─────────────────────────────────────────────────────
     this.isWalkingToPointer = false;
     this.input.on("pointerdown", (pointer, under) => {
       this.isWalkingToPointer = false;
@@ -676,7 +666,6 @@ export default class DungeonScene extends Phaser.Scene {
       if (this.isDialogueActive) this.advanceDialogue();
       else this.isWalkingToPointer = true;
     });
-    this.guide = new Guide(this);
     this.keyReport = new KeyReport();
 
     // ── Restore Game Progression State from Save Data ────────────────────────
@@ -896,11 +885,13 @@ export default class DungeonScene extends Phaser.Scene {
       // The label sits over the numeral painted on the stone, which would
       // otherwise look like its mark
       slot.labelText = this.add.text(slot.x, slot.y - 6, mark === null ? "?" : `${mark}`, {
-        fontFamily: '"Press Start 2P", monospace',
-        fontSize: "8px",
-        color: isTrigger ? "#ffe08a" : mark === null ? "#8fa3ad" : "#00ffcc",
-        backgroundColor: "#0a0e14",
-        padding: { x: 3, y: 3 },
+        fontFamily: NUMBER_FONT,
+        fontStyle: "bold",
+        fontSize: "12px",
+        color: isTrigger ? "#ffe08a" : mark === null ? "#a8987c" : "#f6ead0",
+        backgroundColor: "#2b1a0f",
+        padding: { x: 4, y: 1 },
+        resolution: 3,
       });
       slot.labelText.setOrigin(0.5, 0.5);
       slot.labelText.setAlpha(isRuledOut && mark === null ? 0.35 : 1);
@@ -908,69 +899,21 @@ export default class DungeonScene extends Phaser.Scene {
     });
   }
 
-  createTrialHUD() {
-    this.trialHUDPanel = this.add.graphics();
-    this.trialHUDPanel.setScrollFactor(0);
-    this.trialHUDPanel.setDepth(2000);
-    this.trialHUDPanel.setVisible(false);
-
-    this.trialHUDTargetText = this.add.text(0, 0, "", {
-      fontFamily: '"Press Start 2P", monospace',
-      fontSize: "8px",
-      color: "#00ffcc",
+  /** The gate's tile has a bright blue ground. This puts dark stone in its place. */
+  paintGate(tile) {
+    const { width, height, tileset } = tile;
+    ensureTexture(this, "dungeon-gate", width, height, (context) => {
+      const { x, y } = tileset.getTileTextureCoordinates(tile.index);
+      context.drawImage(tileset.image.getSourceImage(), x, y, width, height, 0, 0, width, height);
+      const picture = context.getImageData(0, 0, width, height);
+      for (let i = 0; i < picture.data.length; i += 4) {
+        const [red, green, blue] = picture.data.slice(i, i + 3);
+        if (green > red + 25 && blue > red + 25) picture.data.set([58, 42, 28], i);
+      }
+      context.putImageData(picture, 0, 0);
     });
-    this.trialHUDTargetText.setScrollFactor(0);
-    this.trialHUDTargetText.setDepth(2001);
-    this.trialHUDTargetText.setVisible(false);
-
-    this.trialHUDActivationsText = this.add.text(0, 0, "", {
-      fontFamily: '"Press Start 2P", monospace',
-      fontSize: "8px",
-      color: "#f0e0a0",
-    });
-    this.trialHUDActivationsText.setScrollFactor(0);
-    this.trialHUDActivationsText.setDepth(2001);
-    this.trialHUDActivationsText.setVisible(false);
-  }
-
-  // ── Code Trial UI Elements & Handlers ─────────────────────────────────────
-
-  createCodeTrialUI() {
-    // Notification Prompt UI ("CODE TRIAL UNLOCKED / Binary Search / Press [C] to begin")
-    this.codeTrialPromptGraphics = this.add.graphics();
-    this.codeTrialPromptGraphics.setScrollFactor(0);
-    this.codeTrialPromptGraphics.setDepth(2100);
-    this.codeTrialPromptGraphics.setVisible(false);
-
-    this.codeTrialPromptTitle = this.add.text(0, 0, "CODE TRIAL UNLOCKED", {
-      fontFamily: '"Press Start 2P", monospace',
-      fontSize: "9px",
-      color: "#00ffcc",
-    });
-    this.codeTrialPromptTitle.setScrollFactor(0);
-    this.codeTrialPromptTitle.setOrigin(0.5, 0.5);
-    this.codeTrialPromptTitle.setDepth(2101);
-    this.codeTrialPromptTitle.setVisible(false);
-
-    this.codeTrialPromptSub = this.add.text(0, 0, "Binary Search", {
-      fontFamily: '"Press Start 2P", monospace',
-      fontSize: "8px",
-      color: "#f0e0a0",
-    });
-    this.codeTrialPromptSub.setScrollFactor(0);
-    this.codeTrialPromptSub.setOrigin(0.5, 0.5);
-    this.codeTrialPromptSub.setDepth(2101);
-    this.codeTrialPromptSub.setVisible(false);
-
-    this.codeTrialPromptKey = this.add.text(0, 0, "Press [C] to begin", {
-      fontFamily: '"Press Start 2P", monospace',
-      fontSize: "8px",
-      color: "#ffffff",
-    });
-    this.codeTrialPromptKey.setScrollFactor(0);
-    this.codeTrialPromptKey.setOrigin(0.5, 0.5);
-    this.codeTrialPromptKey.setDepth(2101);
-    this.codeTrialPromptKey.setVisible(false);
+    tile.setVisible(false);
+    this.add.image(tile.getCenterX(), tile.getCenterY(), "dungeon-gate");
   }
 
   openCodeTrialPlaceholder() {
@@ -991,12 +934,10 @@ export default class DungeonScene extends Phaser.Scene {
 
     // Emit event to React to open CodeTrialOverlay
     gameEvents.emit("open-code-trial");
-    this.updateHUDPositions();
   }
 
   closeCodeTrialPlaceholder() {
     this.isCodeTrialOpen = false;
-    this.updateHUDPositions();
   }
 
   // ── Interaction System Registration & UI Creation ─────────────────────────
@@ -1005,72 +946,14 @@ export default class DungeonScene extends Phaser.Scene {
     this.interactables.push(config);
   }
 
-  createInteractionUI() {
-    this.promptTextUI = this.add.text(0, 0, "", {
-      fontFamily: '"Press Start 2P", monospace',
-      fontSize: "10px",
-      color: "#f0e0a0",
-      backgroundColor: "rgba(17, 14, 8, 0.9)",
-      padding: { x: 8, y: 5 },
-      align: "center",
-    });
-    this.promptTextUI.setScrollFactor(0);
-    this.promptTextUI.setOrigin(0.5, 0.5);
-    this.promptTextUI.setDepth(2000);
-    this.promptTextUI.setVisible(false);
-
-    this.messageTextUI = this.add.text(0, 0, "", {
-      fontFamily: '"Press Start 2P", monospace',
-      fontSize: "10px",
-      color: "#e8dfc4",
-      backgroundColor: "rgba(10, 8, 5, 0.95)",
-      padding: { x: 10, y: 6 },
-      align: "center",
-    });
-    this.messageTextUI.setScrollFactor(0);
-    this.messageTextUI.setOrigin(0.5, 0.5);
-    this.messageTextUI.setDepth(2001);
-    this.messageTextUI.setVisible(false);
-
-    this.updateHUDPositions();
-  }
-
-  // ── Dialogue System v1 Creation & Handlers ────────────────────────────────
-
-  createDialogueUI() {
-    this.dialogueBoxGraphics = this.add.graphics();
-    this.dialogueBoxGraphics.setScrollFactor(0);
-    this.dialogueBoxGraphics.setDepth(3000);
-    this.dialogueBoxGraphics.setVisible(false);
-
-    this.dialogueSpeakerUI = this.add.text(0, 0, "", {
-      fontFamily: '"Press Start 2P", monospace',
-      fontSize: "10px",
-      color: "#f0e0a0",
-    });
-    this.dialogueSpeakerUI.setScrollFactor(0);
-    this.dialogueSpeakerUI.setDepth(3001);
-    this.dialogueSpeakerUI.setVisible(false);
-
-    this.dialogueTextUI = this.add.text(0, 0, "", {
-      fontFamily: '"Press Start 2P", monospace',
-      fontSize: "9px",
-      color: "#f5ecd5",
-      lineSpacing: 4,
-    });
-    this.dialogueTextUI.setScrollFactor(0);
-    this.dialogueTextUI.setDepth(3001);
-    this.dialogueTextUI.setVisible(false);
-
-    this.dialogueIndicatorUI = this.add.text(0, 0, "[ENTER] Next    [SPACE] Skip", {
-      fontFamily: '"Press Start 2P", monospace',
-      fontSize: "7px",
-      color: "#a09060",
-    });
-    this.dialogueIndicatorUI.setScrollFactor(0);
-    this.dialogueIndicatorUI.setOrigin(1, 1);
-    this.dialogueIndicatorUI.setDepth(3001);
-    this.dialogueIndicatorUI.setVisible(false);
+  createWindows() {
+    this.hud = Hud.of(this);
+    this.promptTextUI = this.hud.prompt;
+    this.messageTextUI = this.hud.message;
+    this.hud.notice.setText("[C] Begin the Code Trial: Binary Search");
+    this.speech = new Speech(this, this.hud);
+    this.book = new OldBook(this, this.hud);
+    this.input.keyboard.on("keydown-H", (event) => this.openBook(event));
   }
 
   // ── Post-Code-Trial: Grandmaster acknowledges + unlocks gate ─────────────
@@ -1183,11 +1066,6 @@ export default class DungeonScene extends Phaser.Scene {
 
     if (this.promptTextUI) this.promptTextUI.setVisible(false);
 
-    this.dialogueBoxGraphics.setVisible(true);
-    this.dialogueSpeakerUI.setVisible(true);
-    this.dialogueTextUI.setVisible(true);
-    this.dialogueIndicatorUI.setVisible(true);
-
     this.displayDialogueEntry();
   }
 
@@ -1195,23 +1073,11 @@ export default class DungeonScene extends Phaser.Scene {
     const entry = this.currentDialogue[this.currentDialogueIndex];
     if (!entry) return;
 
-    const speakerName = entry.speaker.toUpperCase();
-    audio.babble(speakerName, entry.text);
-    this.dialogueSpeakerUI.setText(speakerName);
-
-    if (speakerName === "GRANDMASTER") {
-      this.dialogueSpeakerUI.setColor("#f0e0a0");
-    } else if (speakerName === "???") {
-      this.dialogueSpeakerUI.setColor("#e8dfc4");
-    } else {
-      this.dialogueSpeakerUI.setColor("#a0c0f0");
-    }
-
-    this.dialogueTextUI.setText(entry.text);
-    this.updateHUDPositions();
+    this.speech.say(entry);
   }
 
   advanceDialogue() {
+    if (this.speech.finish()) return;
     this.currentDialogueIndex++;
     if (this.currentDialogueIndex < this.currentDialogue.length) {
       this.displayDialogueEntry();
@@ -1229,10 +1095,7 @@ export default class DungeonScene extends Phaser.Scene {
     this.currentDialogue      = [];
     this.currentDialogueIndex = 0;
 
-    this.dialogueBoxGraphics.setVisible(false);
-    this.dialogueSpeakerUI.setVisible(false);
-    this.dialogueTextUI.setVisible(false);
-    this.dialogueIndicatorUI.setVisible(false);
+    this.speech.end();
 
     if (this.isGrandmasterIntroConversation) {
       this.hasCompletedGrandmasterIntro = true;
@@ -1277,107 +1140,46 @@ export default class DungeonScene extends Phaser.Scene {
     }
   }
 
-  updateHUDPositions() {
-    const cam  = this.cameras.main;
-    const camW = cam.width;
-    const camH = cam.height;
-    const zoom = cam.zoom || 1;
-
-    const centerX  = camW / 2;
-    const promptY  = camH / 2 + (camH / 2 - 50) / zoom;
-    const messageY = camH / 2 + (camH / 2 - 85) / zoom;
-
-    if (this.promptTextUI) {
-      this.promptTextUI.setPosition(centerX, promptY);
+  /** Shows what the state says, every frame. */
+  updateWindows() {
+    const { hud, trial } = this;
+    const isBusy = this.isDialogueActive || this.isCodeTrialOpen || this.isTransitioningToPlains;
+    if (this.trialActive || this.isTrialResetting) {
+      const look = Math.min(MAX_LOOKS - trial.looksRemaining + 1, MAX_LOOKS);
+      hud.showPanel(this, [`LOOK ${look} OF ${MAX_LOOKS}`, `Find the mark ${trial.target}`, "[E] Read the stone beside you"], 0x4fb3c8);
+    } else {
+      hud.hidePanel(this);
     }
-    if (this.messageTextUI) {
-      this.messageTextUI.setPosition(centerX, messageY);
+    hud.notice.setVisible(this.binaryCodeTrialReady && !isBusy);
+    const page = this.bookPage();
+    hud.showAim(isBusy || page.isPuzzle ? null : aimOf(page));
+
+    const isAtWork = this.hasCompletedBriefing && !this.gateUnlocked;
+    audio.playMusic(isAtWork ? "stones" : "dungeon");
+    audio.setIntensity(this.trialActive ? (trial.looksRemaining <= 2 ? 2 : 1) : 0);
+  }
+
+  // ── The Old Book ──────────────────────────────────────────────────────────
+  bookPage() {
+    if (this.trialActive) {
+      return {
+        id: "binary-search",
+        isPuzzle: true,
+        rules: [
+          { speaker: "Grandmaster", text: `Fifteen stones. Their marks rise from left to right. One of them is ${this.trial.target}.` },
+          { speaker: "Grandmaster", text: `You may look at ${MAX_LOOKS} of them. After that they forget, and choose new marks.` },
+        ],
+        round: this.failedAttempts,
+        tellNext: () => nextStone(this.trial),
+      };
     }
+    if (this.gateUnlocked) return { id: "road-DungeonScene", goal: this.goal() };
+    return { id: "binary-search", isLesson: this.trialSuccess, goal: this.goal() ?? this.grandmasterSpawn };
+  }
 
-    // ── Trial HUD Positioning ───────────────────────────────────────────────
-    // Fixed UI is drawn at camera zoom, so positions are in screen size / zoom
-    if ((this.trialActive || this.isTrialResetting) && this.trialHUDPanel) {
-      this.trialHUDTargetText.setText(`FIND MARK: ${this.trial.target}`);
-      this.trialHUDActivationsText.setText(`LOOKS LEFT: ${this.trial.looksRemaining}`);
-
-      const panelW = Math.max(this.trialHUDTargetText.width, this.trialHUDActivationsText.width) + 16;
-      const panelH = 34;
-      const leftX  = camW / 2 - camW / 2 / zoom + 8; // the menu button is on the right
-      const topY   = camH / 2 - camH / 2 / zoom + 8;
-
-      this.trialHUDPanel.clear();
-      this.trialHUDPanel.fillStyle(0x110e08, 0.9);
-      this.trialHUDPanel.fillRect(leftX, topY, panelW, panelH);
-      this.trialHUDPanel.lineStyle(1.5 / zoom, 0x00ffcc, 0.85);
-      this.trialHUDPanel.strokeRect(leftX, topY, panelW, panelH);
-
-      this.trialHUDTargetText.setPosition(leftX + 8, topY + 7);
-      this.trialHUDActivationsText.setPosition(leftX + 8, topY + 20);
-
-      this.trialHUDPanel.setVisible(true);
-      this.trialHUDTargetText.setVisible(true);
-      this.trialHUDActivationsText.setVisible(true);
-    } else if (this.trialHUDPanel) {
-      this.trialHUDPanel.setVisible(false);
-      this.trialHUDTargetText.setVisible(false);
-      this.trialHUDActivationsText.setVisible(false);
-    }
-
-    // ── Code Trial Notification Positioning ────────────────────────────────
-    if (this.binaryCodeTrialReady && !this.isDialogueActive && !this.isCodeTrialOpen && this.codeTrialPromptGraphics) {
-      const notifW = Math.max(this.codeTrialPromptTitle.width, this.codeTrialPromptKey.width) + 24;
-      const notifH = 48;
-      const notifX = centerX - notifW / 2;
-      const notifY = camH / 2 - camH / 2 / zoom + 8;
-
-      this.codeTrialPromptGraphics.clear();
-      this.codeTrialPromptGraphics.fillStyle(0x110e08, 0.92);
-      this.codeTrialPromptGraphics.fillRect(notifX, notifY, notifW, notifH);
-      this.codeTrialPromptGraphics.lineStyle(1.5 / zoom, 0x00ffcc, 0.85);
-      this.codeTrialPromptGraphics.strokeRect(notifX, notifY, notifW, notifH);
-
-      this.codeTrialPromptTitle.setPosition(centerX, notifY + 12);
-      this.codeTrialPromptSub.setPosition(centerX, notifY + 24);
-      this.codeTrialPromptKey.setPosition(centerX, notifY + 37);
-
-      this.codeTrialPromptGraphics.setVisible(true);
-      this.codeTrialPromptTitle.setVisible(true);
-      this.codeTrialPromptSub.setVisible(true);
-      this.codeTrialPromptKey.setVisible(true);
-    } else if (this.codeTrialPromptGraphics) {
-      this.codeTrialPromptGraphics.setVisible(false);
-      this.codeTrialPromptTitle.setVisible(false);
-      this.codeTrialPromptSub.setVisible(false);
-      this.codeTrialPromptKey.setVisible(false);
-    }
-
-    // ── Dialogue UI Screen Positioning & Word Wrapping ──────────────────────
-    if (this.isDialogueActive) {
-      const boxW  = (camW * 0.8) / zoom;
-      const boxH  = 72;
-      const boxY  = camH / 2 + camH / 2 / zoom - boxH / 2 - 8;
-      const leftX = centerX - boxW / 2;
-      const topY  = boxY - boxH / 2;
-
-      this.dialogueBoxGraphics.clear();
-      this.dialogueBoxGraphics.fillStyle(0x110e08, 0.93);
-      this.dialogueBoxGraphics.fillRect(leftX, topY, boxW, boxH);
-      this.dialogueBoxGraphics.lineStyle(2 / zoom, 0xd2b978, 0.85);
-      this.dialogueBoxGraphics.strokeRect(leftX, topY, boxW, boxH);
-
-      const padX = 16 / zoom;
-      const padY = 12 / zoom;
-
-      this.dialogueSpeakerUI.setPosition(leftX + padX, topY + padY);
-
-      const textTopY = topY + padY + 18;
-      const maxTextW = boxW - (padX * 2);
-
-      this.dialogueTextUI.setPosition(leftX + padX, textTopY);
-      this.dialogueTextUI.setWordWrapWidth(maxTextW);
-
-      this.dialogueIndicatorUI.setPosition(leftX + boxW - padX, topY + boxH - (10 / zoom));
-    }
+  openBook(event) {
+    if (this.isDialogueActive || this.isCodeTrialOpen || this.isTransitioningToPlains || this.isTrialResetting) return;
+    this.book.open(this.bookPage(), event);
   }
 
   showMessage(text) {
@@ -1408,7 +1210,7 @@ export default class DungeonScene extends Phaser.Scene {
     if (this.isCodeTrialOpen || this.isTransitioningToPlains) return "";
     if (this.isDialogueActive) return "[ENTER] Next   [SPACE] Skip";
     const trial = this.binaryCodeTrialReady ? "   [C] Code Trial" : "";
-    return `${this.promptTextUI.visible ? this.promptTextUI.text : ""}${trial}`;
+    return this.book.isOpen ? "" : `${this.promptTextUI.visible ? this.promptTextUI.text : ""}${trial}   [H] Hints`;
   }
 
   update() {
@@ -1426,9 +1228,7 @@ export default class DungeonScene extends Phaser.Scene {
       this.grandmaster.setDepth(this.grandmaster.y);
     }
 
-    // ── Keep HUD & Dialogue UI elements positioned at bottom of viewport ───────
-    this.updateHUDPositions();
-    this.guide.update(this.isDialogueActive || this.isCodeTrialOpen || this.isTransitioningToPlains ? null : this.goal());
+    this.updateWindows();
     this.keyReport.update(this.currentHelp());
     if (player.body) this.footsteps.update({ x: player.body.center.x, y: player.body.bottom });
 

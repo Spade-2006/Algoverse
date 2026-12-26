@@ -259,9 +259,9 @@ export default class SaltRoadsScene extends RegionScene {
   showCard(onClose) {
     const { width, height } = this.scale;
     const black = this.add.rectangle(width / 2, height / 2, width * 3, height * 3, 0x05060a).setScrollFactor(0).setDepth(2900).setAlpha(0);
-    const write = (y, text, size, color) => this.add.text(width / 2, height / 2 + y, text, { fontFamily: '"Press Start 2P", monospace', fontSize: size, color, align: "center" })
+    const write = (y, text, size, color) => this.add.text(width / 2, height / 2 + y, text, { fontFamily: '"Pixelify Sans", monospace', fontSize: size, color, align: "center" })
       .setOrigin(0.5).setScrollFactor(0).setDepth(2901).setAlpha(0);
-    const parts = [write(-70, CARD.title, "30px", "#ffd97a"), write(0, CARD.lines[0], "11px", "#f0e6cc"), write(34, CARD.lines[1], "9px", "#8f97a8")];
+    const parts = [write(-70, CARD.title, "48px", "#ffd97a"), write(0, CARD.lines[0], "20px", "#f0e6cc"), write(34, CARD.lines[1], "17px", "#8f97a8")];
     this.isInterlude = true;
     this.tweens.add({ targets: black, alpha: 1, duration: 1400 });
     parts.forEach((part, i) => this.tweens.add({ targets: part, alpha: 1, duration: 900, delay: 1700 + i * 1100 }));

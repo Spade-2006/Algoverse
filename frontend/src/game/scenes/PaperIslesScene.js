@@ -13,6 +13,7 @@ import { LeastRopeQuest } from "../quests/leastRopeQuest";
 import { LooseIslesQuest } from "../quests/looseIslesQuest";
 import { PostmastersQuest } from "../quests/postmastersQuest";
 import { ensureTexture } from "../quests/regionQuest";
+import { growEdges } from "../atmosphere";
 import { RegionScene } from "./regionScene";
 
 const ARBOR_ROAD = { x: 1250, y: 190 };
@@ -138,6 +139,8 @@ export default class PaperIslesScene extends RegionScene {
     this.bridges = map.createLayer("Bridges", tiles, 0, 0);
     this.groundAt = groundFrom("grass", [[this.bridges, "wood"], [paths, "dirt"]]);
     const deep = map.createLayer("Deep", tiles, 0, 0).setCollisionByExclusion([-1, 0]).setVisible(false);
+    growEdges(this, map, (x, y) => (paths.getTileAt(x, y)?.index ?? 0) > 0, { name: "path-edges", grass: { sheet: "ts-grass", x: 37 * 32, y: 4 * 32 }, bank: "#4a3018" });
+    this.atmosphere.addWater((x, y) => (deep.getTileAt(x, y)?.index ?? 0) > 0);
 
     const { objects } = map.getObjectLayer("Isles");
     const find = (name) => objects.find((o) => o.name === name);

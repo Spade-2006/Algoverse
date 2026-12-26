@@ -332,11 +332,6 @@ export class LettersQuest extends RegionQuest {
     this.handleLoss(reason, lines.lost(reason), () => this.startTree(state.stage));
   }
 
-  showAgain() {
-    this.syncLetters(MOVE_MS);
-    this.refresh();
-  }
-
   finishTree() {
     const { scene } = this;
     const next = this.state.stage + 1;

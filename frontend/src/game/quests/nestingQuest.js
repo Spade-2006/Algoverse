@@ -262,16 +262,6 @@ export class NestingQuest extends RegionQuest {
     this.handleLoss(reason, lines.lost(reason, state.kind === "accuse"), () => this.startTree(state.stage));
   }
 
-  /** A bird can't be led back up, so it is met at the top again. */
-  beforeMistake() {
-    const before = super.beforeMistake();
-    return before.kind === "accuse" ? before : { ...before, at: before.nests.findIndex(({ parent }) => parent === null) };
-  }
-
-  showAgain() {
-    this.walkToNest();
-  }
-
   finishTree() {
     const { scene } = this;
     const next = this.state.stage + 1;

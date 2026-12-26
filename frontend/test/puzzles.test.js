@@ -120,14 +120,14 @@ test("mist: right totals are not enough if the lantern is never moved, or always
   assert.equal(playCrossing(early, () => true).mistake, "lantern");
 });
 
-test("mist: each kind of slip is named, and the second breaks the ward", () => {
+test("mist: each kind of slip is named, and breaks the ward", () => {
   const base = { ...createCrossing(), mist: [4, 2, 7, 1, 9, 3, 5, 6, 8] };
   const second = slideWard({ ...base, total: 13 }); // 4 leaves, 1 arrives
   assert.equal(letGo(second, 1).mistake, "arrived");
   assert.equal(letGo(second, 7).mistake, "stayed");
   assert.equal(letGo(second, 9).mistake, "forgotten");
-  assert.equal(letGo(second, 9).phase, "leaving");
-  assert.equal(letGo(letGo(second, 9), 9).phase, "broken");
+  for (const number of [1, 7, 9]) assert.equal(letGo(second, number).phase, "broken");
+  assert.equal(letGo(letGo(second, 9), 4).phase, "broken"); // and stays broken
   assert.deepEqual([letGo(second, 4).phase, letGo(second, 4).total], ["decide", 10]);
   for (const number of [1, 7, 9]) assert.ok(!/undefined|NaN/.test(explainMist(letGo(second, number))));
 });
@@ -189,13 +189,15 @@ test("artillery: other habits of carving cannot answer every strike", () => {
   }
 });
 
-test("artillery: each kind of slip is named, and the second breaks the shield", () => {
+test("artillery: each kind of slip is named, and breaks the shield", () => {
   const field = { ...createField(), damage: [3, 1, 4, 2, 5, 9, 2, 6], strikes: [{ from: 3, to: 7 }] };
   const good = carveAll(field, together);
   const between = (state, one, other) => raiseShield(walkTo(walkTo(state, one), other));
   const slip = (state, one, other) => {
     const after = between(state, one, other);
     assert.ok(!/undefined|NaN/.test(explainArtillery(after)));
+    assert.equal(after.phase, "broken");
+    assert.equal(walk(after, 1), after);
     return after.mistake;
   };
 
@@ -207,8 +209,7 @@ test("artillery: each kind of slip is named, and the second breaks the shield", 
   assert.equal(slip(carveAll(field, (state) => carvings(state).duck), 2, 7), "ducks");
   assert.equal(slip(carveAll(field, ({ position }) => position * position), 2, 7), "no-system");
   assert.equal(slip(carveAll(field, (state) => (state.position === 7 ? DUCK : together(state))), 2, 7), "carving");
-  assert.equal(between(between(good, 1, 4), 1, 4).phase, "broken");
-  assert.equal(between(between(good, 1, 4), 7, 2).phase, "held"); // the order of the two does not matter
+  assert.equal(between(good, 7, 2).phase, "held"); // the order of the two does not matter
 });
 
 test("artillery: no third look, and no walking before the field is carved", () => {
@@ -275,7 +276,11 @@ test("siege: each kind of slip is named", () => {
   const full = loadStone(first);
   assert.equal(loadStone(full).mistake, "overloaded");
   assert.match(explainSiege(loadStone(full)), /10 and 5 is 15. It can carry 12/);
-  assert.equal(loadStone(loadStone(loadStone(full))).phase, "lost");
+  for (const lost of [throwLoad(first), loadStone(full)]) {
+    assert.equal(lost.phase, "lost");
+    assert.equal(loadStone(lost), lost);
+    assert.equal(throwLoad(lost), lost);
+  }
   assert.deepEqual(loadAll(full).loads, [[0, 1], [2, 3], [4, 5]]);
   assert.deepEqual(loadAll(full).tested, [{ strength: 12, isEnough: true }]);
 

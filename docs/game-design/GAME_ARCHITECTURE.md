@@ -68,15 +68,29 @@ Each quest from Quest 3 on is made of the same parts:
 
 **Keys, clicks and touch.** A puzzle only reads keys. It writes them in the help line of
 `describePanel()` as `[D] Load it`, and the rest follows from that text: `controls.js` makes the words
-clickable, and `guide.js` reports them to `GameControls.jsx`, which shows them as buttons on a touch
+clickable, and `keyReport.js` reports them to `GameControls.jsx`, which shows them as buttons on a touch
 screen. `[A] [D] Look` becomes two arrows, `[Arrows]` four, and `[1] - [9]` a number pad. For a click on
 the puzzle itself, a quest overrides `handleClick(x, y)`.
 
-**Mistakes.** `RegionQuest.handleLoss()` explains a mistake and takes it back three times a round, by
-going back to the state before it. Quests whose rules count their own mistakes set `chances` to null.
+**Mistakes.** One mistake ends a round. `RegionQuest.handleLoss()` explains it, and starts the same round
+with another puzzle, so that an answer cannot be learned by heart. Every `create(stage)` in `puzzles/`
+makes puzzles at random. Where there are only a few, `neverTwice()` in `fresh.js` keeps the same one from
+coming twice in a row. `freshPuzzles.test.js` checks this for all 30 quests.
 
-**The way on.** `goal()` of the next quest, or `wayOn()` of the region once all are solved, is where the
-golden arrow points.
+**Hints.** Nothing on the map points the way. `[H]` opens the Old Book (`hints/oldBook.js`), where three
+hints lie under three seals: a nudge, the idea, and the next step. The first two are words in
+`hints/hints.js`, where the three hints of the Code Trial are too. The third is worked out from the puzzle as
+it stands, by `nextStep()`, and is sealed again for every new puzzle. A new quest needs an entry in
+`HINTS`, and one in `STEPS` if a search over its keys would take too long. Outside a puzzle the third hint
+says in which direction `goal()` of the next quest lies, or `wayOn()` once all are solved.
+
+**What lies over the game.** Everything that is read, and is not part of the world, is HTML: `hud.js` and
+`hud.css` draw the aim, the dialogue, the window of the puzzle and the book over the canvas. `atmosphere.js`
+adds light, weather, the shadows of clouds and the grass along the paths.
+
+**Sound.** There are no sound files. `audio/tunes.js` has a tune for each region and each quest,
+`instruments.js` plays them, and `sounds.js` has every other sound. While a puzzle is open the drums join in.
+The development server plays everything on `/sounds.html`.
 
 Numbers in the code are one behind the story: story Quest 16 is `quest15` in the code, because
 the Dungeon's quest came before the counting began.

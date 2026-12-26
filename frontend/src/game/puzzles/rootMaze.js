@@ -11,19 +11,19 @@
  *
  * Knots are numbered from left to right, so knot i is the one to light after i - 1.
  */
+import { neverTwice } from "./fresh.js";
 
 const STAGES = [
-  // The knot at the top of each part, from the trunk down, left sides first
-  { count: 5, tops: [3, 1, 0, 2, 4] },
-  { count: 8, tops: [2, 0, 1, 6, 4, 3, 5, 7] },
-  { count: 9, isDark: true },
-  { count: 12, isDark: true },
+  { grow: () => growFullRoots(Math.random() < 0.3 ? 5 : 7) },
+  { grow: () => growRandomRoots(8) },
+  { grow: () => growRandomRoots(9), isDark: true },
+  { grow: () => growRandomRoots(12), isDark: true },
 ];
 export const STAGE_COUNT = STAGES.length;
 const MAX_DEPTH = 4; // as many forks below the trunk as fit on the screen
 
-/** Builds the knots first..last, with chooseTop saying which is on top. */
-export function growRoots(count, chooseTop) {
+/** Builds roots, with chooseTop(first, last) saying which of the knots first..last is on top. */
+function growRoots(count, chooseTop) {
   const knots = [];
   const grow = (first, last, parent, depth) => {
     if (first > last) return null;
@@ -36,6 +36,11 @@ export function growRoots(count, chooseTop) {
   grow(0, count - 1, null, 0);
   return knots;
 }
+
+/** Random roots where every knot forks, or ends. This takes an odd number of knots. */
+export const growFullRoots = (count) => growRoots(count, (first, last) => (
+  first === last ? first : first + 1 + 2 * Math.floor(Math.random() * ((last - first) / 2))
+));
 
 /** Random roots where some knots fork, and others go on to one side only. */
 export function growRandomRoots(count) {
@@ -51,10 +56,9 @@ export function growRandomRoots(count) {
   }
 }
 
-export function createMaze(stage = 0) {
-  const { count, tops, isDark = false } = STAGES[stage];
-  const left = tops && [...tops];
-  const knots = left ? growRoots(count, () => left.shift()) : growRandomRoots(count);
+export const createMaze = neverTwice((stage) => {
+  const { grow, isDark = false } = STAGES[stage];
+  const knots = grow();
   return {
     stage,
     isDark,                                        // only the knot the hero stands at can be seen
@@ -66,7 +70,7 @@ export function createMaze(stage = 0) {
     phase: "walking",                              // "walking" | "done" | "lost"
     slip: null,
   };
-}
+});
 
 const lose = (state, slip) => ({ ...state, phase: "lost", slip });
 

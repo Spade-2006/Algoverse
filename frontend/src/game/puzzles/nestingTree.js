@@ -1,4 +1,4 @@
-import { growRandomRoots, growRoots } from "./rootMaze.js";
+import { growFullRoots, growRandomRoots } from "./rootMaze.js";
 
 /**
  * Rules for the Nesting Tree (Verdant Arbor, Quest 13).
@@ -18,10 +18,10 @@ import { growRandomRoots, growRoots } from "./rootMaze.js";
  */
 
 const STAGES = [
-  { kind: "lead", count: 7, tops: [3, 1, 0, 2, 5, 4, 6], minDepth: 2 },
-  { kind: "lead", count: 12, minDepth: 3 },
-  { kind: "accuse", count: 9, minReach: 2 },
-  { kind: "accuse", count: 12, minReach: 3, isDark: true },
+  { kind: "lead", grow: () => growFullRoots(7), minDepth: 2 },
+  { kind: "lead", grow: () => growRandomRoots(12), minDepth: 3 },
+  { kind: "accuse", grow: () => growRandomRoots(9), minReach: 2 },
+  { kind: "accuse", grow: () => growRandomRoots(12), minReach: 3, isDark: true },
 ];
 export const STAGE_COUNT = STAGES.length;
 export const BIRD_COUNT = 3;
@@ -80,10 +80,9 @@ function hideStranger(nests, minReach) {
   return { stranger, nests: nests.map((nest, i) => (i === stranger ? { ...nest, number } : nest)) };
 }
 
-function growTree({ kind, count, tops, minDepth, minReach }) {
+function growTree({ kind, grow, minDepth, minReach }) {
   for (;;) {
-    const left = tops && [...tops];
-    const nests = numberNests(left ? growRoots(count, () => left.shift()) : growRandomRoots(count));
+    const nests = numberNests(grow());
     if (kind === "accuse") {
       const hidden = hideStranger(nests, minReach);
       if (hidden) return { ...hidden, birds: [] };

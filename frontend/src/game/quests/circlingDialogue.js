@@ -118,4 +118,4 @@ export const AT_REST = [
   echo("That's not a no."),
 ];
 
-export const lost = (reason) => [gm(reason), gm("Back to the entrance. This will be a different path. Or the same one. They do all look alike.")];
+export const lost = (reason) => [gm(reason), gm("Back to the entrance. This will be a different path. It will look exactly like the last one.")];

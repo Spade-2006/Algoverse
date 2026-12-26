@@ -1,7 +1,8 @@
 /**
  * Every sound of the game that is not music, as recipes for synth.js. No sound files are needed.
  *
- * A sound is a list of layers, and there are two kinds:
+ * A sound is a list of layers, and there are three kinds:
+ * - play(instrument, note, start, length): a note on one of the instruments in instruments.js.
  * - tone(note, start, length): a MIDI note. 60 is the middle C, and 12 more is an octave higher.
  * - noise(hertz, start, length): hissing around a pitch. Low is a thud, high is a rustle.
  *
@@ -11,6 +12,7 @@
  */
 const tone = (note, start, length, options) => ({ note, start, length, wave: "triangle", gain: 0.2, attack: 0.008, ...options });
 const noise = (hertz, start, length, options) => ({ hertz, start, length, filter: "bandpass", q: 1, gain: 0.3, attack: 0.004, ...options });
+const play = (instrument, note, start, length, gain = 0.3) => ({ instrument, note, start, length, gain });
 
 /** The same layers again, later. */
 const again = (layers, delay) => layers.map((layer) => ({ ...layer, start: layer.start + delay }));
@@ -25,25 +27,27 @@ const SCRATCH = [noise(3600, 0, 0.05, { to: 4800, gain: 0.2, attack: 0.012 }), n
 
 export const SOUND_GROUPS = {
   "Menus": {
-    select: [tone(76, 0, 0.05, { wave: "square", gain: 0.06 }), noise(2600, 0, 0.02, { gain: 0.2 })],
-    tick: [tone(84, 0, 0.03, { wave: "sine", gain: 0.07 }), noise(3000, 0, 0.012, { gain: 0.1 })],
-    open: [noise(500, 0, 0.16, { to: 1700, gain: 0.22, attack: 0.05 }), tone(60, 0.02, 0.1, { gain: 0.1 }), tone(67, 0.08, 0.16, { gain: 0.1 })],
-    close: [noise(1700, 0, 0.16, { to: 500, gain: 0.22, attack: 0.03 }), tone(67, 0, 0.1, { gain: 0.1 }), tone(60, 0.07, 0.16, { gain: 0.1 })],
+    select: [play("marimba", 72, 0, 0.2, 0.3), noise(2600, 0, 0.02, { gain: 0.15 }), play("marimba", 79, 0.045, 0.2, 0.2)],
+    tick: [play("kalimba", 84, 0, 0.1, 0.1), noise(3000, 0, 0.012, { gain: 0.08 })],
+    open: [...RUSTLE, play("harp", 60, 0.02, 1, 0.25), play("harp", 67, 0.08, 1, 0.25), play("harp", 72, 0.14, 1, 0.25)],
+    close: [noise(1700, 0, 0.16, { to: 500, gain: 0.22, attack: 0.03 }), play("harp", 67, 0, 0.8, 0.25), play("harp", 60, 0.08, 0.8, 0.25)],
     page: RUSTLE,
   },
-  "Right and wrong": {
-    move: [tone(69, 0, 0.09)],
-    reveal: [tone(60, 0, 0.12), tone(67, 0.07, 0.22)],
-    wrong: [tone(51, 0, 0.18, { to: 49, wave: "sawtooth", gain: 0.12, hold: 0.4 }), tone(45, 0.14, 0.35, { to: 41, wave: "sawtooth", gain: 0.12, hold: 0.4 })],
-    success: [tone(60, 0, 0.16), tone(64, 0.11, 0.16), tone(67, 0.22, 0.16), tone(72, 0.33, 0.5)],
-    // A quest is solved
-    fanfare: [
-      ...[[67, 0], [67, 0.13], [67, 0.26], [72, 0.39]].map(([note, start]) => tone(note, start, 0.14, { wave: "square", gain: 0.07 })),
-      ...[[48, 0.39], [64, 0.39], [67, 0.39]].map(([note, start]) => tone(note, start, 0.4, { gain: 0.13 })),
-      tone(71, 0.66, 0.16, { wave: "square", gain: 0.06 }), tone(74, 0.8, 0.16, { wave: "square", gain: 0.06 }),
-      ...[43, 60, 64, 67, 72, 76].map((note) => tone(note, 0.95, 1.1, { gain: 0.1, hold: 0.25 })),
-      tone(88, 1.0, 0.6, { wave: "sine", gain: 0.06 }), tone(91, 1.1, 0.8, { wave: "sine", gain: 0.06 }),
+  "Studio": {
+    // Spade Studios: a deep bell, a harp that runs up to it, and a choir that opens
+    studio: [
+      play("bell", 38, 0, 4, 0.75), play("bell", 50, 0.02, 4, 0.4), noise(120, 0, 0.7, { filter: "lowpass", gain: 0.6 }),
+      ...[50, 57, 62, 66, 69, 74, 78, 81, 86].map((note, i) => play("harp", note, 0.55 + i * 0.075, 1.6, 0.3)),
+      ...[50, 57, 62, 66].map((note) => play("choir", note, 1.15, 1.7, 0.16)),
+      play("cello", 38, 1.15, 1.7, 0.25),
+      play("glockenspiel", 86, 1.3, 1, 0.22), play("glockenspiel", 93, 1.46, 1, 0.18), play("glockenspiel", 98, 1.62, 1, 0.14),
+      noise(6000, 1.25, 1.2, { to: 9000, gain: 0.05, attack: 0.4 }),
     ],
+  },
+  "Right and wrong": {
+    move: [play("marimba", 69, 0, 0.3, 0.35)],
+    reveal: [play("harp", 60, 0, 1, 0.3), play("harp", 67, 0.06, 1, 0.3), play("glockenspiel", 79, 0.12, 1, 0.14)],
+    wrong: [noise(180, 0, 0.3, { filter: "lowpass", gain: 0.9 }), play("bassoon", 45, 0, 0.16, 0.35), play("bassoon", 46, 0, 0.16, 0.2), play("bassoon", 39, 0.2, 0.42, 0.4), play("bassoon", 40, 0.2, 0.42, 0.22)],
   },
   "Walking": {
     "step-stone": TAP.map((layer) => ({ ...layer, gain: layer.gain * 0.6 })),
@@ -75,13 +79,13 @@ export const SOUND_GROUPS = {
     hooves: [0, 0.11, 0.24, 0.35].flatMap((delay) => again(HOOF, delay)),
   },
   "Dungeon and Plains": {
-    rune: [tone(72, 0, 0.35, { wave: "sine", gain: 0.13 }), tone(79, 0.03, 0.4, { wave: "sine", gain: 0.07 }), tone(84.1, 0.05, 0.3, { wave: "sine", gain: 0.05 })],
+    rune: [play("glockenspiel", 72, 0, 1, 0.2), play("kalimba", 72, 0, 1, 0.3), play("glass", 84, 0, 0.35, 0.08)],
     crumble: [0, 0.09, 0.15, 0.27, 0.36, 0.5].map((start, i) => noise(700 - i * 70, start, 0.16, { filter: "lowpass", gain: 0.9 - i * 0.1 })),
     whoosh: [noise(500, 0, 0.3, { to: 1500, gain: 0.4, attack: 0.12 })],
     whistle: [tone(98, 0, 0.38, { to: 79, wave: "sine", gain: 0.05, attack: 0.05, hold: 0.8 })],
-    boom: [tone(38, 0, 0.6, { to: 21, gain: 0.25 }), noise(900, 0, 0.55, { to: 120, filter: "lowpass", gain: 0.6 }), noise(2500, 0, 0.05, { gain: 0.35 })],
+    boom: [tone(38, 0, 0.9, { to: 19, wave: "sine", gain: 0.55 }), noise(1400, 0, 0.9, { to: 90, filter: "lowpass", gain: 0.8 }), noise(2500, 0, 0.05, { gain: 0.45 }), ...[0.2, 0.31, 0.45, 0.62].map((start) => noise(500, start, 0.12, { filter: "lowpass", gain: 0.3 }))],
     carve: [0, 0.12].flatMap((delay) => again([noise(2900, 0, 0.05, { q: 4, gain: 0.8 }), tone(79, 0, 0.04, { gain: 0.1 })], delay)),
-    shield: [tone(67, 0, 0.7, { wave: "sine", gain: 0.1 }), tone(74.2, 0, 0.55, { wave: "sine", gain: 0.06 }), tone(85.5, 0, 0.3, { wave: "sine", gain: 0.07 }), noise(3000, 0, 0.04, { gain: 0.4 })],
+    shield: [play("bell", 67, 0, 1, 0.4), play("glockenspiel", 74, 0, 1, 0.2), noise(3000, 0, 0.04, { gain: 0.4 })],
     ratchet: [0, 0.045].flatMap((delay) => again([noise(2100, 0, 0.022, { q: 4, gain: 0.7 }), tone(62, 0, 0.03, { gain: 0.1 })], delay)),
     throw: [tone(40, 0, 0.15, { to: 52, gain: 0.28 }), noise(300, 0.03, 0.4, { to: 1100, gain: 0.55, attack: 0.08 })],
     load: STAMP,
@@ -91,18 +95,18 @@ export const SOUND_GROUPS = {
   "Temple": {
     grind: [noise(240, 0, 0.42, { to: 170, q: 2, gain: 1.2, attack: 0.05, hold: 0.7, shake: [18, 3] })],
     whisper: [noise(2500, 0, 0.12, { to: 3800, q: 2, gain: 0.34, attack: 0.04 }), noise(1800, 0.12, 0.13, { to: 2600, q: 2, gain: 0.28, attack: 0.04 })],
-    echo: [0, 0.22, 0.44].map((start, i) => tone(72, start, 0.25, { wave: "sine", gain: 0.16 / (i + 1) })),
-    mask: [tone(57, 0, 0.09, { to: 52, gain: 0.24 }), noise(1000, 0, 0.035, { q: 3, gain: 0.7 })],
-    tablet: [tone(69, 0, 0.06, { to: 64, gain: 0.18 }), noise(1700, 0, 0.03, { q: 3, gain: 0.7 })],
-    bell: [tone(91, 0, 0.9, { wave: "sine", gain: 0.12 }), tone(98.6, 0, 0.5, { wave: "sine", gain: 0.05 })],
-    plop: [tone(55, 0, 0.12, { to: 74, wave: "sine", gain: 0.26 }), noise(900, 0.02, 0.09, { gain: 0.15 })],
+    echo: [0, 0.22, 0.44, 0.66].map((start, i) => play("glass", 72, start, 0.1, 0.22 / (i + 1))),
+    mask: [play("marimba", 52, 0, 0.3, 0.5), noise(1000, 0, 0.035, { q: 3, gain: 0.7 })],
+    tablet: [play("marimba", 64, 0, 0.3, 0.45), noise(1700, 0, 0.03, { q: 3, gain: 0.7 })],
+    bell: [play("bell", 79, 0, 2, 0.45), play("glockenspiel", 91, 0, 1, 0.12)],
+    plop: [tone(55, 0, 0.12, { to: 74, wave: "sine", gain: 0.26 }), tone(62, 0.09, 0.1, { to: 81, wave: "sine", gain: 0.12 }), noise(900, 0.02, 0.09, { gain: 0.15 })],
     hush: [noise(2900, 0, 0.26, { to: 4300, gain: 0.2, attack: 0.08 })],
-    rise: [60, 64, 67, 71, 74, 79].map((note, i) => tone(note, i * 0.11, 0.6, { wave: "sine", gain: 0.11, attack: 0.05 })),
+    rise: [60, 64, 67, 71, 74, 79, 83].map((note, i) => play("harp", note, i * 0.09, 1, 0.3)).concat(play("choir", 67, 0.3, 0.7, 0.12)),
   },
   "Arbor": {
-    ignite: [noise(700, 0, 0.3, { to: 2300, gain: 0.32, attack: 0.05 }), tone(72, 0.05, 0.4, { gain: 0.12 }), tone(79, 0.12, 0.45, { gain: 0.1 })],
+    ignite: [noise(700, 0, 0.35, { to: 2300, gain: 0.4, attack: 0.05 }), noise(260, 0, 0.2, { filter: "lowpass", gain: 0.5 }), play("harp", 72, 0.08, 1, 0.25), play("glockenspiel", 79, 0.15, 1, 0.14)],
     flame: [noise(900, 0, 0.35, { to: 1900, gain: 0.32, attack: 0.1, shake: [24, 4] })],
-    tin: [tone(86, 0, 0.12, { wave: "sine", gain: 0.1 }), tone(93.4, 0, 0.08, { wave: "sine", gain: 0.06 }), noise(3400, 0, 0.02, { gain: 0.3 })],
+    tin: [play("glockenspiel", 86, 0, 0.4, 0.2), play("bell", 93, 0, 0.4, 0.12), noise(3400, 0, 0.02, { gain: 0.3 })],
     thud: [tone(33, 0, 0.45, { to: 21, gain: 0.45 }), noise(220, 0, 0.3, { filter: "lowpass", gain: 1.2 })],
     stamp: STAMP,
   },
@@ -112,21 +116,30 @@ export const SOUND_GROUPS = {
     scribble: [...SCRATCH, ...again(SCRATCH, 0.15)],
     door: [noise(480, 0, 0.3, { to: 720, q: 9, gain: 0.9, attack: 0.06, hold: 0.6, shake: [17, 2] }), ...STAMP.map((layer) => ({ ...layer, start: 0.3 }))],
     rope: [noise(620, 0, 0.11, { to: 900, q: 7, gain: 0.9, attack: 0.02 }), noise(800, 0.13, 0.13, { to: 1200, q: 7, gain: 0.9, attack: 0.02 }), tone(45, 0.26, 0.12, { to: 40, gain: 0.26 })],
-    horn: [tone(43, 0, 0.7, { wave: "sawtooth", gain: 0.06, attack: 0.07, hold: 0.6 }), tone(50, 0, 0.7, { gain: 0.09, attack: 0.07, hold: 0.6 })],
+    horn: [play("horn", 43, 0, 0.8, 0.35), play("horn", 50, 0, 0.8, 0.3), play("horn", 55, 0.02, 0.78, 0.2)],
   },
   "Salt Roads": {
-    coin: [tone(88, 0, 0.07, { wave: "square", gain: 0.05 }), tone(93, 0.06, 0.32, { wave: "square", gain: 0.05 }), tone(100, 0.06, 0.2, { wave: "sine", gain: 0.05 })],
+    coin: [play("glockenspiel", 88, 0, 0.3, 0.2), play("glockenspiel", 93, 0.07, 1, 0.26), noise(5200, 0, 0.03, { gain: 0.25 }), noise(5200, 0.07, 0.03, { gain: 0.2 })],
     wheel: [0, 0.14, 0.28].map((start) => noise(1300, start, 0.09, { to: 1700, q: 9, gain: 1.1, attack: 0.03 })),
     chalk: [noise(2700, 0, 0.09, { q: 5, gain: 0.45, attack: 0.02 }), noise(3300, 0.11, 0.06, { q: 5, gain: 0.45, attack: 0.01 }), tone(60, 0, 0.03, { gain: 0.1 })],
   },
   "Long Water": {
     pour: [noise(600, 0, 0.55, { to: 1500, q: 2, gain: 0.5, attack: 0.06, hold: 0.6, shake: [15, 4] }), tone(60, 0.05, 0.45, { to: 76, wave: "sine", gain: 0.09, shake: [14, 1.5] })],
     cloth: [noise(1100, 0, 0.13, { to: 500, gain: 0.5, attack: 0.03 }), noise(260, 0.09, 0.09, { filter: "lowpass", gain: 0.7 })],
-    string: [tone(64, 0, 0.32, { gain: 0.18 }), tone(76, 0, 0.16, { wave: "sine", gain: 0.07 }), noise(2200, 0, 0.02, { gain: 0.3 })],
+    string: [play("guitar", 64, 0, 1, 0.4), play("harp", 76, 0.01, 1, 0.14)],
   },
 };
 
 export const EFFECTS = Object.assign({}, ...Object.values(SOUND_GROUPS));
+
+/** Noises are quieter than their numbers say. This many decibels make them as loud as the others, by measuring. */
+export const LIFT = {
+  tick: 6, page: 10, "step-stone": 5, "step-grass": 12, "step-dirt": 5, "step-wood": 4, "step-sand": 11, "step-snow": 10, build: 2,
+  stairs: 5, drip: 9, leaf: 7, gull: 11, knock: 2, gust: 4, cricket: 9, quack: 5, chirp: 4,
+  bleat: 2, flutter: 12, hooves: 4, whoosh: 11, crumble: 8, carve: 6, ratchet: 8, throw: 1, load: 2,
+  march: 5, grind: 3, whisper: 11, plop: 8, hush: 10, flame: 4, stamp: 2, flag: 12, splash: 10,
+  scribble: 11, rope: 3, door: 3, wheel: 10, chalk: 11, pour: 3, cloth: 12,
+};
 
 /** What is always heard in a place: noise that swells slowly, and sounds that come now and then. */
 export const AMBIENCES = {

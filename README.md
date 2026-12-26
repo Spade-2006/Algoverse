@@ -56,8 +56,10 @@ goes on. Every trial can still be taken later from the Codex.
 
 - Walk with **WASD**, the arrow keys, or by holding the mouse button where the Hero should go.
 - Every key is written on the screen, as in `[E] Talk`. Pressing the key and clicking the words do the same.
-- A golden arrow points to where the story goes on.
-- In most quests, three mistakes a round can be taken back. **[H]** repeats the rules.
+- Stuck? **H** opens the Old Book. It has three hints for every quest under three seals: a nudge, the idea, and the very next step.
+- One mistake ends the round, and the next one is a new puzzle: only the way to solve it helps, not the old answer.
+  Rounds that are done stay done.
+- Every region and every quest has music of its own. The three volumes are in the settings.
 - On a phone or a tablet, turn it sideways. The keys appear as buttons.
 - The game saves by itself, in your browser. There are no accounts.
 

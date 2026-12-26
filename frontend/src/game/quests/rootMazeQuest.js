@@ -195,10 +195,6 @@ export class RootMazeQuest extends RegionQuest {
     this.handleLoss(reason, lines.lost(reason), () => this.startMaze(state.stage));
   }
 
-  showAgain() {
-    this.walkToKnot();
-  }
-
   finishMaze() {
     const { scene } = this;
     const next = this.state.stage + 1;

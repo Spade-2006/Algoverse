@@ -119,5 +119,4 @@ export const AT_REST = [
   gm("One."),
 ];
 
-export const shieldCracks = (reason) => [gm(reason), gm("The shield cracked. It will not crack twice.")];
 export const shieldBreaks = (reason) => [gm(reason), gm("The shield is gone. So is the field you knew. Walk the new one.")];

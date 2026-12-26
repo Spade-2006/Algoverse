@@ -9,10 +9,12 @@ import runeStoneImg      from "../../../../assets/maps/plains-of-origins/quest-1
 import { gameEvents }    from "../events/gameEvents";
 import { audio }         from "../audio/audioManager";
 import { groundFrom } from "../audio/footsteps";
-import { makeClickable } from "../controls";
+import { nextRune } from "../hints/nextStep";
 import {
   PILLAR_COUNT, createResonancePuzzle, currentSum, canMove, movePointer, explainFailure,
 } from "../puzzles/resonancePuzzle";
+import { growEdges } from "../atmosphere";
+import { NUMBER_FONT } from "../quests/regionQuest";
 import { RegionScene } from "./regionScene";
 import { MistCorridorQuest } from "../quests/mistCorridorQuest";
 import { ArtilleryQuest } from "../quests/artilleryQuest";
@@ -48,6 +50,11 @@ const DISCOVERY_DIALOGUE = [
   { speaker: "Hero", text: "And if I choose wrong?" },
   { speaker: "Grandmaster", text: "Then you will hear it. So will everyone in the next valley." },
 ];
+
+/** The grass that grows over the edges of paths and water: tile 245 of its sheet. */
+const GRASS_EDGE = { grass: { sheet: "ts-grass", x: 37 * 32, y: 4 * 32 } };
+
+const TRIAL_KEYS = "[A] Let the left one go   [D] Let the right one go   [ENTER] Strike both   [Q] Leave";
 
 const TRIAL_RULES_DIALOGUE = [
   { speaker: "Grandmaster", text: "Seven runes, their frequencies rising from left to right. You may hear only two at a time." },
@@ -169,6 +176,11 @@ export default class PlainsOfOriginsScene extends RegionScene {
       const templeLayer        = map.createLayer("Temple", allTilesets, 0, 0);
       this.waterLayer = grassWaterLayer;
       this.groundAt = groundFrom("grass", [[templeLayer, "stone"], [pathsLayer, "dirt"]]);
+
+      const isWater = (x, y) => grassWaterLayer.getTileAt(x, y)?.tileset === tsWater && !pathsLayer.getTileAt(x, y);
+      growEdges(this, map, (x, y) => (pathsLayer.getTileAt(x, y)?.index ?? 0) > 0, { ...GRASS_EDGE, name: "path-edges", bank: "#7a4d23" });
+      growEdges(this, map, isWater, { ...GRASS_EDGE, name: "water-edges", bank: "#3b2c1c" });
+      this.atmosphere.addWater(isWater);
 
       // ── Precise Path-Priority Collisions ────────────────────────────────────
       const mapW = map.width;
@@ -296,8 +308,9 @@ export default class PlainsOfOriginsScene extends RegionScene {
 
         // Dynamic Frequency Value Floating Text
         const label = this.add.text(runeX, runeY - 14, "?", {
-          fontFamily: '"Press Start 2P", monospace',
-          fontSize: "11px",
+          fontFamily: NUMBER_FONT,
+          fontStyle: "bold",
+          fontSize: "16px",
           color: "#7090a0",
           backgroundColor: "#0d0f17cc",
           padding: { x: 3, y: 3 },
@@ -314,7 +327,7 @@ export default class PlainsOfOriginsScene extends RegionScene {
       const barX = 400;
       const barY = 855;
 
-      audio.playMusic("plains");
+      audio.playAmbience("plains");
 
       this.barrierVisual = this.add.rectangle(barX, barY, 340, 48, 0x00e5ff, 0.45);
       this.barrierVisual.setDepth(barY);
@@ -344,7 +357,7 @@ export default class PlainsOfOriginsScene extends RegionScene {
       this.createDialogueUI();
 
       this.createControls();
-      this.hKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.H);
+      this.runeFailures = 0;
 
       this.createQuests(map, [MistCorridorQuest, ArtilleryQuest, SiegeQuest, ArmyQuest]);
 
@@ -369,40 +382,6 @@ export default class PlainsOfOriginsScene extends RegionScene {
     }
   }
 
-  // ─── Location Title Card ───────────────────────────────────────────────────
-  createDialogueUI() {
-    super.createDialogueUI();
-
-    // ── 1. Stone Platform HUD Panel: Required Frequency ──────────────────────
-    this.objectiveCardUI = this.add.text(437, 270, "", {
-      fontFamily: '"Press Start 2P", monospace',
-      fontSize: "10px",
-      color: "#00e5ff",
-      align: "center",
-      backgroundColor: "#0d0f17ee",
-      padding: { x: 12, y: 8 }, lineSpacing: 6,
-      shadow: { offsetX: 0, offsetY: 0, color: "#00e5ff60", blur: 10, fill: true },
-    });
-    this.objectiveCardUI.setOrigin(0.5, 0.5);
-    this.objectiveCardUI.setDepth(5000);
-    this.objectiveCardUI.setVisible(false);
-
-    // ── 2. Stone Platform HUD Panel: Move & Activate Controls ────────────────
-    this.controlsCardUI = this.add.text(437, 305, "", {
-      fontFamily: '"Press Start 2P", monospace',
-      fontSize: "9px",
-      color: "#00e5ff",
-      align: "center",
-      backgroundColor: "#0d0f17ee",
-      padding: { x: 10, y: 7 }, lineSpacing: 6,
-      shadow: { offsetX: 0, offsetY: 0, color: "#00e5ff40", blur: 8, fill: true },
-    });
-    this.controlsCardUI.setOrigin(0.5, 0.5);
-    this.controlsCardUI.setDepth(5000);
-    this.controlsCardUI.setVisible(false);
-    makeClickable(this.controlsCardUI);
-  }
-
   goal() {
     if (this.quest1State.solved) return super.goal();
     return this.hasInspectedBarrier ? this.quest1CenterObj : this.area1ExitObj;
@@ -414,46 +393,32 @@ export default class PlainsOfOriginsScene extends RegionScene {
 
   currentHelp() {
     const isPlaying = this.quest1PuzzleActive && !this.isDialogueActive;
-    return isPlaying ? this.controlsCardUI.text.replace("\n", "   ") : super.currentHelp();
+    return isPlaying ? `${TRIAL_KEYS}   [H] Hints` : super.currentHelp();
   }
 
-  // Camera zoom also scales fixed UI around the screen centre, so UI must stay
-  // inside the visible area (screen size / zoom), not the raw screen size.
+  /** Quest 2 is older than the other quests of the Plains, so its page is put together here. */
+  bookPage() {
+    const { solved, pillar } = this.quest1State;
+    if (solved) return super.bookPage();
+    if (!this.quest1PuzzleActive) return { id: "two-pointers", isLesson: this.physicalPuzzleSolved, goal: this.goal() };
+    return {
+      id: "two-pointers",
+      isPuzzle: true,
+      rules: TRIAL_RULES_DIALOGUE,
+      round: `${pillar}-${this.runeFailures}`,
+      tellNext: () => nextRune(currentSum(this.quest1State), this.quest1State.target),
+    };
+  }
+
   updateObjectiveCard() {
-    if (!this.objectiveCardUI) return;
-
     if (!this.quest1PuzzleActive) {
-      this.objectiveCardUI.setVisible(false);
-      if (this.controlsCardUI) this.controlsCardUI.setVisible(false);
+      this.hud.hidePanel(this);
       return;
     }
-
-    const centerX = this.quest1CenterObj ? this.quest1CenterObj.x : 437;
-    const centerY = this.quest1CenterObj ? this.quest1CenterObj.y : 289;
-
-    if (this.quest1State?.solved) {
-      this.objectiveCardUI.setPosition(centerX, centerY);
-      this.objectiveCardUI.setText("QUEST I — SOLVED: Path Open!");
-      this.objectiveCardUI.setVisible(true);
-      if (this.controlsCardUI) this.controlsCardUI.setVisible(false);
-      return;
-    }
-
     const { target, pillar } = this.quest1State;
     // The first pillar shows the sum; the second leaves it to the player
-    const sumLine = pillar === 0 ? `CURRENT SUM: ${currentSum(this.quest1State)}` : "CURRENT SUM: ???";
-
-    // Display Required Frequency on the upper portion of the stone structure
-    this.objectiveCardUI.setPosition(centerX, centerY - 34);
-    this.objectiveCardUI.setText(`PILLAR ${pillar + 1} OF ${PILLAR_COUNT}\nTARGET SUM: ${target}\n${sumLine}`);
-    this.objectiveCardUI.setVisible(true);
-
-    // Display Controls on the lower portion of the stone structure
-    if (this.controlsCardUI) {
-      this.controlsCardUI.setPosition(centerX, centerY + 32);
-      this.controlsCardUI.setText("[A] Release L  [D] Release R\n[ENTER] Strike  [H] Rules  [Q] Leave");
-      this.controlsCardUI.setVisible(true);
-    }
+    const sum = pillar === 0 ? currentSum(this.quest1State) : "?";
+    this.hud.showPanel(this, [`PILLAR ${pillar + 1} OF ${PILLAR_COUNT}     TOGETHER THEY MUST BE ${target}`, `L + R = ${sum}`, TRIAL_KEYS], 0x4fb3c8);
   }
 
   updateRuneLabels() {
@@ -462,8 +427,7 @@ export default class PlainsOfOriginsScene extends RegionScene {
     if (!this.quest1PuzzleActive || !this.quest1State) {
       this.runeLabels.forEach((label) => label.setVisible(false));
       this.runeSprites.forEach((stone) => stone.setAlpha(1));
-      if (this.objectiveCardUI) this.objectiveCardUI.setVisible(false);
-      if (this.controlsCardUI) this.controlsCardUI.setVisible(false);
+      this.updateObjectiveCard();
       return;
     }
 
@@ -476,12 +440,12 @@ export default class PlainsOfOriginsScene extends RegionScene {
 
       if (solved) {
         label.setText(`${frequencies[idx]}`);
-        label.setColor("#00ffcc");
+        label.setColor("#a8f0a0");
         label.setBackgroundColor("#0d0f17ee");
       } else if (idx === leftIndex) {
         label.setText(`L\n${frequencies[idx]}`);
-        label.setColor("#00e5ff");
-        label.setBackgroundColor("#003847ee");
+        label.setColor("#cfe6ff");
+        label.setBackgroundColor("#1f3a66ee");
       } else if (idx === rightIndex) {
         label.setText(`R\n${frequencies[idx]}`);
         label.setColor("#f0e0a0");
@@ -706,6 +670,7 @@ export default class PlainsOfOriginsScene extends RegionScene {
   }
 
   triggerPuzzleFailure(outcome) {
+    this.runeFailures++;
     audio.sfx("wrong");
     this.cameras.main.flash(400, 255, 60, 60);
 
@@ -767,6 +732,11 @@ export default class PlainsOfOriginsScene extends RegionScene {
   update() {
     if (!this.player || this.updateDialogue()) return;
     const { player, cursors, wasd } = this;
+
+    if (!this.quest1State.solved) {
+      audio.playMusic(this.hasInspectedBarrier ? "pillars" : "plains");
+      audio.setIntensity(this.quest1PuzzleActive ? this.quest1State.pillar + 1 : 0);
+    }
 
     // ── Interactive Proximity Check for Barrier / Quest 1 Discovery ────────────
     const pFeetX = player.body ? player.body.center.x : player.x;
@@ -865,8 +835,6 @@ export default class PlainsOfOriginsScene extends RegionScene {
         this.releaseRune("right");
       } else if (Phaser.Input.Keyboard.JustDown(this.enterKey) || Phaser.Input.Keyboard.JustDown(this.eKey)) {
         this.confirmActivationAttempt();
-      } else if (Phaser.Input.Keyboard.JustDown(this.hKey)) {
-        this.startDialogue(TRIAL_RULES_DIALOGUE);
       } else if (Phaser.Input.Keyboard.JustDown(this.qKey)) {
         this.leaveTrial();
       }

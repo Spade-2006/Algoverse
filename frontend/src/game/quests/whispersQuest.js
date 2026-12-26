@@ -202,14 +202,6 @@ export class WhispersQuest extends RegionQuest {
     this.handleLoss(reason, lines.lost(reason), () => this.startHall(state.hall));
   }
 
-  beforeMistake() {
-    return this.state.slip.kind === "dark" ? null : super.beforeMistake(); // a candle can't be unburnt
-  }
-
-  showAgain() {
-    this.walkToStatue();
-  }
-
   isBusy() {
     return super.isBusy() || this.isSpeaking;
   }

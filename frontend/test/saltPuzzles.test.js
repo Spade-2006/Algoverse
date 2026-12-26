@@ -366,6 +366,8 @@ test("every mistake on the last round is explained, and the reason is true", () 
   const seen = new Set();
   for (let run = 0; run < 400; run++) {
     let state = createRounds(run % ROUNDS);
+    // Hardly anybody picks the last door by chance, so one run in ten does it on purpose
+    if (state.lastDoor !== null && run % 10 === 3) state = startRound(withPicked(state, state.lastDoor));
     while (state.phase === "choosing" || state.phase === "walking") {
       const move = Math.random();
       if (move < 0.6) state = walkOn(state);

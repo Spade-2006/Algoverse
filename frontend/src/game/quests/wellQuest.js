@@ -300,10 +300,6 @@ export class WellQuest extends RegionQuest {
     this.handleLoss(reason, lines.lost(reason), () => this.startRow(state.stage));
   }
 
-  showAgain() {
-    this.walkToStatue();
-  }
-
   finishRow() {
     const { scene } = this;
     const next = this.state.stage + 1;

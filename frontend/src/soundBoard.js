@@ -1,6 +1,7 @@
 /** The page /sounds.html of the development server, where every sound can be heard. It is not part of the built game. */
 import { audio } from "./game/audio/audioManager";
 import { AMBIENCES, SOUND_GROUPS, VOICES } from "./game/audio/sounds";
+import { TUNES } from "./game/audio/tunes";
 
 const board = document.getElementById("board");
 const wishes = document.getElementById("wishes");
@@ -51,6 +52,16 @@ function addGroup(title) {
   return section;
 }
 
+const music = addGroup("Music (goes on until Stop)");
+for (const id of Object.keys(TUNES)) {
+  addSound(music, id, () => {
+    audio.playMusic(id);
+    audio.setIntensity(1);
+  });
+}
+const wins = addGroup("Winning, in the key of the music that plays");
+for (const id of ["success", "fanfare"]) addSound(wins, id, () => audio.sfx(id));
+
 for (const [title, sounds] of Object.entries(SOUND_GROUPS)) {
   const section = addGroup(title);
   for (const id of Object.keys(sounds)) players.push(addSound(section, id, () => audio.sfx(id)));
@@ -75,4 +86,5 @@ document.getElementById("all").addEventListener("click", async () => {
 document.getElementById("quiet").addEventListener("click", () => {
   playingAll++;
   audio.playAmbience(null);
+  audio.playMusic(null);
 });

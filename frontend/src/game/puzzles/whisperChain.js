@@ -9,6 +9,7 @@
  * Nothing here checks the order of the moves. The threads are really cut and
  * tied, and what goes wrong is whatever would go wrong in code.
  */
+import { neverTwice } from "./fresh.js";
 
 const HALLS = [
   { words: ["Please", "wipe", "your", "feet", "first"], isDark: false },
@@ -27,7 +28,7 @@ function shuffled(count) {
   return order;
 }
 
-export function createChain(hall = 0) {
+export const createChain = neverTwice((hall) => {
   const { words, isDark } = HALLS[hall];
   const count = words.length;
   return {
@@ -43,7 +44,7 @@ export function createChain(hall = 0) {
     phase: "turning",                // "turning" | "spoken" | "lost"
     slip: null,
   };
-}
+});
 
 /** The statues a whisper passes through from one of them, and whether it circles. */
 export function follow(next, start) {

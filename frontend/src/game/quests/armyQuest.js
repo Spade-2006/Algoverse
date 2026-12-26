@@ -263,18 +263,6 @@ export class ArmyQuest extends RegionQuest {
     }
   }
 
-  /** The rank is only judged at the end, so this goes back to the soldier where it went wrong. */
-  beforeMistake() {
-    const { slip } = this.state;
-    if (!slip) return null;
-    const phase = ["dragged", "dropped"].includes(slip.kind) ? "choose" : "banner";
-    return this.past.findLast((state) => state.index === slip.index && state.phase === phase);
-  }
-
-  showAgain() {
-    this.walkToSoldier();
-  }
-
   startRank(rank) {
     this.state = createRank(rank);
     this.walkToSoldier();

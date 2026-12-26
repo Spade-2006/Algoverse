@@ -59,6 +59,20 @@ export const NEXT_ROUND = {
   ],
 };
 
+/** After a mistake in the last word, which can't be another one. */
+export const PRACTISE_FIRST = [
+  hero("Can I try it again?"),
+  gm("Not at once. I would like it to be right, and not only remembered. Practise on one more first."),
+];
+
+/** Before the last word, when it was tried before. */
+export const BACK_AGAIN = [
+  hero("NOW can we do yours?"),
+  gm("Yes. From \"Dear\" to \"Here\", as before."),
+  hero("I'm not going to remember it. I'm going to WORK IT OUT."),
+  gm("That is all I have ever wanted to hear."),
+];
+
 export const DELIVERED = [
   hero("The D turns into an H. You keep the E. And then two little things at the end."),
   hero("That's THREE! It was only ever three changes AWAY!"),

@@ -1,7 +1,7 @@
 import Phaser from "phaser";
 import { audio } from "../audio/audioManager";
 import {
-  CRATER_COUNT, PASS_COUNT, SHIELD_STRENGTH, LOOKS,
+  CRATER_COUNT, PASS_COUNT, LOOKS,
   createField, currentStrike, carve, carvings, walk, look, raiseShield, explainMistake,
 } from "../puzzles/artilleryField";
 import { addProp } from "./props";
@@ -27,7 +27,6 @@ export class ArtilleryQuest extends RegionQuest {
   constructor(scene, map, saved) {
     super(scene, 0xd08a3c);
     this.rules = lines.RULES;
-    this.chances = null; // the rules forgive some mistakes themselves
     this.challengeId = "prefix-sum";
     this.isBriefed = !!saved?.quest3Discovered;
     this.isHeld = !!saved?.quest3PhysicalSolved;
@@ -165,8 +164,8 @@ export class ArtilleryQuest extends RegionQuest {
 
   // ─── Drawing the state ───────────────────────────────────────────────────
   describePanel() {
-    const { pass, position, shield, phase, looks, stumps, strike, strikes } = this.state;
-    const title = `PASS ${pass + 1} OF ${PASS_COUNT}     SHIELD ${shield} OF ${SHIELD_STRENGTH}`;
+    const { pass, position, phase, looks, stumps, strike, strikes } = this.state;
+    const title = `PASS ${pass + 1} OF ${PASS_COUNT}`;
 
     if (phase === "carve") {
       const { together, alone } = carvings(this.state);
@@ -300,13 +299,9 @@ export class ArtilleryQuest extends RegionQuest {
   handleMistake() {
     const { scene } = this;
     const reason = explainMistake(this.state);
-    audio.sfx("wrong");
+    this.showMistake();
     scene.cameras.main.shake(300, 0.006);
 
-    if (this.state.phase !== "broken") {
-      scene.startDialogue(lines.shieldCracks(reason));
-      return;
-    }
     scene.startDialogue(lines.shieldBreaks(reason), () => this.startPass(this.state.pass));
   }
 

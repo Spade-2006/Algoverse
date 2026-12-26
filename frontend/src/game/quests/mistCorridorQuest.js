@@ -1,7 +1,7 @@
 import Phaser from "phaser";
 import { audio } from "../audio/audioManager";
 import {
-  SLAB_COUNT, WARD_SIZE, CROSSING_COUNT, WARD_STRENGTH,
+  SLAB_COUNT, WARD_SIZE, CROSSING_COUNT,
   createCrossing, letGo, plantLantern, slideWard, cross, isLastStretch, stretchTotal, explainMistake,
 } from "../puzzles/mistCorridor";
 import { addProp } from "./props";
@@ -24,7 +24,6 @@ export class MistCorridorQuest extends RegionQuest {
   constructor(scene, map, saved) {
     super(scene, 0xb83248);
     this.rules = lines.RULES;
-    this.chances = null; // the rules forgive some mistakes themselves
     this.challengeId = "sliding-window";
     this.isBriefed = !!saved?.quest2Discovered;
     this.isParted = !!saved?.quest2PhysicalSolved;
@@ -128,8 +127,8 @@ export class MistCorridorQuest extends RegionQuest {
   }
 
   describePanel() {
-    const { crossing, mist, start, total, lantern, strength, phase } = this.state;
-    const title = `PASS ${crossing + 1} OF ${CROSSING_COUNT}     WARD STRENGTH ${strength} OF ${WARD_STRENGTH}`;
+    const { crossing, mist, start, total, lantern, phase } = this.state;
+    const title = `PASS ${crossing + 1} OF ${CROSSING_COUNT}`;
 
     if (phase === "leaving") {
       return [title, `TOTAL ${total}   + ${mist[start + WARD_SIZE - 1]} arrived   - ? left`, "[1] - [9] Which number just left?     [Q] Leave"];
@@ -217,13 +216,9 @@ export class MistCorridorQuest extends RegionQuest {
 
   handleMistake() {
     const reason = explainMistake(this.state);
-    audio.sfx("wrong");
+    this.showMistake();
     this.scene.cameras.main.flash(400, 200, 30, 50);
 
-    if (this.state.phase !== "broken") {
-      this.scene.startDialogue(lines.wardHolds(reason));
-      return;
-    }
     this.scene.startDialogue(lines.wardBreaks(reason), () => {
       this.state = createCrossing(this.state.crossing);
       this.refresh();

@@ -87,7 +87,9 @@ export const paintFog = (color) => (context) => {
  *   region, music         where it can be heard
  *   title, subtitle, prompt
  *   lines                 its dialogue module
- *   rules                 { create(stage), stageCount, explain(state) }
+ *   rules                 { create(stage), stageCount, explain(state) }, and stageAfterLoss(stage)
+ *                         if a lost round does not start over at the same stage. The dialogue
+ *                         then has PRACTISE_FIRST, and BACK_AGAIN for the second time there
  * and says what is its own in `describePanel`, `play`, `drawOnIsle`, `drawQuay` and `way`.
  * Its state has `stage, isles, bridges, at, picked, phase, isFoggy`. A quest without bridges,
  * or without one island to stand on, brings its own `drawBridges`, `isInSight` and `placeBoat`.
@@ -368,7 +370,10 @@ export class IslesQuest extends RegionQuest {
     const { state } = this;
     const { lines, rules } = this.plan;
     const reason = rules.explain(state);
-    this.handleLoss(reason, lines.lost(reason), () => this.startRound(state.stage));
+    const next = rules.stageAfterLoss?.(state.stage) ?? state.stage;
+    const whatNow = next === state.stage ? undefined : lines.PRACTISE_FIRST;
+    if (next !== state.stage) this.isBackAgain = true;
+    this.handleLoss(reason, lines.lost(reason), () => this.startRound(next), whatNow);
   }
 
   /** The place under the pointer, or -1. */
@@ -395,7 +400,8 @@ export class IslesQuest extends RegionQuest {
     if (next < rules.stageCount) {
       this.startRound(next);
       scene.triggerAutosave();
-      scene.startDialogue(lines.NEXT_ROUND[next]);
+      scene.startDialogue(this.isBackAgain ? lines.BACK_AGAIN : lines.NEXT_ROUND[next]);
+      this.isBackAgain = false;
       return;
     }
     this.isDelivered = true;

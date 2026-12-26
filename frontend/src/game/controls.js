@@ -15,7 +15,7 @@ export function pressKey(name) {
   const send = (type) => {
     const event = new KeyboardEvent(type, { key, bubbles: true, cancelable: true });
     Object.defineProperty(event, "keyCode", { value: keyCode }); // Phaser reads this one
-    window.dispatchEvent(event);
+    document.body.dispatchEvent(event); // like a real key, so that whoever listens first can stop it
   };
   send("keydown");
   window.setTimeout(() => send("keyup"), PRESS_MS);
@@ -43,26 +43,6 @@ export const asksForArrows = (line) => line.includes("[Arrows]");
 
 /** Whether a line of help asks for a number. */
 export const asksForDigits = (line) => /\[\d\] - \[\d\]/.test(line);
-
-/** Makes a centred text in a fixed-width font answer to clicks on the keys in it. */
-export function makeClickable(text) {
-  text.setInteractive();
-  const keyAt = (x, y) => {
-    const lines = text.getWrappedText();
-    const line = lines[Math.floor((y / text.height) * lines.length)] ?? "";
-    const longest = Math.max(...lines.map((other) => other.length), 1);
-    const { left = 0, right = 0 } = text.padding;
-    const letter = (text.width - left - right) / longest;
-    const column = Math.floor((x - left) / letter - (longest - line.length) / 2);
-    return keysIn(line).find(({ start, end }) => column >= start && column < end);
-  };
-  text.on("pointermove", (pointer, x, y) => text.scene.input.setDefaultCursor(keyAt(x, y) ? "pointer" : "default"));
-  text.on("pointerout", () => text.scene.input.setDefaultCursor("default"));
-  text.on("pointerdown", (pointer, x, y) => {
-    const found = keyAt(x, y);
-    if (found) pressKey(found.key);
-  });
-}
 
 /** Which way the hero should walk to reach the pointer: { x, y }, or null once they are there. */
 export function wayToPointer(scene, player) {

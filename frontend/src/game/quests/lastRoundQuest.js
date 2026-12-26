@@ -24,7 +24,7 @@ const PLAN = {
   view: { x: 2368, y: 1232 },
   heroSpot: { x: 2140, y: 1512 },
   region: { left: 1920, right: 2850, top: 860, bottom: 1640 },
-  music: "rounds",
+  music: "lastround",
   panelColor: 0xffc86a,
   title: "THE LAST ROUND",
   subtitle: "every road, once",

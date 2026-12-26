@@ -29,7 +29,6 @@ export class SiegeQuest extends RegionQuest {
   constructor(scene, map, saved) {
     super(scene, 0x8a93a8);
     this.rules = lines.RULES;
-    this.chances = null; // the rules forgive some mistakes themselves
     this.challengeId = "answer-search";
     this.isBriefed = !!saved?.quest4Discovered;
     this.isLoosened = !!saved?.quest4PhysicalSolved;
@@ -155,14 +154,14 @@ export class SiegeQuest extends RegionQuest {
 
   // ─── Drawing the state ───────────────────────────────────────────────────
   describePanel() {
-    const { wall, stones, shots, top, testsLeft, phase, loading, loads, chances } = this.state;
+    const { wall, stones, shots, top, testsLeft, phase, loading, loads } = this.state;
     const title = `WALL ${wall + 1} OF ${WALL_COUNT}     ${stones.length} STONES     ${shots} SHOTS ALLOWED`;
 
     if (this.isFiring) return [title, "...", "The Titan-Breaker is thinking"];
     if (phase === "load") {
       const { next, carried } = cupOf(this.state);
       return [
-        `WALL ${wall + 1} OF ${WALL_COUNT}     SHOT ${loads.length} OF THE TEST     SLIPS LEFT ${chances - 1}`,
+        `WALL ${wall + 1} OF ${WALL_COUNT}     SHOT ${loads.length} OF THE TEST`,
         `In the cup: ${carried} of ${loading}. Next stone: ${stones[next]}`,
         "[D] Load it     [F] Full. Throw it     [Q] Leave",
       ];
@@ -335,9 +334,7 @@ export class SiegeQuest extends RegionQuest {
       this.state = next;
       this.refresh();
       audio.sfx("wrong");
-      const reason = explainMistake(next);
-      if (next.phase === "lost") this.scene.startDialogue(lines.lostLoad(reason), () => this.startWall(next.wall));
-      else this.scene.startDialogue(lines.misloaded(reason));
+      this.scene.startDialogue(lines.lostLoad(explainMistake(next)), () => this.startWall(next.wall));
       return;
     }
     if (next.phase === "aim") {
@@ -368,7 +365,7 @@ export class SiegeQuest extends RegionQuest {
         this.finishWall();
         return;
       }
-      audio.sfx("wrong");
+      this.showMistake();
       const isTooStrong = strength > knownRange(next).weak && countShots(next.stones, strength) <= next.shots;
       this.scene.cameras.main.shake(isTooStrong ? 700 : 300, isTooStrong ? 0.012 : 0.004);
       this.refresh();

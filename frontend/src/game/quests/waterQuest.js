@@ -192,10 +192,9 @@ export class WaterQuest extends IslesQuest {
   }
 
   /** Where a quest begins without a table, the table has its own rules. */
-  repeatRules() {
+  currentRules() {
     const { lines } = this.plan;
-    this.rules = (this.state.values && lines.TABLE_RULES) || lines.RULES;
-    super.repeatRules();
+    return (this.state.values && lines.TABLE_RULES) || lines.RULES;
   }
 
   // ─── Play ────────────────────────────────────────────────────────────────

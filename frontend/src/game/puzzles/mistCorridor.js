@@ -14,7 +14,6 @@
 export const SLAB_COUNT = 9;
 export const WARD_SIZE = 3;
 export const CROSSING_COUNT = 2;
-export const WARD_STRENGTH = 2; // wrong numbers it takes to break the ward
 
 const LAST_START = SLAB_COUNT - WARD_SIZE;
 
@@ -56,13 +55,12 @@ export function createCrossing(crossing = 0) {
     start: 0,        // first slab under the ward
     total: stretchTotal(mist, 0), // of the last stretch that was measured
     lantern: 0,      // start of the stretch where the lantern stands: at first, all that was seen
-    strength: WARD_STRENGTH,
     phase: "decide", // "decide" | "leaving" | "crossed" | "broken"
     mistake: null,
   };
 }
 
-/** Tells the ward which number has just left it. */
+/** Tells the ward which number has just left it. A wrong one breaks it. */
 export function letGo(state, number) {
   const { phase, mist, start, total } = state;
   if (phase !== "leaving") return state;
@@ -71,12 +69,11 @@ export function letGo(state, number) {
   const entering = mist[start + WARD_SIZE - 1];
   if (number === leaving) return { ...state, total: total - leaving + entering, phase: "decide", mistake: null };
 
-  const strength = state.strength - 1;
   const staying = mist.slice(start, start + WARD_SIZE - 1);
   let mistake = "forgotten";
   if (number === entering) mistake = "arrived";
   else if (staying.includes(number)) mistake = "stayed";
-  return { ...state, strength, mistake, phase: strength === 0 ? "broken" : "leaving" };
+  return { ...state, mistake, phase: "broken" };
 }
 
 export function plantLantern(state) {

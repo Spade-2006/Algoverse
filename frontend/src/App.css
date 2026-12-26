@@ -1,4 +1,6 @@
-@import url("https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&family=Press+Start+2P&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Jacquard+24&family=Pixelify+Sans:wght@400;600&family=Press+Start+2P&display=swap");
+/* Only numbers and brackets: a 5 of Pixelify Sans can't be told from an S */
+@import url("https://fonts.googleapis.com/css2?family=Jersey+15&text=0123456789%5B%5D%28%29%7B%7D%3C%3E&display=swap");
 
 * {
   box-sizing: border-box;
@@ -11,13 +13,22 @@ body,
   margin: 0;
 }
 
+/* In Pixelify Sans the joined letters "fi" look like an A. Every `font:` would turn them on again */
+* {
+  font-variant-ligatures: none !important;
+}
+
+html {
+  scrollbar-color: #a9803c #1c1009;
+}
+
 .splash-screen {
   display: grid;
   min-height: 100vh;
   place-items: center;
   background: #000;
   color: #f2eee5;
-  font-family: "Pixelify Sans", "Courier New", monospace;
+  font-family: "Jersey 15", "Pixelify Sans", "Courier New", monospace;
 }
 
 .title-screen {
@@ -239,7 +250,7 @@ body,
   padding: 0.4rem 0;
   background: transparent;
   color: rgba(248, 245, 234, 0.78);
-  font: 600 clamp(1.05rem, 2vw, 1.35rem) "Pixelify Sans", "Courier New", monospace;
+  font: 600 clamp(1.05rem, 2vw, 1.35rem) "Jersey 15", "Pixelify Sans", "Courier New", monospace;
   letter-spacing: 0.08em;
   text-align: left;
   text-shadow: 0 2px 5px rgba(0, 0, 0, 0.85);
@@ -362,7 +373,7 @@ body,
   margin: 0;
   background: #000;
   color: #d8c894;
-  font-family: "Pixelify Sans", "Courier New", monospace;
+  font-family: "Jersey 15", "Pixelify Sans", "Courier New", monospace;
   text-align: center;
 }
 
@@ -374,42 +385,90 @@ body,
   animation: farewell-appear 900ms ease-out both;
 }
 
-.splash-screen__credit {
-  animation: studio-credit 2.6s ease-in-out forwards;
-  opacity: 0;
-  text-align: center;
+.splash-screen__ember {
+  width: 4rem;
+  fill: #6d5320;
+  animation: splash-ember 2.4s ease-in-out infinite;
 }
 
-.splash-screen__credit p,
+.splash-screen__wait {
+  position: absolute;
+  bottom: 22vh;
+  margin: 0;
+  color: #b8a77e;
+  font-size: 1.2rem;
+}
+
+.splash-screen__credit {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  animation: splash-leave 3.9s linear both;
+}
+
+.splash-screen__crest {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 11rem;
+  height: 11rem;
+  margin-bottom: 1.4rem;
+}
+
+.splash-screen__crest svg {
+  position: relative;
+  width: 8rem;
+  fill: #f0c560;
+  filter: drop-shadow(0 5px 0 #7a5216) drop-shadow(0 0 22px rgba(255, 190, 70, 0.55));
+  shape-rendering: crispEdges;
+  animation: splash-land 620ms cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+
+.splash-screen__rays {
+  position: absolute;
+  inset: -9rem;
+  background: repeating-conic-gradient(rgba(255, 205, 110, 0.17) 0 9deg, transparent 9deg 22deg);
+  mask: radial-gradient(circle, #000 12%, transparent 66%);
+  animation: splash-turn 22s linear infinite, splash-in 1.1s 450ms ease-out both;
+}
+
+.splash-screen__crest b {
+  position: absolute;
+  width: 0.5rem;
+  height: 0.5rem;
+  background: #ffe29a;
+  animation: splash-spark 900ms 430ms ease-out both;
+}
+
 .splash-screen__credit h1 {
   margin: 0;
+  color: #ffeec2;
+  font: 400 clamp(3rem, 8vw, 6.4rem)/1 "Jacquard 24", "Jersey 15", "Pixelify Sans", serif;
+  text-shadow: 0 4px 0 #6b4513, 0 0 30px rgba(255, 196, 84, 0.35);
+}
+
+.splash-screen__credit h1 span {
+  display: inline-block;
+  animation: splash-letter 420ms calc(600ms + var(--at) * 75ms) cubic-bezier(0.3, 1.6, 0.6, 1) both;
 }
 
 .splash-screen__credit p {
-  margin-bottom: 0.55rem;
-  color: #b8b1a4;
-  font-size: clamp(0.75rem, 1.3vw, 0.95rem);
-  font-weight: 400;
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
+  margin: 0.9rem 0 0;
+  color: #b8a77e;
+  font-size: 1.3rem;
+  letter-spacing: 0.3em;
+  animation: splash-in 700ms 1.9s ease-out both;
 }
 
-.splash-screen__credit h1 {
-  color: #fff8e8;
-  font-size: clamp(2.25rem, 5.5vw, 4.75rem);
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-shadow: 0 0 12px rgba(242, 222, 174, 0.18);
-}
-
-@keyframes studio-credit {
-  0%, 100% {
-    opacity: 0;
-  }
-
-  28%, 70% {
-    opacity: 1;
-  }
+@keyframes splash-ember { 50% { opacity: 0.35; } }
+@keyframes splash-in { from { opacity: 0; } }
+@keyframes splash-turn { to { rotate: 360deg; } }
+@keyframes splash-leave { 0%, 88% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes splash-land { from { opacity: 0; transform: translateY(-9rem) scale(1.5); } }
+@keyframes splash-letter { from { opacity: 0; transform: translateY(1.6rem) scale(0.6); } }
+@keyframes splash-spark {
+  from { opacity: 1; transform: rotate(var(--turn)) translateX(2rem); }
+  to { opacity: 0; transform: rotate(var(--turn)) translateX(var(--far)); }
 }
 
 @keyframes title-screen-fade-in {
@@ -791,7 +850,7 @@ body,
 
 .codex-book__page {
   color: #3b220a;
-  font: 400 1.05rem "Pixelify Sans", "Courier New", monospace;
+  font: 400 1.05rem "Jersey 15", "Pixelify Sans", "Courier New", monospace;
   line-height: 1.55;
 }
 
@@ -1066,7 +1125,7 @@ body,
   padding: 0.7rem 1rem;
   background: rgba(17, 14, 8, 0.94);
   color: #f0e0a0;
-  font: 400 1.05rem "Pixelify Sans", "Courier New", monospace;
+  font: 400 1.05rem "Jersey 15", "Pixelify Sans", "Courier New", monospace;
 }
 
 @media (max-width: 48rem) {
@@ -1186,7 +1245,7 @@ body,
   margin: 0;
   transform: translateX(-50%);
   color: #f5ecd5;
-  font: 400 clamp(0.82rem, 1.6vw, 1.08rem) "Pixelify Sans", "Courier New", monospace;
+  font: 400 clamp(0.82rem, 1.6vw, 1.08rem) "Jersey 15", "Pixelify Sans", "Courier New", monospace;
   letter-spacing: 0.07em;
   line-height: 1.75;
   text-align: center;
@@ -1503,7 +1562,12 @@ body,
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .splash-screen__credit,
+  .splash-screen__ember,
+  .splash-screen__rays,
+  .splash-screen__crest svg,
+  .splash-screen__crest b,
+  .splash-screen__credit h1 span,
+  .splash-screen__credit p,
   .title-screen__background,
   .title-screen__fog,
   .title-screen__fireflies span,
@@ -1546,7 +1610,7 @@ body,
   padding: 0.4rem 0.8rem;
   background: rgba(17, 14, 8, 0.88);
   color: #f0e0a0;
-  font: 400 1.05rem "Pixelify Sans", "Courier New", monospace;
+  font: 400 1.05rem "Jersey 15", "Pixelify Sans", "Courier New", monospace;
   cursor: pointer;
   touch-action: manipulation;
   user-select: none;
@@ -1555,6 +1619,10 @@ body,
 .game-key:active {
   background: #c49a30;
   color: #110e08;
+}
+
+.game-screen-wrapper:has(.hud-book:not([hidden])) .game-key--menu {
+  visibility: hidden;
 }
 
 .game-key--menu {
@@ -1627,7 +1695,7 @@ body,
   background: rgba(8, 10, 16, 0.94);
   color: #f0e0a0;
   text-align: center;
-  font: 400 1.4rem "Pixelify Sans", "Courier New", monospace;
+  font: 400 1.4rem "Jersey 15", "Pixelify Sans", "Courier New", monospace;
 }
 
 @media (orientation: portrait) and (max-width: 40rem) {
@@ -1650,22 +1718,24 @@ body,
   align-items: center;
   justify-content: center;
   background: rgba(10, 12, 18, 0.88);
-  backdrop-filter: blur(4px);
-  padding: 1rem;
+    padding: 1rem;
 }
 
 .code-trial-modal {
   display: flex;
   flex-direction: column;
   width: 100%;
-  max-width: 840px;
+  max-width: 900px;
   max-height: 100%;
   overflow-y: auto; /* small laptops can't show all of it */
-  background: #110e08;
-  border: 2px solid #d2b978;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 58px, rgba(0, 0, 0, 0.22) 58px 60px),
+    linear-gradient(#3f2816, #26160b);
+  border: 3px solid #d9ac45;
+  outline: 5px solid #1a0f08;
   box-shadow: 0 0 32px rgba(0, 0, 0, 0.9), inset 0 0 16px rgba(210, 185, 120, 0.1);
   padding: 1.25rem 1.5rem;
-  font-family: "Press Start 2P", monospace;
+  font-family: "Jersey 15", "Pixelify Sans", "Courier New", monospace;
   color: #f5ecd5;
   border-radius: 4px;
 }
@@ -1682,16 +1752,16 @@ body,
 }
 
 .code-trial-header__badge {
-  color: #00ffcc;
-  font-size: 0.65rem;
-  background: rgba(0, 255, 204, 0.12);
-  border: 1px solid rgba(0, 255, 204, 0.4);
+  color: #f2c75c;
+  font-size: 1.04rem;
+  background: rgba(242, 199, 92, 0.12);
+  border: 1px solid rgba(242, 199, 92, 0.4);
   padding: 0.2rem 0.5rem;
 }
 
 .code-trial-header__domain {
   color: #a09060;
-  font-size: 0.6rem;
+  font-size: 0.96rem;
   letter-spacing: 1px;
 }
 
@@ -1702,14 +1772,23 @@ body,
 }
 
 .code-trial-header__challenge {
-  font-size: 0.65rem;
-  color: #00ffcc;
+  font-size: 1.04rem;
+  color: #f2c75c;
   margin: 0 0 0.5rem 0;
   font-style: italic;
 }
 
+/* The task is about brackets, and in the pixel font they all look the same */
+.code-trial-header__desc,
+.code-trial-header__complexity,
+.code-trial-tests__list,
+.code-trial-results,
+.code-trial-hints {
+  font-family: Consolas, "Fira Code", "Courier New", monospace;
+}
+
 .code-trial-header__desc {
-  font-size: 0.6rem;
+  font-size: 0.96rem;
   color: #c8bfc4;
   line-height: 1.6;
   margin: 0;
@@ -1726,7 +1805,7 @@ body,
   border: 1px solid #705c38;
   color: #a09060;
   font-family: inherit;
-  font-size: 0.6rem;
+  font-size: 0.96rem;
   padding: 0.4rem 0.75rem;
   cursor: pointer;
   transition: all 150ms ease;
@@ -1739,9 +1818,9 @@ body,
 
 .code-trial-tab--active {
   background: #262016;
-  color: #00ffcc;
-  border-color: #00ffcc;
-  box-shadow: 0 0 8px rgba(0, 255, 204, 0.25);
+  color: #f2c75c;
+  border-color: #f2c75c;
+  box-shadow: 0 0 8px rgba(242, 199, 92, 0.25);
 }
 
 .code-trial-editor-wrapper {
@@ -1765,16 +1844,16 @@ body,
 }
 
 .code-trial-editor:focus {
-  border-color: #00ffcc;
-  box-shadow: 0 0 10px rgba(0, 255, 204, 0.2);
+  border-color: #f2c75c;
+  box-shadow: 0 0 10px rgba(242, 199, 92, 0.2);
 }
 
 .code-trial-toast {
   text-align: center;
-  font-size: 0.6rem;
-  color: #00ffcc;
-  background: rgba(0, 255, 204, 0.12);
-  border: 1px solid rgba(0, 255, 204, 0.4);
+  font-size: 0.96rem;
+  color: #f2c75c;
+  background: rgba(242, 199, 92, 0.12);
+  border: 1px solid rgba(242, 199, 92, 0.4);
   padding: 0.4rem;
   margin-bottom: 0.75rem;
 }
@@ -1789,7 +1868,29 @@ body,
   bottom: -1.25rem;
   margin-bottom: -1.25rem;
   padding-bottom: 1.25rem;
-  background: #110e08;
+  background: #26160b;
+}
+
+.code-trial-hints {
+  margin-bottom: 0.75rem;
+  border: 2px solid #8a6330;
+  padding: 0.6rem 0.9rem;
+  background: linear-gradient(#f0dcab, #e2c78d);
+  color: #33200f;
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+.code-trial-hints p {
+  margin: 0 0 0.35rem;
+}
+
+.code-trial-hints strong {
+  color: #7d2417;
+}
+
+.code-trial-hints code {
+  font-family: Consolas, monospace;
 }
 
 .code-trial-btn {
@@ -1797,7 +1898,7 @@ body,
   border: 1px solid #705c38;
   color: #f0e0a0;
   font-family: inherit;
-  font-size: 0.65rem;
+  font-size: 1.04rem;
   padding: 0.5rem 1rem;
   cursor: pointer;
   transition: all 150ms ease;
@@ -1813,22 +1914,22 @@ body,
   border: 1px solid #d2b978;
   padding: 0.7rem;
   color: #f0e0a0;
-  font-size: 0.65rem;
+  font-size: 1.04rem;
   line-height: 1.6;
   text-align: center;
 }
 
 .code-trial-btn--run {
-  color: #00ffcc;
-  border-color: #00ffcc;
+  color: #f2c75c;
+  border-color: #f2c75c;
 }
 
 .code-trial-btn--run:hover {
-  background: rgba(0, 255, 204, 0.15);
+  background: rgba(242, 199, 92, 0.15);
 }
 
 .code-trial-header__complexity {
-  font-size: 0.6rem;
+  font-size: 0.96rem;
   color: #a0c0f0;
   margin: 0.4rem 0 0 0;
 }
@@ -1842,7 +1943,7 @@ body,
 }
 
 .code-trial-tests__title {
-  font-size: 0.6rem;
+  font-size: 0.96rem;
   color: #d2b978;
   margin: 0 0 0.4rem 0;
   letter-spacing: 0.5px;
@@ -1861,9 +1962,9 @@ body,
   flex-direction: column;
   gap: 0.2rem;
   background: #16130d;
-  border-left: 2px solid #00ffcc;
+  border-left: 2px solid #f2c75c;
   padding: 0.35rem 0.5rem;
-  font-size: 0.55rem;
+  font-size: 0.88rem;
 }
 
 .code-trial-test-card__name {
@@ -1889,7 +1990,7 @@ body,
 .code-trial-result-card {
   padding: 0.6rem 0.8rem;
   border-radius: 2px;
-  font-size: 0.6rem;
+  font-size: 0.96rem;
 }
 
 
@@ -1900,7 +2001,7 @@ body,
 }
 
 .code-trial-result-card__title {
-  font-size: 0.65rem;
+  font-size: 1.04rem;
   margin: 0 0 0.4rem 0;
 }
 
@@ -1908,34 +2009,34 @@ body,
   white-space: pre-wrap;
   word-break: break-word;
   font-family: "Consolas", monospace;
-  font-size: 0.6rem;
+  font-size: 0.96rem;
   margin: 0;
 }
 
 .code-trial-success-banner {
-  background: rgba(0, 255, 204, 0.15);
-  border: 1.5px solid #00ffcc;
+  background: rgba(242, 199, 92, 0.15);
+  border: 1.5px solid #f2c75c;
   padding: 0.6rem;
   text-align: center;
   margin-bottom: 0.6rem;
-  box-shadow: 0 0 12px rgba(0, 255, 204, 0.25);
+  box-shadow: 0 0 12px rgba(242, 199, 92, 0.25);
 }
 
 .code-trial-success-banner h4 {
   margin: 0 0 0.25rem 0;
-  color: #00ffcc;
+  color: #f2c75c;
   font-size: 0.8rem;
 }
 
 .code-trial-success-banner p {
   margin: 0;
   color: #f0e0a0;
-  font-size: 0.6rem;
+  font-size: 0.96rem;
   font-style: italic;
 }
 
 .code-trial-results__sub {
-  font-size: 0.6rem;
+  font-size: 0.96rem;
   color: #d2b978;
   margin: 0 0 0.4rem 0;
 }
@@ -1945,15 +2046,15 @@ body,
   flex-direction: column;
   gap: 0.2rem;
   padding: 0.4rem 0.6rem;
-  font-size: 0.58rem;
+  font-size: 0.93rem;
   margin-bottom: 0.35rem;
   border-radius: 2px;
 }
 
 .code-trial-res-item--pass {
-  background: rgba(0, 255, 204, 0.08);
-  border-left: 2.5px solid #00ffcc;
-  color: #00ffcc;
+  background: rgba(242, 199, 92, 0.08);
+  border-left: 2.5px solid #f2c75c;
+  color: #f2c75c;
 }
 
 .code-trial-res-item--fail {
@@ -1996,8 +2097,7 @@ body,
   width: 100%;
   height: 100%;
   background: rgba(5, 7, 13, 0.88);
-  backdrop-filter: blur(4px);
-  z-index: 4000;
+    z-index: 4000;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2021,7 +2121,7 @@ body,
   align-items: center;
   gap: 0.8rem;
   box-sizing: border-box;
-  font-family: "Press Start 2P", monospace;
+  font-family: "Jersey 15", "Pixelify Sans", "Courier New", monospace;
   animation: pause-modal-pop 220ms cubic-bezier(0.18, 0.89, 0.32, 1.28);
 }
 
@@ -2052,7 +2152,7 @@ body,
 
 .pause-menu-subtitle {
   margin: 0 0 0.5rem 0;
-  font-size: 0.6rem;
+  font-size: 0.96rem;
   color: #a09060;
   letter-spacing: 1px;
 }
@@ -2060,13 +2160,13 @@ body,
 .pause-menu-toast {
   width: 100%;
   padding: 0.4rem 0;
-  background: rgba(0, 255, 204, 0.12);
-  border: 1px solid #00ffcc;
-  color: #00ffcc;
-  font-size: 0.58rem;
+  background: rgba(242, 199, 92, 0.12);
+  border: 1px solid #f2c75c;
+  color: #f2c75c;
+  font-size: 0.93rem;
   text-align: center;
   letter-spacing: 0.5px;
-  box-shadow: 0 0 10px rgba(0, 255, 204, 0.2);
+  box-shadow: 0 0 10px rgba(242, 199, 92, 0.2);
   animation: toast-glow 300ms ease;
 }
 
@@ -2090,8 +2190,8 @@ body,
   background: rgba(22, 19, 13, 0.8);
   border: 1px solid #383024;
   color: #e8dfc4;
-  font-family: "Press Start 2P", monospace;
-  font-size: 0.68rem;
+  font-family: "Jersey 15", "Pixelify Sans", "Courier New", monospace;
+  font-size: 1.09rem;
   padding: 0.65rem 0.8rem;
   cursor: pointer;
   transition: all 150ms ease;
@@ -2100,7 +2200,7 @@ body,
 
 .pause-menu-btn__indicator {
   color: transparent;
-  font-size: 0.6rem;
+  font-size: 0.96rem;
   transition: color 150ms ease;
 }
 
@@ -2114,11 +2214,11 @@ body,
 
 .pause-menu-btn:hover .pause-menu-btn__indicator,
 .pause-menu-btn--selected .pause-menu-btn__indicator {
-  color: #00ffcc;
+  color: #f2c75c;
 }
 
 .pause-menu-footer {
-  font-size: 0.52rem;
+  font-size: 0.83rem;
   color: #7a7060;
   margin-top: 0.4rem;
 }
@@ -2136,8 +2236,7 @@ body,
   width: 100%;
   height: 100%;
   background: rgba(5, 7, 13, 0.85);
-  backdrop-filter: blur(3px);
-  z-index: 5000;
+    z-index: 5000;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2154,7 +2253,7 @@ body,
   flex-direction: column;
   gap: 1rem;
   box-sizing: border-box;
-  font-family: "Press Start 2P", monospace;
+  font-family: "Jersey 15", "Pixelify Sans", "Courier New", monospace;
   text-align: center;
 }
 
@@ -2178,10 +2277,10 @@ body,
 
 .new-game-confirm-modal__message {
   margin: 0;
-  font-size: 0.62rem;
+  font-size: 0.99rem;
   color: #e8dfc4;
   line-height: 1.6;
-  font-family: "Pixelify Sans", monospace;
+  font-family: "Jersey 15", "Pixelify Sans", monospace;
 }
 
 .new-game-confirm-modal__actions {
@@ -2194,8 +2293,8 @@ body,
 .new-game-confirm-btn {
   width: 100%;
   padding: 0.6rem;
-  font-family: "Press Start 2P", monospace;
-  font-size: 0.62rem;
+  font-family: "Jersey 15", "Pixelify Sans", "Courier New", monospace;
+  font-size: 0.99rem;
   cursor: pointer;
   border: 1px solid transparent;
   transition: all 150ms ease;

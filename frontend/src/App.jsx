@@ -9,6 +9,7 @@ import IntroCutscene from "./pages/IntroCutscene";
 import MainMenu from "./pages/MainMenu";
 import NewGameConfirmation from "./pages/NewGameConfirmation";
 import SettingsPanel, { DEFAULT_MASTER_VOLUME, DEFAULT_MUSIC_VOLUME, DEFAULT_SFX_VOLUME } from "./pages/SettingsPanel";
+import StudioSplash from "./pages/StudioSplash";
 import { audio } from "./game/audio/audioManager";
 import { SaveManager } from "./services/saveManager";
 
@@ -79,9 +80,6 @@ function App() {
 
   // Browsers block sound until the first click or key press
   useEffect(() => {
-    audio.playMusic("title");
-    audio.playAmbience("title");
-
     const unlock = () => audio.unlock();
     const playClick = (event) => {
       if (event.target.closest?.("button")) audio.sfx("select");
@@ -119,11 +117,10 @@ function App() {
     setHasSave(SaveManager.hasSave());
   }, []);
 
-  useEffect(() => {
-    const splashTimer = window.setTimeout(() => {
-      setShowTitleScreen(true);
-    }, 2600);
-    return () => window.clearTimeout(splashTimer);
+  const handleSplashDone = useCallback(() => {
+    setShowTitleScreen(true);
+    audio.playMusic("title");
+    audio.playAmbience("title");
   }, []);
 
   useEffect(() => {
@@ -347,14 +344,7 @@ function App() {
     );
   }
 
-  return (
-    <main className="splash-screen" aria-label="Spade Studios splash screen">
-      <div className="splash-screen__credit">
-        <p>Powered by</p>
-        <h1>Spade Studios</h1>
-      </div>
-    </main>
-  );
+  return <StudioSplash onDone={handleSplashDone} />;
 }
 
 export default App;

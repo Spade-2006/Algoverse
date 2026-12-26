@@ -1,32 +1,17 @@
+import { playNote } from "./instruments.js";
+import { createNoise, midiToHz, NOISE_SECONDS } from "./noise.js";
+
 /** Turns the recipes in sounds.js into sound, on any Web Audio context. */
 
-export const midiToHz = (note) => 440 * 2 ** ((note - 69) / 12);
-
-const NOISE_SECONDS = 2;
 const SILENT = 0.0001;
-const buffers = new WeakMap();
-
-/** Two seconds of hissing, made once for each context. */
-function noiseBuffer(context) {
-  if (!buffers.has(context)) {
-    const buffer = context.createBuffer(1, NOISE_SECONDS * context.sampleRate, context.sampleRate);
-    const samples = buffer.getChannelData(0);
-    for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
-    buffers.set(context, buffer);
-  }
-  return buffers.get(context);
-}
-
-export function createNoise(context) {
-  const source = context.createBufferSource();
-  source.buffer = noiseBuffer(context);
-  source.loop = true;
-  return source;
-}
 
 /** Plays one layer. `pitch` moves it by semitones, and `gain` makes it louder or quieter. */
 function playLayer(context, output, layer, at, pitch, gain) {
   const startAt = at + layer.start;
+  if (layer.instrument) {
+    playNote(context, output, layer.instrument, layer.note + pitch, startAt, layer.length, layer.gain * gain);
+    return;
+  }
   const endAt = startAt + layer.length;
   const isNoise = layer.hertz !== undefined;
   const hertz = (value) => (isNoise ? value : midiToHz(value)) * 2 ** (pitch / 12);
@@ -61,6 +46,18 @@ function playLayer(context, output, layer, at, pitch, gain) {
   envelope.gain.linearRampToValueAtTime(peak, loudAt);
   if (layer.hold) envelope.gain.setValueAtTime(peak, Math.max(loudAt, startAt + layer.length * layer.hold));
   envelope.gain.exponentialRampToValueAtTime(SILENT, endAt);
+
+  // A second voice, a little out of tune, makes a plain tone sound like a thing
+  if (!isNoise && layer.wave !== "sine") {
+    const twin = context.createOscillator();
+    twin.type = layer.wave;
+    twin.detune.value = 9;
+    twin.frequency.setValueAtTime(hertz(layer.note), startAt);
+    if (layer.to !== undefined) twin.frequency.exponentialRampToValueAtTime(hertz(layer.to), endAt);
+    twin.connect(envelope);
+    twin.start(startAt);
+    twin.stop(endAt + 0.05);
+  }
 
   pitched.connect(envelope).connect(output);
   source.start(startAt, isNoise ? Math.random() * NOISE_SECONDS : 0);

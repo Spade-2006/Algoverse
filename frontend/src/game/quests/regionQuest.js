@@ -1,16 +1,13 @@
 import Phaser from "phaser";
 import { audio } from "../audio/audioManager";
-import { makeClickable } from "../controls";
-import { CHANCES, forgive } from "./secondChances";
+import { freshStart } from "./freshStart";
 
-const FONT = '"Press Start 2P", monospace';
 // The pixel font's 8 looks like &, and its 2 like 8, so numbers use another one
-const NUMBER_FONT = 'Consolas, "Courier New", monospace';
-const PANEL_HEIGHT = 92;
+/** How far a puzzle reaches above and below its middle, for each step of its width. */
+const ABOVE = 0.2;
+const BELOW = 0.32;
+export const NUMBER_FONT = 'Consolas, "Courier New", monospace';
 const WALK_SPEED = 260;
-
-/** Which round of a quest a state belongs to. Quests have their own word for it. */
-const roundOf = ({ stage, hall, rank }) => stage ?? hall ?? rank;
 
 /** Paints a texture once and keeps it for the whole game. */
 export function ensureTexture(scene, name, width, height, paint) {
@@ -54,9 +51,8 @@ export function drawBranch(graphics, from, to, reach = 1, { edge, fill } = BARK)
  * reports its own save flags from `getProgress()`. The scene calls `open()` once
  * the quest before it is solved.
  *
- * Its `state` comes from the rules and is never changed in place. The ones before a mistake are
- * kept here, so that `handleLoss()` can take the mistake back. A quest that has its own way of
- * forgiving sets `chances` to null.
+ * Its `state` comes from the rules and is never changed in place. One mistake ends a round, and
+ * `handleLoss()` then starts it over with another puzzle.
  */
 export class RegionQuest {
   constructor(scene, panelColor) {
@@ -66,31 +62,16 @@ export class RegionQuest {
     this.isOpen = false;
     this.isWalking = false;
     this.typed = "";
-    this.rules = []; // what the Grandmaster says again when [H] is pressed
-    this.chances = CHANCES;
-    this.past = [];
+    this.rules = []; // what the Old Book says when [H] is pressed
+    this.hasLost = false;
 
     this.onKeyDown = (event) => {
-      if (event.key.toLowerCase() === "h") this.repeatRules();
-      else this.handleTyping(event);
+      if (event.key.toLowerCase() !== "h") this.handleTyping(event);
     };
     scene.input.keyboard.on("keydown", this.onKeyDown);
   }
 
-  get state() {
-    return this.currentState;
-  }
-
-  set state(next) {
-    if (this.currentState && roundOf(next) !== roundOf(this.currentState)) {
-      this.past = [];
-      if (this.chances !== null) this.chances = CHANCES;
-    }
-    if (next.phase !== "lost") this.past.push(next);
-    this.currentState = next;
-  }
-
-  /** Where the hero is needed next. The scene points there. */
+  /** Where the hero is needed next. Only the second and third hint tell. */
   goal() {
     return this.grandmaster;
   }
@@ -99,43 +80,32 @@ export class RegionQuest {
     return this.isWalking || this.scene.isDialogueActive;
   }
 
-  repeatRules() {
-    if (this.isActive && !this.isBusy() && this.rules.length > 0) this.scene.startDialogue(this.rules);
+  /** The puzzle is done, and the Code Trial isn't. */
+  get isWaitingForCode() {
+    return !!this.hasHeardLesson && !this.isSolved;
+  }
+
+  currentRules() {
+    return this.rules;
   }
 
   // ─── Mistakes ────────────────────────────────────────────────────────────
-  /** The state to go back to after a mistake, or nothing if there is no way back. */
-  beforeMistake() {
-    return this.past.at(-1);
-  }
-
-  /** Draws the state again after a mistake was taken back. */
-  showAgain() {
-    this.refresh();
-  }
-
   /**
-   * Explains a mistake. While there are chances left, it is then taken back. After that the
-   * round starts over, with `lostLines` to say so.
+   * Explains a mistake, and starts the round over with another puzzle. Everything that
+   * `lostLines` have to say is said only once; after that the `reason` is enough.
    */
-  handleLoss(reason, lostLines, restart) {
+  handleLoss(reason, lostLines, restart, whatNow = freshStart()) {
     const { scene } = this;
-    audio.sfx("wrong");
+    this.showMistake();
     scene.cameras.main.shake(300, 0.004);
-    const before = this.chances > 0 ? this.beforeMistake() : null;
-    if (!before) {
-      scene.startDialogue(lostLines, () => {
-        this.chances = CHANCES;
-        this.past = [];
-        restart();
-      });
-      return;
-    }
-    this.chances--;
-    scene.startDialogue([{ speaker: "Grandmaster", text: reason }, ...forgive(this.chances)], () => {
-      this.state = before;
-      this.showAgain();
-    });
+    const lines = this.hasLost ? [{ speaker: "Grandmaster", text: reason }] : lostLines;
+    this.hasLost = true;
+    scene.startDialogue([...lines, ...whatNow], restart);
+  }
+
+  showMistake() {
+    this.roundId++;
+    audio.sfx("wrong");
   }
 
   // ─── World ───────────────────────────────────────────────────────────────
@@ -213,39 +183,29 @@ export class RegionQuest {
   }
 
   // ─── Panel ───────────────────────────────────────────────────────────────
+  /** What the panel says. The keys in `panelHelp` are also what a phone shows as buttons. */
   createPanel() {
-    const text = (size, color, font = NUMBER_FONT) => this.scene.add.text(0, 0, "", { fontFamily: font, fontStyle: font === FONT ? "" : "bold", fontSize: size, color, align: "center" })
-      .setOrigin(0.5, 0).setScrollFactor(0).setDepth(5001);
-    this.panel = this.scene.add.graphics().setScrollFactor(0).setDepth(5000);
-    this.panelTitle = text("14px", "#e8a0a8");
-    this.panelMain = text("26px", "#ffffff");
-    this.panelHelp = text("9px", "#7ff4ff", FONT);
-    [this.panelTitle, this.panelHelp].forEach(makeClickable);
+    this.panelTitle = { text: "" };
+    this.panelMain = { text: "" };
+    this.panelHelp = { text: "" };
+    this.roundId = 0;
+    this.tension = 0;
   }
 
   updatePanel() {
-    const [title, main, help] = this.isActive ? this.describePanel() : ["", "", ""];
-    const hearts = this.chances ? `     ${"♥".repeat(this.chances)}` : "";
-    this.panelTitle.setText(this.isActive ? `${title}${hearts}     [H] Rules` : "");
-    this.panelMain.setText(main);
-    this.panelHelp.setText(help);
-    this.layout();
-  }
+    const { hud } = this.scene;
+    const lines = this.isActive ? this.describePanel() : ["", "", ""];
+    const [title, main, help] = lines;
+    const roundOf = (text) => text.split(/ {3,}/)[0];
+    if (roundOf(title) !== roundOf(this.panelTitle.text)) this.roundId++; // the third hint is for one puzzle only
+    this.panelTitle.text = title;
+    this.panelMain.text = main;
+    this.panelHelp.text = help;
 
-  layout() {
-    const { scene } = this;
-    const { width, height } = scene.scale;
-    const top = height / 2 - height / scene.cameras.main.zoom / 2 + 14;
-    const boxWidth = Math.max(this.panelTitle.width, this.panelMain.width, this.panelHelp.width, 380) + 40;
-
-    this.panel.clear();
-    if (this.isActive) {
-      this.panel.fillStyle(0x14060a, 0.94).fillRoundedRect(width / 2 - boxWidth / 2, top, boxWidth, PANEL_HEIGHT, 8);
-      this.panel.lineStyle(2, this.panelColor, 1).strokeRoundedRect(width / 2 - boxWidth / 2, top, boxWidth, PANEL_HEIGHT, 8);
-    }
-    this.panelTitle.setPosition(width / 2, top + 11);
-    this.panelMain.setPosition(width / 2, top + 32);
-    this.panelHelp.setPosition(width / 2, top + 70);
+    const [, at, count] = title.match(/(\d+) OF (\d+)/) ?? [];
+    this.tension = !this.isActive ? 0 : at && at === count ? 2 : 1;
+    if (this.isActive) hud.showPanel(this, lines, this.panelColor);
+    else hud.hidePanel(this);
   }
 
   // ─── Typing ──────────────────────────────────────────────────────────────
@@ -276,16 +236,19 @@ export class RegionQuest {
     const camera = scene.cameras.main;
     this.isActive = true;
     this.typed = "";
-    if (this.chances !== null) this.chances = CHANCES;
     this.previousZoom = camera.zoom;
 
-    // Each puzzle needs a view about 0.64 times as high as it is wide, so low screens zoom out further
-    const { width, height } = scene.scale;
-    camera.setZoom(Math.min(camera.zoom, width / viewWidth, height / (viewWidth * 0.64)));
     camera.stopFollow();
-    camera.pan(centerX, centerY, 600, "Sine.easeInOut");
-    scene.layoutUI();
     this.refresh();
+    // The window of the puzzle is drawn first, because the puzzle has to fit below it
+    scene.events.once("postupdate", () => {
+      if (!this.isActive) return;
+      const { width, height } = scene.scale;
+      const top = scene.hud.panelBottom();
+      camera.setZoom(Math.min(camera.zoom, width / viewWidth, (height - top) / (viewWidth * (ABOVE + BELOW))));
+      const lowest = centerY - viewWidth * ABOVE + (height / 2 - top) / camera.zoom;
+      camera.pan(centerX, Math.min(centerY, lowest), 600, "Sine.easeInOut");
+    });
   }
 
   closePuzzle() {
@@ -293,7 +256,6 @@ export class RegionQuest {
     this.isActive = false;
     camera.setZoom(this.previousZoom);
     camera.startFollow(this.scene.player, true, 0.12, 0.12);
-    this.scene.layoutUI();
     this.refresh();
   }
 

@@ -274,18 +274,6 @@ export class PathsQuest extends RegionQuest {
     this.handleLoss(reason, lines.lost(reason, state.slip.reason === "misheard"), () => this.startTrail(state.stage));
   }
 
-  /** What was misheard only shows at the end, so everything from there on is asked again. */
-  beforeMistake() {
-    const { slip, at, order, answers } = this.state;
-    if (slip.reason !== "misheard") return super.beforeMistake();
-    const isBefore = (i) => order.includes(i) && order.indexOf(i) < order.indexOf(at);
-    return { ...this.state, phase: "asking", slip: null, answers: answers.map((said, i) => (isBefore(i) ? said : null)) };
-  }
-
-  showAgain() {
-    this.walkToPlace();
-  }
-
   finishTrail() {
     const { scene } = this;
     const next = this.state.stage + 1;

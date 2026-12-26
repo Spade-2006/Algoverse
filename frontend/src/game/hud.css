@@ -1,0 +1,512 @@
+/* Everything that is written over the game: parchment for words, wood and gold for puzzles, a book for hints. */
+
+.hud {
+  --gold: #d9ac45;
+  --ink: #33200f;
+  --wood: #2b1a0f;
+  position: absolute;
+  z-index: 20;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  color: #f6ead0;
+  font: 400 1.05rem/1.35 "Jersey 15", "Pixelify Sans", "Courier New", monospace;
+  user-select: none;
+}
+
+.hud [hidden] {
+  display: none !important;
+}
+
+/* ── Keys ── */
+.hud-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  white-space: nowrap;
+}
+
+.hud-key {
+  min-width: 1.75rem;
+  height: 1.7rem;
+  border: 2px solid #1b0f07;
+  border-radius: 3px;
+  padding: 0 0.4rem;
+  background: linear-gradient(#f7e4b0, #dcb766 60%, #b98a3a);
+  box-shadow: 0 3px 0 #6f4a18, inset 0 0 0 1px #fff3c9;
+  color: #2a1808;
+  font: 700 0.95rem/1 Consolas, "Courier New", monospace; /* the pixel font's 2 looks like an 8 */
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.hud-key:hover {
+  filter: brightness(1.12);
+}
+
+.hud-key:active {
+  transform: translateY(3px);
+  box-shadow: inset 0 0 0 1px #fff3c9;
+}
+
+/* ── Prompts ── */
+.hud-prompt,
+.hud-message,
+.hud-notice {
+  position: absolute;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  border: 2px solid var(--gold);
+  outline: 3px solid var(--wood);
+  padding: 0.5rem 1rem;
+  background: linear-gradient(#4a2e18, #301c0e);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+  font-size: 1.15rem;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  animation: hud-rise 180ms ease-out;
+}
+
+.hud-prompt { bottom: 3rem; }
+.hud-message { bottom: 7rem; }
+.hud-notice { top: 1rem; }
+
+/* ── The aim ── */
+.hud-scroll {
+  position: absolute;
+  top: 0.9rem;
+  left: 0.9rem;
+  display: grid;
+  gap: 0.15rem;
+  max-width: min(19rem, 44vw);
+  border: 2px solid #8a6330;
+  border-width: 5px 2px;
+  padding: 0.5rem 0.9rem 0.6rem;
+  background: linear-gradient(#e2c78d, #f0dcab 14%, #ecd5a0 86%, #cfae6e);
+  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.45);
+  color: var(--ink);
+  font-size: 1rem;
+}
+
+.hud-scroll strong {
+  color: #7d2417;
+  font: 400 1.45rem/1 "Jacquard 24", "Jersey 15", "Pixelify Sans", serif;
+}
+
+.hud-scroll .hud-action {
+  margin-top: 0.3rem;
+  font-size: 0.9rem;
+}
+
+.hud-scroll .hud-key {
+  height: 1.45rem;
+  min-width: 1.5rem;
+}
+
+/* ── An open puzzle ── */
+.hud-panel {
+  --trim: var(--gold);
+  position: absolute;
+  top: 0.7rem;
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  gap: 0.4rem;
+  min-width: min(30rem, 94vw);
+  max-width: calc(100vw - 15rem);
+  border: 3px solid var(--trim);
+  outline: 4px solid #1a0f08;
+  padding: 0.55rem 1.3rem 0.7rem;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 58px, rgba(0, 0, 0, 0.28) 58px 60px),
+    repeating-linear-gradient(1deg, rgba(255, 214, 150, 0.04) 0 2px, transparent 2px 7px),
+    linear-gradient(#54351c, #38210f);
+  box-shadow: 0 0 0 7px rgba(26, 15, 8, 0.6), 0 10px 26px rgba(0, 0, 0, 0.6), inset 0 0 26px rgba(0, 0, 0, 0.45);
+  transform: translateX(-50%);
+  text-align: center;
+}
+
+.hud-panel__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem 0.9rem;
+}
+
+.hud-panel__round {
+  color: var(--trim);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  filter: brightness(1.15);
+}
+
+.hud-runes {
+  display: inline-flex;
+  gap: 0.45rem;
+}
+
+.hud-runes i {
+  width: 0.7rem;
+  height: 0.7rem;
+  border: 2px solid #8d6d3a;
+  background: #1d1108;
+  transform: rotate(45deg);
+}
+
+.hud-runes .is-done {
+  border-color: #ffe9a6;
+  background: var(--gold);
+}
+
+.hud-runes .is-now {
+  border-color: #fff;
+  background: var(--trim);
+  box-shadow: 0 0 9px var(--trim);
+  animation: hud-pulse 1.3s ease-in-out infinite;
+}
+
+.hud-facts {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.35rem;
+}
+
+.hud-facts span {
+  border: 1px solid rgba(217, 172, 69, 0.55);
+  padding: 0.05rem 0.55rem;
+  background: rgba(0, 0, 0, 0.35);
+  font-size: 0.95rem;
+}
+
+.hud-panel__main {
+  color: #fff8e4;
+  font: 700 1.35rem/1.25 Consolas, "Courier New", monospace;
+  text-shadow: 0 2px 0 #160b04;
+}
+
+.hud-panel__help {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem 1.1rem;
+  font-size: 1rem;
+}
+
+.hud-panel.is-right { animation: hud-right 700ms ease-out; }
+.hud-panel.is-wrong { animation: hud-wrong 420ms ease-out; }
+.hud-pop { animation: hud-pop 200ms ease-out; }
+
+/* ── Dialogue ── */
+.hud-dialogue {
+  --speaker: #6b4526;
+  position: absolute;
+  bottom: 1.6rem;
+  left: 50%;
+  display: flex;
+  width: min(52rem, calc(100vw - 2rem));
+  min-height: 8.6rem;
+  border: 3px solid #7d5527;
+  outline: 4px solid var(--wood);
+  padding: 1rem 1.3rem 2.7rem 9.4rem;
+  background:
+    radial-gradient(circle at 12% 90%, rgba(122, 78, 30, 0.28), transparent 32%),
+    radial-gradient(circle at 92% 8%, rgba(122, 78, 30, 0.3), transparent 28%),
+    linear-gradient(#f3e1b4, #e6cb90);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6), inset 0 0 34px rgba(110, 66, 22, 0.35);
+  color: var(--ink);
+  transform: translateX(-50%);
+  animation: hud-rise 200ms ease-out;
+}
+
+.hud-portrait {
+  position: absolute;
+  bottom: 0.9rem;
+  left: 1.1rem;
+  display: grid;
+  place-items: center;
+  width: 7.2rem;
+  height: 7.2rem;
+  border: 4px solid var(--gold);
+  outline: 3px solid var(--wood);
+  background: var(--speaker) center / cover no-repeat;
+  box-shadow: 0 5px 12px rgba(0, 0, 0, 0.45), inset 0 0 22px rgba(0, 0, 0, 0.55);
+  color: #fff4d2;
+  font: 400 5rem/1 "Jacquard 24", "Jersey 15", "Pixelify Sans", serif;
+}
+
+.hud-portrait--grandmaster {
+  background-color: #35274f;
+  background-position: 54% 27.5%;
+  background-size: 270%;
+}
+
+.hud-portrait--hero {
+  background-color: #2a4a63;
+  background-position: 49% 8.4%;
+  background-size: 602%;
+  image-rendering: pixelated;
+}
+
+.hud-speaker {
+  display: inline-block;
+  margin-bottom: 0.3rem;
+  padding: 0.1rem 0.7rem 0.15rem;
+  background: var(--speaker);
+  color: #fff8e6;
+  letter-spacing: 0.06em;
+}
+
+.hud-dialogue p {
+  margin: 0;
+  font-size: 1.3rem;
+  line-height: 1.35;
+}
+
+.hud-dialogue__next {
+  position: absolute;
+  right: 1.1rem;
+  bottom: 0.7rem;
+  display: flex;
+  gap: 1rem;
+  font-size: 0.9rem;
+  opacity: 0.65;
+}
+
+.hud-dialogue__next.is-ready { opacity: 1; }
+.hud-dialogue__next.is-ready .hud-action:first-child { animation: hud-nod 900ms ease-in-out infinite; }
+
+/* ── Title cards ── */
+.hud-card {
+  position: absolute;
+  top: 34%;
+  left: 0;
+  right: 0;
+  padding: 1.6rem 1rem;
+  background: linear-gradient(90deg, transparent, rgba(8, 6, 16, 0.78) 25% 75%, transparent);
+  text-align: center;
+  animation: hud-card 3.9s ease-in-out both;
+}
+
+.hud-card h2 {
+  margin: 0;
+  color: #ffdf8c;
+  font: 400 clamp(2.4rem, 6vw, 4.6rem)/1 "Jacquard 24", "Jersey 15", "Pixelify Sans", serif;
+  text-shadow: 0 3px 0 #4c2c08, 0 0 26px rgba(255, 196, 84, 0.5);
+}
+
+.hud-card i {
+  display: block;
+  width: min(24rem, 60vw);
+  height: 2px;
+  margin: 0.7rem auto;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+}
+
+.hud-card p {
+  margin: 0;
+  color: #e9dcc0;
+  font-size: 1.25rem;
+}
+
+/* ── The Old Book ── */
+.hud-book {
+  position: absolute;
+  z-index: 5;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(8, 5, 12, 0.66);
+  pointer-events: auto;
+}
+
+.hud-book__paper {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: min(60rem, 100%);
+  max-height: 100%;
+  overflow: auto;
+  border: 9px solid #4a2412;
+  outline: 3px solid var(--gold);
+  background:
+    linear-gradient(90deg, transparent 46%, rgba(66, 34, 8, 0.45) 50%, transparent 54%),
+    radial-gradient(circle at 8% 95%, rgba(122, 78, 30, 0.35), transparent 30%),
+    linear-gradient(#f2dfb0, #e2c587);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8);
+  color: var(--ink);
+}
+
+.hud-book__paper.is-new {
+  animation: hud-open 240ms ease-out;
+}
+
+.hud-page {
+  padding: 1.3rem 1.9rem 1.2rem;
+}
+
+.hud-page h3 {
+  margin: 0 0 0.7rem;
+  border-bottom: 2px solid rgba(122, 36, 23, 0.4);
+  color: #7d2417;
+  font: 400 2.1rem/1.1 "Jacquard 24", "Jersey 15", "Pixelify Sans", serif;
+}
+
+.hud-page p {
+  margin: 0 0 0.6rem;
+  font-size: 1.1rem;
+}
+
+.hud-page .is-hero {
+  margin-left: 1.2rem;
+  color: #35597a;
+  font-size: 1rem;
+}
+
+.hud-page small {
+  display: block;
+  margin-top: 0.6rem;
+  opacity: 0.75;
+}
+
+.hud-hint {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  min-height: 4rem;
+  margin-bottom: 0.7rem;
+  border: 1px dashed rgba(94, 56, 18, 0.45);
+  padding: 0.5rem 0.8rem;
+  opacity: 0.6;
+}
+
+.hud-hint.is-next { opacity: 1; }
+
+.hud-hint.is-open {
+  display: block;
+  border-style: solid;
+  background: rgba(255, 249, 226, 0.5);
+  opacity: 1;
+}
+
+.hud-hint strong { color: #7d2417; }
+.hud-hint p { margin: 0.1rem 0 0; }
+
+.hud-seal {
+  flex: none;
+  width: 3rem;
+  height: 3rem;
+  border: 0;
+  border-radius: 48% 52% 46% 54% / 53% 47% 55% 45%;
+  background: radial-gradient(circle at 35% 30%, #e05b49, #a3231a 55%, #701109);
+  box-shadow: 0 3px 5px rgba(60, 10, 0, 0.55), inset 0 0 0 4px rgba(90, 8, 4, 0.45);
+  color: #ffdccb;
+  font: 400 1.7rem/1 "Jacquard 24", "Jersey 15", "Pixelify Sans", serif;
+}
+
+.hud-hint.is-next .hud-seal { cursor: pointer; }
+.hud-hint.is-next .hud-seal:hover { filter: brightness(1.2); }
+
+.hud-book__close { margin-top: 0.8rem; }
+
+/* ── Small windows, and fingers ── */
+@media (max-width: 62rem), (max-height: 34rem) {
+  .hud { font-size: 0.9rem; }
+  .hud-panel { max-width: calc(100vw - 9rem); padding: 0.4rem 0.8rem 0.5rem; }
+  .hud-panel__main { font-size: 1.2rem; }
+  .hud-panel__help { font-size: 0.9rem; }
+  .hud-dialogue { min-height: 6.4rem; padding: 0.6rem 1rem 0.7rem 6.8rem; bottom: 0.8rem; }
+  .hud-dialogue p { font-size: 1.05rem; }
+  .hud-portrait { width: 5.2rem; height: 5.2rem; bottom: 0.6rem; left: 0.7rem; font-size: 3.6rem; }
+  .hud-dialogue__next { position: static; margin-left: auto; align-self: flex-end; }
+  .hud-page { padding: 0.8rem 1.1rem; }
+  .hud-page p, .hud-scroll { font-size: 0.95rem; }
+  .hud-hint { min-height: 3rem; margin-bottom: 0.4rem; }
+  .hud-seal { width: 2.4rem; height: 2.4rem; }
+}
+
+/* A low window needs its height for the puzzle */
+@media (max-height: 30rem) {
+  .hud-panel { width: max-content; max-width: calc(100vw - 14rem); padding: 0.2rem 0.7rem 0.3rem; }
+  .hud-panel__main { margin: 0.1rem 0; font-size: 1.05rem; }
+  .hud-panel .hud-key { min-width: 1.3rem; height: 1.3rem; padding: 0 0.3rem; font-size: 0.75rem; line-height: 1.2rem; }
+}
+
+@media (max-width: 40rem) {
+  .hud-book__paper { grid-template-columns: 1fr; }
+}
+
+/* On a phone the keys are big buttons at the edge: see GameControls.jsx */
+@media (pointer: coarse) {
+  .hud-panel__help,
+  .hud-panel__top .hud-action,
+  .hud-scroll .hud-action,
+  .hud-dialogue__next,
+  .hud-notice,
+  .hud-prompt:has(.hud-key) { display: none; }
+  .hud-dialogue { bottom: 4.4rem; }
+}
+
+@keyframes hud-rise { from { opacity: 0; translate: 0 12px; } }
+@keyframes hud-pop { 0% { scale: 0.94; } 60% { scale: 1.05; } }
+@keyframes hud-open { from { opacity: 0; scale: 0.9 0.96; } }
+@keyframes hud-pulse { 50% { scale: 1.25; } }
+@keyframes hud-nod { 50% { translate: 0 3px; } }
+@keyframes hud-right { 25% { border-color: #a8f0a0; box-shadow: 0 0 40px 8px rgba(110, 230, 110, 0.75); } }
+@keyframes hud-wrong {
+  20%, 60% { translate: -9px 0; border-color: #ff6a55; }
+  40%, 80% { translate: 9px 0; border-color: #ff6a55; }
+}
+@keyframes hud-card {
+  0%, 100% { opacity: 0; }
+  18%, 80% { opacity: 1; }
+  0% { letter-spacing: 0.12em; }
+  18% { letter-spacing: 0.02em; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hud *, .hud { animation: none !important; }
+  .hud-sparks { display: none; }
+}
+
+/* ── Light and mood of each place ── */
+.hud::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 46%, transparent 48%, var(--shade, rgba(10, 6, 24, 0.55)) 118%);
+}
+
+.hud[data-place="DungeonScene"] { --shade: rgba(5, 2, 10, 0.95); }
+.hud[data-place="TempleOfEchoesScene"] { --shade: rgba(6, 5, 28, 0.9); }
+.hud[data-place="VerdantArborScene"] { --shade: rgba(4, 22, 14, 0.8); }
+.hud[data-place="PaperIslesScene"] { --shade: rgba(8, 20, 46, 0.55); }
+.hud[data-place="SaltRoadsScene"] { --shade: rgba(74, 32, 10, 0.5); }
+.hud[data-place="LongWaterScene"] { --shade: rgba(18, 26, 66, 0.6); }
+
+.hud-sparks {
+  position: absolute;
+  top: 42%;
+  left: 50%;
+}
+
+.hud-sparks i {
+  position: absolute;
+  width: 0.55rem;
+  height: 0.55rem;
+  background: #ffe08a;
+  box-shadow: 0 0 8px #ffb52e;
+  animation: hud-spark 1.1s var(--wait) cubic-bezier(0.1, 0.7, 0.4, 1) both;
+}
+
+.hud-sparks i:nth-child(3n) { background: #a8f0a0; box-shadow: 0 0 8px #4fcf5a; }
+.hud-sparks i:nth-child(4n) { width: 0.35rem; height: 0.35rem; background: #fff; }
+
+@keyframes hud-spark {
+  0% { opacity: 0; translate: 0 0; rotate: 0deg; }
+  10% { opacity: 1; }
+  100% { opacity: 0; translate: var(--x) calc(var(--y) + 4rem); rotate: 200deg; }
+}

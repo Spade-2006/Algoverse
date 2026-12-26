@@ -7,9 +7,13 @@ import grandmasterImage  from "../../../../assets/characters/grandmaster/grandma
 import { gameEvents }    from "../events/gameEvents";
 import { audio }         from "../audio/audioManager";
 import { Footsteps }     from "../audio/footsteps";
+import { Atmosphere }    from "../atmosphere";
 import { PROPS, addProp } from "../quests/props";
-import { makeClickable, wayToPointer } from "../controls";
-import { Guide, KeyReport } from "../guide";
+import { wayToPointer } from "../controls";
+import { aimOf, OldBook, pageOf } from "../hints/oldBook";
+import { Hud } from "../hud";
+import { KeyReport } from "../keyReport";
+import { Speech } from "../speech";
 
 // ─── Directional row mapping ──────────────────────────────────────────────────
 const DIRECTIONS = {
@@ -41,22 +45,6 @@ const ALPHA_THRESHOLD = 10;
 // Solid physics body in normalized space
 const BODY_W = 110;
 const BODY_H = 180;
-
-// Typewriter text animation speed (ms per character)
-const TYPEWRITER_SPEED = 24;
-const CHARS_PER_SYLLABLE = 3;
-
-/** Whether the word at this place is all in capitals. */
-const isShouted = (text, at) => /^[^a-z]*[A-Z]{2}[^a-z]*$/.test(text.slice(text.lastIndexOf(" ", at) + 1).split(" ")[0]);
-
-const SPEAKER_COLORS = {
-  GRANDMASTER: "#f0e0a0", ECHO: "#c9a3ff", LEAVES: "#a6e07a", LANTERNS: "#ffc457", BIRD: "#8fd0ff", DUCK: "#b4b9c4",
-  SIGNPOST: "#e8b878", "RED POSTMASTER": "#ff8a7a", "BLUE POSTMASTER": "#8ab4ff",
-  "A CLERK": "#ffb3d1", "ANOTHER CLERK": "#a9e6c4",
-  "CAPTAIN OF ELEVEN": "#ffb07a", "CAPTAIN OF ONE": "#7fe0d8",
-  TOLLKEEPER: "#f2a65a", GOAT: "#ffffff", HOST: "#c8ec8a", ACCOUNTANT: "#9fd8b0", NEIGHBOUR: "#ff9d8a", "OTHER NEIGHBOUR": "#8fc7de",
-  GOOSE: "#ffffff", COOPER: "#e2b27a", MAYBE: "#d5b89a", "THE DOOR": "#7fc4e8",
-};
 
 // ─── Safe Bounding Box Helper ─────────────────────────────────────────────────
 function getFrameBounds(scene, frameIndex) {
@@ -178,9 +166,6 @@ export class RegionScene extends Phaser.Scene {
     this.currentDialogue    = [];
     this.currentDialogueIdx = 0;
     this.onDialogueEnd      = null;
-    this.typewriterTimer    = null;
-    this.typewriterFullText = "";
-    this.isTypewriterDone   = false;
     this.quests             = [];
   }
 
@@ -206,6 +191,7 @@ export class RegionScene extends Phaser.Scene {
     this.cameras.main.setAlpha(1);
     this.cameras.main.fadeIn(800, 0, 0, 0);
     this.input.keyboard.enabled = true;
+    this.atmosphere = new Atmosphere(this);
   }
 
   createHeroTextures() {
@@ -265,6 +251,7 @@ export class RegionScene extends Phaser.Scene {
 
   addScenery(type, x, y) {
     const image = addProp(this, type, x, y);
+    this.atmosphere.addLight(type, x, y);
     if (PROPS[type].solid) this.addBlock(x, y - 14, image.displayWidth * 0.45, 16);
     return image;
   }
@@ -284,13 +271,12 @@ export class RegionScene extends Phaser.Scene {
     this.fKey     = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.F);
     this.xKey     = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.X);
 
-    makeClickable(this.promptTextUI);
     this.isWalkingToPointer = false;
     this.input.on("pointerdown", (pointer, under) => this.handlePointer(pointer, under));
-    this.guide = new Guide(this);
     this.keyReport = new KeyReport();
     this.footsteps = new Footsteps((x, y) => this.groundAt(x, y));
-    this.events.on("postupdate", this.updateGuide, this);
+    this.input.keyboard.on("keydown-H", (event) => this.openBook(event));
+    this.events.on("postupdate", this.updateWindows, this);
   }
 
   /** A click or a tap: the next words, something in an open puzzle, or a place to walk to. */
@@ -309,25 +295,52 @@ export class RegionScene extends Phaser.Scene {
   }
 
   goal() {
-    const next = this.quests.find((quest) => !quest.isSolved);
+    const next = this.nextQuest();
     return next ? next.goal() : this.wayOn();
+  }
+
+  nextQuest() {
+    return this.quests.find((quest) => !quest.isSolved);
+  }
+
+  // ─── The Old Book ──────────────────────────────────────────────────────────
+  /** The page for where the hero is now. Quest 2 has one of its own: see PlainsOfOriginsScene. */
+  bookPage() {
+    const active = this.quests.find((quest) => quest.isActive);
+    if (active) return active.isBusy() ? null : pageOf(active);
+    const next = this.nextQuest();
+    if (!next && !this.wayOn()) return null;
+    return { id: next?.challengeId ?? `road-${this.scene.key}`, isLesson: next?.isWaitingForCode, goal: this.goal() };
+  }
+
+  openBook(event) {
+    if (this.isDialogueActive || this.isEncounterActive || this.isTransitioning || this.isCodeTrialOpen) return;
+    const page = this.bookPage();
+    if (page) this.book.open(page, event);
+  }
+
+  /** What the scroll in the corner says: what to do, but not where. */
+  aim() {
+    const page = this.bookPage();
+    return page && !page.isPuzzle ? aimOf(page) : null;
   }
 
   /** The keys that mean something now, as they are written on the screen. */
   currentHelp() {
     if (this.isDialogueActive) return "[ENTER] Next   [SPACE] Skip";
     const active = this.quests.find((quest) => quest.isActive);
-    if (active) return `${active.panelHelp.text}   [H] Rules`;
-    return this.promptTextUI.visible ? this.promptTextUI.text : "";
+    if (active) return `${active.panelHelp.text}   [H] Hints`;
+    return `${this.promptTextUI.visible ? this.promptTextUI.text : ""}   [H] Hints`;
   }
 
-  updateGuide() {
+  updateWindows() {
     const { center, bottom } = this.player.body;
     this.footsteps.update({ x: center.x, y: bottom });
     const isBusy = this.isDialogueActive || this.isEncounterActive || this.isTransitioning || this.isCodeTrialOpen || this.isPuzzleOpen();
-    this.guide.update(isBusy ? null : this.goal());
+    this.hud.showAim(isBusy || this.isInterlude ? null : this.aim());
     const typing = this.quests.find((quest) => quest.isActive)?.canType() ?? false;
-    this.keyReport.update(this.isCodeTrialOpen || this.isTransitioning ? "" : this.currentHelp(), typing && !this.isDialogueActive);
+    const isSilent = this.isCodeTrialOpen || this.isTransitioning || this.book.isOpen;
+    this.keyReport.update(isSilent ? "" : this.currentHelp(), typing && !this.isDialogueActive && !isSilent);
   }
 
   /** In story order: each quest opens when the one before it is solved. */
@@ -347,9 +360,6 @@ export class RegionScene extends Phaser.Scene {
     this.cameras.main.setBounds(0, 0, map.widthInPixels, map.heightInPixels);
     this.cameras.main.setZoom(1.23);
     this.cameras.main.startFollow(this.player, true, 0.12, 0.12);
-
-    this.layoutUI();
-    this.scale.on("resize", this.layoutUI, this);
   }
 
   listenForTrials() {
@@ -366,7 +376,6 @@ export class RegionScene extends Phaser.Scene {
       this.events.off("destroy", cleanup);
       gameEvents.off("code-trial-passed", handleCodeTrialPassed);
       gameEvents.off("close-code-trial", handleReactCloseCodeTrial);
-      this.scale.off("resize", this.layoutUI, this);
       this.quests.forEach((quest) => quest.destroy());
     };
     this.events.once("shutdown", cleanup);
@@ -408,135 +417,16 @@ export class RegionScene extends Phaser.Scene {
     });
   }
 
-  // ─── Location Title Card ───────────────────────────────────────────────────
+  // ─── Windows ───────────────────────────────────────────────────────────────
   showTitleCard(title, subtitle) {
-    const { width, height } = this.scale;
-
-    const titleText = this.add.text(width / 2, height / 2 - 20, title, {
-      fontFamily: '"Press Start 2P", monospace',
-      fontSize: "18px",
-      color: "#d2b978",
-      stroke: "#3a2e14",
-      strokeThickness: 4,
-      shadow: { offsetX: 0, offsetY: 0, color: "#ffcc6640", blur: 18, fill: true },
-    });
-    titleText.setOrigin(0.5, 0.5);
-    titleText.setScrollFactor(0);
-    titleText.setDepth(4000);
-    titleText.setAlpha(0);
-
-    const subtitleText = this.add.text(width / 2, height / 2 + 16, subtitle, {
-      fontFamily: '"Press Start 2P", monospace',
-      fontSize: "10px",
-      color: "#e6d9ae",
-      stroke: "#2a210e",
-      strokeThickness: 4,
-    });
-    subtitleText.setOrigin(0.5, 0.5);
-    subtitleText.setScrollFactor(0);
-    subtitleText.setDepth(4000);
-    subtitleText.setAlpha(0);
-
-    this.tweens.add({
-      targets: [titleText, subtitleText],
-      alpha: 1,
-      duration: 800,
-      ease: "Power2",
-      onComplete: () => {
-        this.time.delayedCall(2200, () => {
-          this.tweens.add({
-            targets: [titleText, subtitleText],
-            alpha: 0,
-            duration: 800,
-            ease: "Power2",
-            onComplete: () => {
-              titleText.destroy();
-              subtitleText.destroy();
-            },
-          });
-        });
-      },
-    });
+    this.hud.showCard(title, subtitle);
   }
 
-  // ─── Prompts and dialogue ──────────────────────────────────────────────────
   createDialogueUI() {
-    // Screen positions are set in layoutUI()
-    this.dialogueBoxGraphics = this.add.graphics();
-    this.dialogueBoxGraphics.setScrollFactor(0);
-    this.dialogueBoxGraphics.setDepth(2000);
-    this.dialogueBoxGraphics.setVisible(false);
-
-    this.dialogueSpeakerUI = this.add.text(0, 0, "", {
-      fontFamily: '"Press Start 2P", monospace',
-      fontSize: "11px",
-      color: "#f0e0a0",
-    });
-    this.dialogueSpeakerUI.setScrollFactor(0);
-    this.dialogueSpeakerUI.setDepth(2001);
-    this.dialogueSpeakerUI.setVisible(false);
-
-    this.dialogueTextUI = this.add.text(0, 0, "", {
-      fontFamily: '"Press Start 2P", monospace',
-      fontSize: "9px",
-      color: "#e8dfc4",
-      lineSpacing: 4,
-    });
-    this.dialogueTextUI.setScrollFactor(0);
-    this.dialogueTextUI.setDepth(2001);
-    this.dialogueTextUI.setVisible(false);
-
-    this.dialogueIndicatorUI = this.add.text(0, 0, "ENTER  Continue        SPACE  Skip", {
-      fontFamily: '"Press Start 2P", monospace',
-      fontSize: "8px",
-      color: "#00e5ff",
-    });
-    this.dialogueIndicatorUI.setOrigin(1, 0);
-    this.dialogueIndicatorUI.setScrollFactor(0);
-    this.dialogueIndicatorUI.setDepth(2001);
-    this.dialogueIndicatorUI.setVisible(false);
-
-    this.promptTextUI = this.add.text(0, 0, "", {
-      fontFamily: '"Press Start 2P", monospace',
-      fontSize: "10px",
-      color: "#00e5ff",
-      backgroundColor: "#0d0f17dd",
-      padding: { x: 14, y: 8 },
-    });
-    this.promptTextUI.setOrigin(0.5, 0.5);
-    this.promptTextUI.setScrollFactor(0);
-    this.promptTextUI.setDepth(3000);
-    this.promptTextUI.setVisible(false);
-  }
-
-  // Camera zoom also scales fixed UI around the screen centre, so UI must stay
-  // inside the visible area (screen size / zoom), not the raw screen size.
-  layoutUI() {
-    const { width, height } = this.scale;
-    const zoom    = this.cameras.main.zoom || 1;
-    const visW    = width / zoom;
-    const visH    = height / zoom;
-    const centerX = width / 2;
-    const bottom  = height / 2 + visH / 2;
-
-    const boxW = Math.min(640, visW - 40);
-    const boxH = 125;
-    const boxX = centerX - boxW / 2;
-    const boxY = bottom - boxH - 20;
-
-    this.dialogueBoxGraphics.clear();
-    this.dialogueBoxGraphics.fillStyle(0x0d0f17, 0.92);
-    this.dialogueBoxGraphics.fillRoundedRect(boxX, boxY, boxW, boxH, 8);
-    this.dialogueBoxGraphics.lineStyle(2, 0x00e5ff, 0.7);
-    this.dialogueBoxGraphics.strokeRoundedRect(boxX, boxY, boxW, boxH, 8);
-
-    this.dialogueSpeakerUI.setPosition(boxX + 16, boxY + 10);
-    this.dialogueTextUI.setPosition(boxX + 16, boxY + 32);
-    this.dialogueTextUI.setWordWrapWidth(boxW - 32);
-    this.dialogueIndicatorUI.setPosition(boxX + boxW - 16, boxY + boxH - 16);
-
-    this.promptTextUI.setPosition(centerX, bottom - 60);
-    this.quests.forEach((quest) => quest.layout());
+    this.hud = Hud.of(this);
+    this.promptTextUI = this.hud.prompt;
+    this.speech = new Speech(this, this.hud);
+    this.book = new OldBook(this, this.hud);
   }
 
   openCodeTerminal(challengeId) {
@@ -557,62 +447,16 @@ export class RegionScene extends Phaser.Scene {
     this.onDialogueEnd        = onComplete;
 
     this.promptTextUI.setVisible(false);
-    this.dialogueBoxGraphics.setVisible(true);
-    this.dialogueSpeakerUI.setVisible(true);
-    this.dialogueTextUI.setVisible(true);
-    this.dialogueIndicatorUI.setVisible(true);
-
     this.displayDialogueEntry();
   }
 
   displayDialogueEntry() {
     const entry = this.currentDialogue[this.currentDialogueIdx];
-    if (!entry) return;
-
-    if (this.typewriterTimer) {
-      this.typewriterTimer.remove();
-      this.typewriterTimer = null;
-    }
-
-    const speakerName = entry.speaker.toUpperCase();
-    this.dialogueSpeakerUI.setText(speakerName);
-
-    this.dialogueSpeakerUI.setColor(SPEAKER_COLORS[speakerName] ?? "#00e5ff");
-
-    this.typewriterFullText = entry.text;
-    this.isTypewriterDone   = false;
-    this.dialogueTextUI.setText("");
-
-    audio.startLine(speakerName);
-    const words = entry.text;
-    let charIdx = 0;
-    this.typewriterTimer = this.time.addEvent({
-      delay: TYPEWRITER_SPEED,
-      repeat: this.typewriterFullText.length - 1,
-      callback: () => {
-        charIdx++;
-        if (charIdx % CHARS_PER_SYLLABLE === 1 && words[charIdx - 1] !== " ") audio.syllable(speakerName, isShouted(words, charIdx - 1));
-        this.dialogueTextUI.setText(this.typewriterFullText.substring(0, charIdx));
-        if (charIdx >= this.typewriterFullText.length) {
-          this.isTypewriterDone = true;
-          this.typewriterTimer  = null;
-        }
-      },
-    });
+    if (entry) this.speech.say(entry);
   }
 
   advanceDialogue() {
-    if (!this.isDialogueActive) return;
-
-    if (!this.isTypewriterDone) {
-      if (this.typewriterTimer) {
-        this.typewriterTimer.remove();
-        this.typewriterTimer = null;
-      }
-      this.dialogueTextUI.setText(this.typewriterFullText);
-      this.isTypewriterDone = true;
-      return;
-    }
+    if (!this.isDialogueActive || this.speech.finish()) return;
 
     this.currentDialogueIdx++;
     if (this.currentDialogueIdx < this.currentDialogue.length) {
@@ -652,19 +496,11 @@ export class RegionScene extends Phaser.Scene {
   }
 
   closeDialogue() {
-    if (this.typewriterTimer) {
-      this.typewriterTimer.remove();
-      this.typewriterTimer = null;
-    }
-
     this.isDialogueActive     = false;
     this.currentDialogue      = [];
     this.currentDialogueIdx   = 0;
 
-    this.dialogueBoxGraphics.setVisible(false);
-    this.dialogueSpeakerUI.setVisible(false);
-    this.dialogueTextUI.setVisible(false);
-    this.dialogueIndicatorUI.setVisible(false);
+    this.speech.end();
 
     if (typeof this.onDialogueEnd === "function") {
       const callback = this.onDialogueEnd;
@@ -696,6 +532,7 @@ export class RegionScene extends Phaser.Scene {
   updateQuests(feetX, feetY) {
     audio.playAmbience(this.regionMusic);
     audio.playMusic(this.quests.map((quest) => quest.musicAt(feetX, feetY)).find(Boolean) ?? this.regionMusic);
+    audio.setIntensity(this.quests.find((quest) => quest.isActive)?.tension ?? 0);
 
     for (const quest of this.quests) {
       if (!quest.isOpen) quest.open();

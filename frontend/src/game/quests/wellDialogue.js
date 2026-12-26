@@ -42,7 +42,7 @@ export const RULES = [
   hero("Easy. I stand at the first statue, and look along the row for a taller one. Then I go back for the second--"),
   gm("You may walk the row once."),
   hero("Why once?"),
-  gm("The floor is four hundred years old. It will forgive you one time."),
+  gm("The floor is four hundred years old. It will carry you one time."),
   hero("Then what do I do with the voices I haven't got an answer for?"),
   gm("What did you do with the questions, in the hall of masks?"),
   hero("...Put them on a pile."),
