@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { audio } from "../audio/audioManager";
 import { STAGE_COUNT, createLine, explainMistake, isArrival, place, pour, serve } from "../puzzles/waitingHall";
+import { withChoice } from "./choices";
 import { RegionQuest, ensureTexture } from "./regionQuest";
 import * as lines from "./waitingDialogue";
 
@@ -155,7 +156,7 @@ export class WaitingQuest extends RegionQuest {
     } else if (this.isBriefed) {
       this.begin();
     } else {
-      scene.startDialogue(lines.BRIEFING, () => {
+      scene.startDialogue(withChoice(lines.BRIEFING, "waiting"), () => {
         this.isBriefed = true;
         scene.triggerAutosave();
         this.begin();
@@ -199,7 +200,7 @@ export class WaitingQuest extends RegionQuest {
   place(side) {
     const count = this.state[side].length;
     if (!this.accept(place(this.state, side))) return;
-    audio.sfx("move");
+    audio.sfx("tablet");
     this.scene.tweens.add({ targets: this.held, ...this.slot(side, count), duration: MOVE_MS, ease: "Sine.easeIn" });
     this.scene.tweens.add({ targets: this.visitor, alpha: 0, duration: MOVE_MS });
     this.animate(MOVE_MS + 30);
@@ -212,7 +213,7 @@ export class WaitingQuest extends RegionQuest {
     if (!this.accept(pour(this.state, from))) return;
     moving.forEach((tablet, i) => {
       this.scene.time.delayedCall(i * POUR_GAP_MS, () => {
-        audio.sfx("select");
+        audio.sfx("tablet");
         tablet.setDepth(REGION.bottom + 40 + i);
         this.scene.tweens.add({ targets: tablet, ...this.slot(to, count + i), duration: MOVE_MS, ease: "Sine.easeInOut" });
       });
@@ -224,7 +225,7 @@ export class WaitingQuest extends RegionQuest {
     const tablet = this.tablets[side].at(-1);
     if (!this.accept(serve(this.state, side))) return;
     const { scene } = this;
-    audio.sfx("talk");
+    audio.sfx("bell");
     scene.tweens.add({ targets: tablet, x: DOOR.x, y: DOOR.y - 72, alpha: 0, duration: MOVE_MS * 2, ease: "Sine.easeIn" });
     scene.tweens.killTweensOf(this.leaver);
     this.leaver.setPosition(DOOR.x - 30, DOOR.y).setAlpha(0.8);
@@ -266,7 +267,7 @@ export class WaitingQuest extends RegionQuest {
     scene.triggerAutosave();
     scene.time.delayedCall(800, () => {
       scene.closeCodeTerminal();
-      audio.sfx("gate");
+      audio.sfx("fanfare");
       scene.time.delayedCall(700, () => scene.startDialogue(lines.CLOSED));
     });
   }

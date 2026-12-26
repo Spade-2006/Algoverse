@@ -13,7 +13,6 @@
 
 export const CRATER_COUNT = 8;
 export const PASS_COUNT = 2;
-export const SHIELD_STRENGTH = 2; // wrong shields it takes to break it
 export const LOOKS = 2;
 export const MAX_NUMBER = 99;
 export const DUCK = 2; // it looks like a 2
@@ -99,7 +98,6 @@ export function createField(pass = 0) {
     stumps: Array(CRATER_COUNT + 1).fill(null).with(0, 0), // nothing has happened before the first crater
     position: 1,      // the stump the hero stands at
     looks: [],        // stumps touched during this strike
-    shield: SHIELD_STRENGTH,
     phase: "carve",   // "carve" | "strike" | "held" | "broken"
     mistake: null,
   };
@@ -148,7 +146,7 @@ function diagnose({ damage, stumps, strikes, strike }, before, after) {
   return "other-ground";
 }
 
-/** Raises the shield between the two stumps that were touched. */
+/** Raises the shield between the two stumps that were touched. A wrong one breaks it. */
 export function raiseShield(state) {
   const { phase, looks, stumps, damage, strike, strikes } = state;
   if (phase !== "strike" || looks.length < LOOKS) return state;
@@ -159,8 +157,7 @@ export function raiseShield(state) {
     return { ...state, strike: strike + 1, looks: [], mistake: null };
   }
 
-  const shield = state.shield - 1;
-  return { ...state, shield, looks: [], mistake: diagnose(state, before, after), phase: shield === 0 ? "broken" : "strike" };
+  return { ...state, looks: [], mistake: diagnose(state, before, after), phase: "broken" };
 }
 
 export function explainMistake({ mistake, damage, stumps, strikes, strike }) {

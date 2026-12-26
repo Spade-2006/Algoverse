@@ -3,6 +3,7 @@ import { audio } from "../audio/audioManager";
 import {
   STAGE_COUNT, createPathState, explainMistake, claim, isAtWall, isTogether, walk,
 } from "../puzzles/circlingHall";
+import { withChoice } from "./choices";
 import { RegionQuest } from "./regionQuest";
 import * as lines from "./circlingDialogue";
 
@@ -172,7 +173,7 @@ export class CirclingQuest extends RegionQuest {
         this.stand(player);
         this.isWalking = false;
         scene.lastFacing = "right";
-        if (this.state.justMet) audio.sfx("reveal");
+        if (this.state.justMet) audio.sfx("echo");
       });
     });
   }
@@ -199,7 +200,7 @@ export class CirclingQuest extends RegionQuest {
     } else if (this.isBriefed) {
       this.begin();
     } else {
-      scene.startDialogue(lines.BRIEFING, () => {
+      scene.startDialogue(withChoice(lines.BRIEFING, "circling"), () => {
         this.isBriefed = true;
         scene.triggerAutosave();
         this.begin();
@@ -227,7 +228,7 @@ export class CirclingQuest extends RegionQuest {
       this.losePath();
       return;
     }
-    audio.sfx("move");
+    audio.sfx("whoosh");
     this.changeRoom(name === "back" ? LANE.left : LANE.right);
   }
 
@@ -278,7 +279,7 @@ export class CirclingQuest extends RegionQuest {
     scene.triggerAutosave();
     scene.time.delayedCall(800, () => {
       scene.closeCodeTerminal();
-      audio.sfx("gate");
+      audio.sfx("fanfare");
       scene.time.delayedCall(700, () => scene.startDialogue(lines.CIRCLED));
     });
   }

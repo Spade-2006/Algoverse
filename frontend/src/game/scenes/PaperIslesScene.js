@@ -1,10 +1,11 @@
 import Phaser from "phaser";
 import islesMapJson from "../../../../assets/maps/paper-isles/maps/paper-isles.json";
 import tilesetShore from "../../../../assets/maps/paper-isles/tilesets/shore.png";
-import tilesetDesert from "../../../../assets/maps/plains-of-origins/tilesets/Desert/8. Desert.png";
-import tilesetGrass from "../../../../assets/maps/plains-of-origins/tilesets/Grass/1. Grass and dirt.png";
-import tilesetWater from "../../../../assets/maps/plains-of-origins/tilesets/Water/2. Water.png";
+import tilesetDesert from "../../../../assets/maps/plains-of-origins/tilesets/Desert/8. Desert.webp";
+import tilesetGrass from "../../../../assets/maps/plains-of-origins/tilesets/Grass/1. Grass and dirt.webp";
+import tilesetWater from "../../../../assets/maps/plains-of-origins/tilesets/Water/2. Water.webp";
 import { audio } from "../audio/audioManager";
+import { groundFrom } from "../audio/footsteps";
 import { AfterYousQuest } from "../quests/afterYousQuest";
 import { ARRIVAL, GAPS } from "../quests/islesDialogue";
 import { FirstRoundQuest } from "../quests/firstRoundQuest";
@@ -12,6 +13,7 @@ import { LeastRopeQuest } from "../quests/leastRopeQuest";
 import { LooseIslesQuest } from "../quests/looseIslesQuest";
 import { PostmastersQuest } from "../quests/postmastersQuest";
 import { ensureTexture } from "../quests/regionQuest";
+import { growEdges } from "../atmosphere";
 import { RegionScene } from "./regionScene";
 
 const ARBOR_ROAD = { x: 1250, y: 190 };
@@ -133,9 +135,12 @@ export default class PaperIslesScene extends RegionScene {
 
     const map = this.make.tilemap({ key: "paper-isles" });
     const tiles = [["1. Grass and dirt", "ts-grass"], ["2. Water", "ts-water"], ["shore", "ts-shore"]].map(([name, key]) => map.addTilesetImage(name, key));
-    for (const name of ["Ground", "Paths", "Shore"]) map.createLayer(name, tiles, 0, 0);
+    const [, paths] = ["Ground", "Paths", "Shore"].map((name) => map.createLayer(name, tiles, 0, 0));
     this.bridges = map.createLayer("Bridges", tiles, 0, 0);
+    this.groundAt = groundFrom("grass", [[this.bridges, "wood"], [paths, "dirt"]]);
     const deep = map.createLayer("Deep", tiles, 0, 0).setCollisionByExclusion([-1, 0]).setVisible(false);
+    growEdges(this, map, (x, y) => (paths.getTileAt(x, y)?.index ?? 0) > 0, { name: "path-edges", grass: { sheet: "ts-grass", x: 37 * 32, y: 4 * 32 }, bank: "#4a3018" });
+    this.atmosphere.addWater((x, y) => (deep.getTileAt(x, y)?.index ?? 0) > 0);
 
     const { objects } = map.getObjectLayer("Isles");
     const find = (name) => objects.find((o) => o.name === name);
@@ -231,7 +236,7 @@ export default class PaperIslesScene extends RegionScene {
         if (model) this.bridges.putTileAt(model.index, column, row);
       }
     }
-    if (!isAlreadyBuilt) audio.sfx("gate");
+    if (!isAlreadyBuilt) audio.sfx("build");
   }
 
   wayOn() {

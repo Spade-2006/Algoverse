@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { audio } from "../game/audio/audioManager";
 import { CODEX_REGIONS } from "../codex/codexEntries";
 import { SaveManager } from "../services/saveManager";
 import CodeTrialOverlay from "./CodeTrialOverlay";
@@ -145,6 +146,7 @@ function AncientCodex({ onBack, progressionState }) {
   }, []);
 
   useEffect(() => {
+    audio.sfx("page");
     if (pageRef.current) pageRef.current.scrollTop = 0;
   }, [selectedId]);
 

@@ -1,4 +1,4 @@
-import { growRandomRoots, growRoots } from "./rootMaze.js";
+import { growFullRoots, growRandomRoots } from "./rootMaze.js";
 
 /**
  * Rules for the Lantern Tree (Verdant Arbor, Quest 12).
@@ -14,10 +14,10 @@ import { growRandomRoots, growRoots } from "./rootMaze.js";
  */
 
 const STAGES = [
-  { count: 5, tops: [3, 1, 0, 2, 4] },
-  { count: 8 },
-  { count: 9, isDark: true },
-  { count: 12, isDark: true },
+  { grow: () => growFullRoots(Math.random() < 0.3 ? 5 : 7) },
+  { grow: () => growRandomRoots(8) },
+  { grow: () => growRandomRoots(9), isDark: true },
+  { grow: () => growRandomRoots(12), isDark: true },
 ];
 export const STAGE_COUNT = STAGES.length;
 
@@ -35,9 +35,9 @@ function hangLanterns(knots) {
 }
 
 /** Random lanterns where the second one has something below it, so that going deep first is wrong. */
-function hangRandomLanterns(count) {
+function hangRandomLanterns(grow) {
   for (;;) {
-    const lanterns = hangLanterns(growRandomRoots(count));
+    const lanterns = hangLanterns(grow());
     if (lanterns[1].left !== null || lanterns[1].right !== null) return lanterns;
   }
 }
@@ -50,10 +50,9 @@ function pickBrightness(count) {
 }
 
 export function createLanterns(stage = 0) {
-  const { count, tops, isDark = false } = STAGES[stage];
-  const left = tops && [...tops];
-  const lanterns = left ? hangLanterns(growRoots(count, () => left.shift())) : hangRandomLanterns(count);
-  const brightness = pickBrightness(count);
+  const { grow, isDark = false } = STAGES[stage];
+  const lanterns = hangRandomLanterns(grow);
+  const brightness = pickBrightness(lanterns.length);
   return {
     stage,
     isDark,                      // only the lantern lit last, and what hangs below it, can be seen

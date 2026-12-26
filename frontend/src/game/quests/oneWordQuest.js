@@ -1,4 +1,4 @@
-import { STAGE_COUNT, changesOf, createWords, explainMistake, fewestChanges, isSameLetter, meaningOf, nameOf } from "../puzzles/oneWord";
+import { STAGE_COUNT, changesOf, createWords, explainMistake, fewestChanges, isSameLetter, meaningOf, nameOf, stageAfterLoss } from "../puzzles/oneWord";
 import { wayBack } from "../puzzles/table";
 import { paintBucket } from "./exactJarQuest";
 import * as lines from "./oneWordDialogue";
@@ -15,11 +15,13 @@ const PLAN = {
   number: 29,
   unlocks: "editDistanceUnlocked",
   challengeId: "edit-distance",
+  choice: "oneWord",
   layer: "One Word",
   grandmaster: "word_grandmaster",
   ...placesOf(4),
   path: "word",
   music: "oneword",
+  sound: "scribble",
   panelColor: 0xffe08a,
   title: "ONE WORD",
   subtitle: "it should be the right one",
@@ -27,7 +29,7 @@ const PLAN = {
   keys: { above: "u", left: "l", both: "t" },
   roundName: "WORD",
   lines,
-  rules: { create: createWords, stageCount: STAGE_COUNT, explain: explainMistake },
+  rules: { create: createWords, stageCount: STAGE_COUNT, explain: explainMistake, stageAfterLoss },
 };
 
 /**

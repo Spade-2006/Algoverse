@@ -10,12 +10,14 @@
  * hero should add only when it can stop no more, which keeps the pile
  * shortest on top. That is why the top is all they ever need to see.
  */
+import { neverTwice } from "./fresh.js";
 
 const STAGES = [
-  { heights: [4, 2, 3, 1, 5] },
-  { heights: [6, 3, 3, 5, 2, 4, 6] },
-  { count: 9, isDark: true },
-  { count: 12, isDark: true },
+  // The last statue stops everything that is left
+  { count: 5, isFair: ({ stoppedLast, hasEqual }) => stoppedLast === 3 && !hasEqual },
+  { count: 7, isFair: ({ mostStopped, hasEqual, unstopped }) => mostStopped >= 2 && hasEqual && unstopped >= 2 },
+  { count: 9, isDark: true, isFair: hidesNoShortcut },
+  { count: 12, isDark: true, isFair: hidesNoShortcut },
 ];
 export const STAGE_COUNT = STAGES.length;
 export const TALLEST = 9;
@@ -24,7 +26,7 @@ const MAX_PILE = 6; // as many voices as fit on the screen
 /** What happens on the way along a row when nothing is done wrong. */
 function walkRow(heights) {
   const pile = [];
-  const row = { mostStopped: 0, tallestPile: 0, hasEqual: false, unstopped: 0 };
+  const row = { mostStopped: 0, stoppedLast: 0, tallestPile: 0, hasEqual: false, unstopped: 0 };
   for (const height of heights) {
     let stopped = 0;
     while (pile.length > 0 && pile.at(-1) < height) {
@@ -33,6 +35,7 @@ function walkRow(heights) {
     }
     if (pile.at(-1) === height) row.hasEqual = true;
     pile.push(height);
+    row.stoppedLast = stopped;
     row.mostStopped = Math.max(row.mostStopped, stopped);
     row.tallestPile = Math.max(row.tallestPile, pile.length);
   }
@@ -41,20 +44,24 @@ function walkRow(heights) {
 }
 
 /**
- * A random row where shortcuts fail: one statue stops three voices or more, two
- * of the same height meet, and some voices are never stopped.
+ * Shortcuts fail where one statue stops three voices or more, two of the same height meet,
+ * and some voices are never stopped.
  */
-function createHeights(count) {
+function hidesNoShortcut({ mostStopped, hasEqual, unstopped }) {
+  return mostStopped >= 3 && hasEqual && unstopped >= 2;
+}
+
+function createHeights({ count, isFair }) {
   for (;;) {
     const heights = Array.from({ length: count }, () => 1 + Math.floor(Math.random() * TALLEST));
-    const { mostStopped, tallestPile, hasEqual, unstopped } = walkRow(heights);
-    if (mostStopped >= 3 && tallestPile <= MAX_PILE && hasEqual && unstopped >= 2) return heights;
+    const row = walkRow(heights);
+    if (row.tallestPile <= MAX_PILE && isFair(row)) return heights;
   }
 }
 
-export function createRow(stage = 0) {
-  const { heights, count, isDark = false } = STAGES[stage];
-  const row = heights ?? createHeights(count);
+export const createRow = neverTwice((stage) => {
+  const { isDark = false } = STAGES[stage];
+  const row = createHeights(STAGES[stage]);
   return {
     stage,
     isDark,                            // only the statue in front and the top voice can be seen
@@ -65,7 +72,7 @@ export function createRow(stage = 0) {
     phase: "walking",                  // "walking" | "done" | "lost"
     slip: null,
   };
-}
+});
 
 const lose = (state, kind) => ({
   ...state,

@@ -7,16 +7,41 @@
  * to the beginning of the other. It comes from above (cross out), from the left (put in), or from both
  * (turn one letter into the other, or keep it if it is the same).
  */
+import { neverTwice } from "./fresh.js";
 import { pickOne } from "./isles.js";
-import { beginTable, wayBack } from "./table.js";
+import { beginTable, choose, wayBack } from "./table.js";
 
+// What one might say, or see on the way up
+const WORDS = [
+  "NOW", "TEA", "ICE", "OWL", "TOE", "HAT", "WET", "OAR", "EAR", "ONE", "TEN", "LOW", "OLD", "SON", "ROW", "NOSE", "EAST",
+  "SOON", "LATE", "SORT", "SNOW", "SLOW", "COLD", "GOLD", "ROAD", "LOAD", "BOAT", "COAT", "GOAT", "MOON", "NOON", "DOOR", "STEP",
+  "PEST", "POST", "STOP", "SPOT", "LOST", "SLOT", "COST", "CATS", "CAST", "TEAM", "MEAT", "TALE", "LEAF", "FLEA", "LAKE", "WALK",
+  "TIDE", "EDIT", "LEAN", "LANE", "NOTE", "TONE", "TENT", "NEST", "SENT", "WIND", "WIDE", "OVEN", "OVER", "EVER", "EVEN",
+  "LATER", "ALTER", "NEVER", "WAITS", "WALTZ", "OLDER", "WATER", "EATEN", "ALONE", "LANES", "STONE", "NOTES", "ONSET", "SNORE",
+  "TRAIL", "TRIAL", "SLOPE", "POLES", "PLATE", "PETAL", "PLANE", "PANEL", "STEAM", "SMOKE", "STOVE", "VOTES", "GOOSE", "GEESE",
+  "LEAST", "STEAL", "SLATE", "TALES", "CLOUD", "COULD", "SPOON", "SNOOP", "NIGHT", "THING", "BREAD", "BEARD", "TIRED", "TRIED",
+];
 const STAGES = [
-  { words: [["SOON", "NOW"], ["LATE", "TEA"], ["SORT", "ROT"]] },
-  { words: [["LATER", "ALTER"], ["NEVER", "EVER"], ["WAITS", "WALTZ"]] },
-  { words: [["COLD", "OLDER"], ["WATER", "EATEN"], ["ALONE", "LANES"]], isFoggy: true },
-  { words: [["DEAR", "HERE"]], isFoggy: true },
+  { lengths: [[4, 3], [3, 4], [4, 4]] },
+  { lengths: [[5, 4], [4, 5], [5, 5]] },
+  { lengths: [[5, 5]], isFoggy: true },
+  { words: ["DEAR", "HERE"], isFoggy: true },
 ];
 export const STAGE_COUNT = STAGES.length;
+
+/** Their last word has to stay as it is. Whoever gets it wrong practises on another one first. */
+export const stageAfterLoss = (stage) => (stage === STAGE_COUNT - 1 ? stage - 1 : stage);
+
+/** The fewest changes from one word to another. */
+function countChanges(from, to) {
+  let row = Array.from({ length: to.length + 1 }, (_, i) => i);
+  for (const [i, letter] of [...from].entries()) {
+    const next = [i + 1];
+    for (const [j, into] of [...to].entries()) next.push(Math.min(row[j + 1] + 1, next[j] + 1, row[j] + (letter === into ? 0 : 1)));
+    row = next;
+  }
+  return row.at(-1);
+}
 
 export const nameOf = (row, column) => `${row},${column}`;
 export const placeOf = (name) => name.split(",").map(Number);
@@ -32,15 +57,35 @@ function optionsOf({ from, to, values }, place) {
   ];
 }
 
-export function createWords(stage = 0) {
-  const { words, isFoggy = false } = STAGES[stage];
-  const [from, to] = pickOne(words);
+/** Whether turning one letter into the other would do in every place. Then there is nothing to find out. */
+function isOnlyTurning(from, to) {
+  let state = layTable(from, to);
+  while (state.phase === "filling") state = choose(state, "both");
+  return state.phase === "done";
+}
+
+/** Two words that are close to each other, but not letter by letter in the same place. */
+const pickWords = neverTwice((stage) => {
+  for (;;) {
+    const [from, to] = pickOne(STAGES[stage].lengths).map((length) => pickOne(WORDS.filter((word) => word.length === length)));
+    const changes = countChanges(from, to);
+    if (changes >= 2 && changes <= 3 && !isOnlyTurning(from, to)) return [from, to];
+  }
+});
+
+function layTable(from, to, own) {
   const given = Object.fromEntries([
     ...Array.from({ length: to.length + 1 }, (_, column) => [nameOf(0, column), column]), // put in everything
     ...Array.from({ length: from.length }, (_, row) => [nameOf(row + 1, 0), row + 1]),    // cross out everything
   ]);
   const places = [...from].flatMap((_, i) => [...to].map((__, j) => nameOf(i + 1, j + 1)));
-  return beginTable({ places, optionsOf }, { stage, isFoggy, from, to, given });
+  return beginTable({ places, optionsOf }, { ...own, from, to, given });
+}
+
+export function createWords(stage = 0) {
+  const { words, isFoggy = false } = STAGES[stage];
+  const [from, to] = words ?? pickWords(stage);
+  return layTable(from, to, { stage, isFoggy });
 }
 
 export const isSameLetter = ({ from, to }, place) => {

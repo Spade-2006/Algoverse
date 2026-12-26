@@ -1,10 +1,11 @@
 import Phaser from "phaser";
 import { audio } from "../audio/audioManager";
 import {
-  SLAB_COUNT, WARD_SIZE, CROSSING_COUNT, WARD_STRENGTH,
+  SLAB_COUNT, WARD_SIZE, CROSSING_COUNT,
   createCrossing, letGo, plantLantern, slideWard, cross, isLastStretch, stretchTotal, explainMistake,
 } from "../puzzles/mistCorridor";
 import { addProp } from "./props";
+import { withChoice } from "./choices";
 import { RegionQuest } from "./regionQuest";
 import * as lines from "./mistDialogue";
 
@@ -24,7 +25,6 @@ export class MistCorridorQuest extends RegionQuest {
   constructor(scene, map, saved) {
     super(scene, 0xb83248);
     this.rules = lines.RULES;
-    this.chances = null; // the rules forgive some mistakes themselves
     this.challengeId = "sliding-window";
     this.isBriefed = !!saved?.quest2Discovered;
     this.isParted = !!saved?.quest2PhysicalSolved;
@@ -123,13 +123,13 @@ export class MistCorridorQuest extends RegionQuest {
   touchMist() {
     if (this.hasTouchedMist || this.isParted || this.scene.isDialogueActive) return;
     this.hasTouchedMist = true;
-    audio.sfx("wrong");
+    audio.sfx("whoosh");
     this.scene.startDialogue(lines.MIST_TOUCH);
   }
 
   describePanel() {
-    const { crossing, mist, start, total, lantern, strength, phase } = this.state;
-    const title = `PASS ${crossing + 1} OF ${CROSSING_COUNT}     WARD STRENGTH ${strength} OF ${WARD_STRENGTH}`;
+    const { crossing, mist, start, total, lantern, phase } = this.state;
+    const title = `PASS ${crossing + 1} OF ${CROSSING_COUNT}`;
 
     if (phase === "leaving") {
       return [title, `TOTAL ${total}   + ${mist[start + WARD_SIZE - 1]} arrived   - ? left`, "[1] - [9] Which number just left?     [Q] Leave"];
@@ -190,7 +190,7 @@ export class MistCorridorQuest extends RegionQuest {
       this.begin();
       return;
     }
-    this.scene.startDialogue(lines.BRIEFING, () => {
+    this.scene.startDialogue(withChoice(lines.BRIEFING, "mist"), () => {
       this.isBriefed = true;
       this.scene.triggerAutosave();
       this.begin();
@@ -211,19 +211,15 @@ export class MistCorridorQuest extends RegionQuest {
     if (!this.isActive || this.isBusy() || !this.canType() || !/^[1-9]$/.test(key)) return;
     this.state = letGo(this.state, Number(key));
     if (this.state.mistake) this.handleMistake();
-    else audio.sfx("reveal");
+    else audio.sfx("rune");
     this.refresh();
   }
 
   handleMistake() {
     const reason = explainMistake(this.state);
-    audio.sfx("wrong");
+    this.showMistake();
     this.scene.cameras.main.flash(400, 200, 30, 50);
 
-    if (this.state.phase !== "broken") {
-      this.scene.startDialogue(lines.wardHolds(reason));
-      return;
-    }
     this.scene.startDialogue(lines.wardBreaks(reason), () => {
       this.state = createCrossing(this.state.crossing);
       this.refresh();
@@ -273,7 +269,7 @@ export class MistCorridorQuest extends RegionQuest {
 
     this.scene.time.delayedCall(800, () => {
       this.scene.closeCodeTerminal();
-      audio.sfx("gate");
+      audio.sfx("fanfare");
       this.refresh();
       this.scene.time.delayedCall(900, () => this.scene.startDialogue(lines.MIST_LIFTED));
     });
@@ -330,7 +326,7 @@ export class MistCorridorQuest extends RegionQuest {
   changeState(next) {
     if (next === this.state) return;
     this.state = next;
-    audio.sfx("move");
+    audio.sfx("whoosh");
     this.refresh();
   }
 

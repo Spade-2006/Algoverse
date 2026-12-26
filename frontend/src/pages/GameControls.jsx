@@ -30,7 +30,7 @@ function KeyButton({ name, label, className = "" }) {
  * GameControls
  *
  * The menu button, and on a phone or a tablet a button for every key that means something at the
- * moment. The scenes report those keys: see game/guide.js. While something else is open it only
+ * moment. The scenes report those keys: see game/keyReport.js. While something else is open it only
  * listens, because the keys are reported once, when they change.
  */
 export default function GameControls({ isHidden }) {

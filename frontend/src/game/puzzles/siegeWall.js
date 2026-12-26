@@ -10,9 +10,9 @@
  * stone by stone: that is the check. The second hides them, which leaves only the
  * search.
  */
+import { neverTwice } from "./fresh.js";
 
 export const WALL_COUNT = 2;
-export const LOAD_CHANCES = 3; // wrong loads it takes to lose the first wall
 
 const WALLS = [
   { stoneCount: 6, shots: 3, top: 16, tests: 4, weakest: 5, heaviest: 9 },
@@ -46,7 +46,7 @@ export function weakestStrength(wall) {
   return strength;
 }
 
-export function createWall(wall = 0) {
+export const createWall = neverTwice((wall) => {
   const { stoneCount, shots, top, tests, weakest, heaviest } = WALLS[wall];
 
   // Choosing the answer first makes every strength equally likely
@@ -66,11 +66,10 @@ export function createWall(wall = 0) {
     tested: [],        // { strength, isEnough }, in the order they were tried
     loading: null,     // the strength whose shots are being loaded
     loads: [],         // the stones of each shot so far, the last one still in the cup
-    chances: LOAD_CHANCES,
     phase: "aim",      // "aim" | "load" | "opened" | "lost"
     mistake: null,
   };
-}
+});
 
 /** What the tests have shown: `weak` is too weak, `enough` is enough. */
 export function knownRange({ tested, top }) {
@@ -100,12 +99,7 @@ export function testStrength(state, strength) {
   return needsLoading ? { ...next, loading: strength, loads: [[]], phase: "load" } : record(next, strength);
 }
 
-const slipLoading = (state, mistake) => ({
-  ...state,
-  mistake,
-  chances: state.chances - 1,
-  phase: state.chances === 1 ? "lost" : "load",
-});
+const slipLoading = (state, mistake) => ({ ...state, mistake, phase: "lost" });
 
 /** The stone that is next to be loaded, and the weight that is in the cup already. */
 export function cupOf({ stones, loads }) {

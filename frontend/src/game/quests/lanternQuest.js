@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { audio } from "../audio/audioManager";
 import { STAGE_COUNT, createLanterns, explainMistake, lightNext, pick, putInLine } from "../puzzles/lanternTree";
+import { withChoice } from "./choices";
 import { RegionQuest, ensurePuff, ensureTexture } from "./regionQuest";
 import * as lines from "./lanternDialogue";
 
@@ -204,7 +205,7 @@ export class LanternQuest extends RegionQuest {
     } else if (this.isBriefed) {
       this.begin();
     } else {
-      scene.startDialogue(lines.BRIEFING, () => {
+      scene.startDialogue(withChoice(lines.BRIEFING, "lantern"), () => {
         this.isBriefed = true;
         scene.triggerAutosave();
         this.begin();
@@ -235,7 +236,7 @@ export class LanternQuest extends RegionQuest {
       this.state = after;
       if (after.phase === "lost") this.loseTree();
       else {
-        audio.sfx("select");
+        audio.sfx("tin");
         this.refresh();
       }
     }
@@ -246,7 +247,7 @@ export class LanternQuest extends RegionQuest {
     const { x, y } = this.placeOf(this.state.line[0]);
     const flame = this.scene.add.image(SHELF.x, SHELF.y, "root-light").setScale(0.5).setDepth(6);
     this.isFlying = true;
-    audio.sfx("move");
+    audio.sfx("flame");
     this.scene.tweens.add({
       targets: flame, x, y,
       duration: FLAME_MS,
@@ -262,7 +263,7 @@ export class LanternQuest extends RegionQuest {
   }
 
   showLit() {
-    audio.sfx("select");
+    audio.sfx("ignite");
     this.refresh();
     if (this.state.phase !== "done") return;
     audio.sfx("success");
@@ -298,7 +299,7 @@ export class LanternQuest extends RegionQuest {
     scene.triggerAutosave();
     scene.time.delayedCall(800, () => {
       scene.closeCodeTerminal();
-      audio.sfx("gate");
+      audio.sfx("fanfare");
       scene.time.delayedCall(700, () => scene.startDialogue(lines.AWAKE));
     });
   }

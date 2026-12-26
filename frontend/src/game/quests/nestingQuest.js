@@ -1,7 +1,8 @@
 import Phaser from "phaser";
 import { audio } from "../audio/audioManager";
 import { BIRD_COUNT, STAGE_COUNT, accuse, createNests, explainMistake, goDown, goUp, limitsAt } from "../puzzles/nestingTree";
-import { RegionQuest, drawBranch, ensureTexture } from "./regionQuest";
+import { withChoice } from "./choices";
+import { RegionQuest, drawBranch, drawOnlyNear, ensureTexture } from "./regionQuest";
 import * as lines from "./nestingDialogue";
 
 const REGION = { left: 128, right: 896, top: 640, bottom: 1152 };
@@ -96,7 +97,7 @@ export class NestingQuest extends RegionQuest {
 
     this.shade = scene.add.rectangle(CENTER.viewX, (REGION.top + REGION.bottom) / 2, REGION.right - REGION.left, REGION.bottom - REGION.top, 0x050a0f)
       .setDepth(1).setAlpha(0);
-    this.branches = scene.add.graphics().setDepth(2);
+    this.branches = drawOnlyNear(scene.add.graphics().setDepth(2), { x: CENTER.viewX, y: (REGION.top + REGION.bottom) / 2 });
     this.drawn = [];
     this.follower = scene.add.image(0, 0, "lost-bird").setVisible(false);
     this.createPanel();
@@ -210,7 +211,7 @@ export class NestingQuest extends RegionQuest {
     } else if (this.isBriefed) {
       this.begin();
     } else {
-      scene.startDialogue(lines.BRIEFING, () => {
+      scene.startDialogue(withChoice(lines.BRIEFING, "nesting"), () => {
         this.isBriefed = true;
         scene.triggerAutosave();
         this.begin();
@@ -240,14 +241,17 @@ export class NestingQuest extends RegionQuest {
     } else if (phase === "done") {
       this.showDone();
     } else {
-      audio.sfx(homeCount > before.homeCount ? "success" : "move");
+      audio.sfx(homeCount > before.homeCount ? "chirp" : "flutter");
       this.walkToNest(); // back at the top, with the next bird, once one is home
     }
   }
 
   showDone() {
     audio.sfx("success");
-    if (this.state.kind === "accuse") this.scene.cameras.main.shake(400, 0.006); // four tons
+    if (this.state.kind === "accuse") { // four tons
+      audio.sfx("thud");
+      this.scene.cameras.main.shake(400, 0.006);
+    }
     this.walkToNest();
     this.scene.time.delayedCall(REVEAL_MS, () => this.finishTree());
   }
@@ -257,16 +261,6 @@ export class NestingQuest extends RegionQuest {
     this.walkToNest();
     const reason = explainMistake(state);
     this.handleLoss(reason, lines.lost(reason, state.kind === "accuse"), () => this.startTree(state.stage));
-  }
-
-  /** A bird can't be led back up, so it is met at the top again. */
-  beforeMistake() {
-    const before = super.beforeMistake();
-    return before.kind === "accuse" ? before : { ...before, at: before.nests.findIndex(({ parent }) => parent === null) };
-  }
-
-  showAgain() {
-    this.walkToNest();
   }
 
   finishTree() {
@@ -291,7 +285,7 @@ export class NestingQuest extends RegionQuest {
     scene.triggerAutosave();
     scene.time.delayedCall(800, () => {
       scene.closeCodeTerminal();
-      audio.sfx("gate");
+      audio.sfx("fanfare");
       scene.time.delayedCall(700, () => scene.startDialogue(lines.AWAKE));
     });
   }

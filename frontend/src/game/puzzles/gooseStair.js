@@ -7,6 +7,7 @@
  *
  * Step 0 is the ground, and the one after the last is the landing. Neither has geese.
  */
+import { neverTwice } from "./fresh.js";
 import { random } from "./isles.js";
 import { beginTable, solveTable, wayBack } from "./table.js";
 
@@ -34,7 +35,7 @@ function costOfQuietestNext(geese) {
 
 const everySecond = (geese, first) => geese.reduce((sum, count, step) => (step >= first && (step - first) % 2 === 0 ? sum + count : sum), 0);
 
-export function createStair(stage = 0) {
+export const createStair = neverTwice((stage) => {
   const { steps, isFoggy = false } = STAGES[stage];
   for (;;) {
     const geese = [0, ...Array.from({ length: steps }, () => 1 + random(MOST_GEESE)), 0];
@@ -47,7 +48,7 @@ export function createStair(stage = 0) {
       && strides.includes(1) && places.every((step) => step === 1 || end.values[step - 1] !== end.values[step - 2]);
     if (isTricky) return start;
   }
-}
+});
 
 /** The steps the hero treads on, from the landing down to the ground. */
 export const wayUp = (state) => wayBack(state, landingOf(state));

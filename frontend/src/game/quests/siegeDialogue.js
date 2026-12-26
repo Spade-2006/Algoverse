@@ -117,6 +117,5 @@ export const AT_REST = [
   gm("I knew Bartholomew."),
 ];
 
-export const misloaded = (reason) => [gm(reason), gm("Try again. Quietly, so the wall does not hear.")];
 export const lostLoad = (reason) => [gm(reason), gm("The rope has snapped. It does that when it is embarrassed for someone. Here is a new wall.")];
 export const misfired = (reason) => [gm(reason), gm("The makers planned for this. The wall has rebuilt itself. Differently.")];

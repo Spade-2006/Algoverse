@@ -6,16 +6,18 @@
  * enough: which bucket was the last one? What was in the jar before it is a smaller jar, and
  * its number is known.
  */
+import { neverTwice } from "./fresh.js";
 import { pickOne } from "./isles.js";
-import { beginTable, solveTable, wayBack } from "./table.js";
+import { beginTable, wayBack } from "./table.js";
 
 const KEYS = ["a", "s", "d"];
 const STAGES = [
-  { jar: 8, sizes: [[1, 4, 5], [1, 3, 4], [1, 4, 6]] },
-  { jar: 10, sizes: [[1, 5, 8], [1, 5, 7], [1, 4, 6]] },
-  { jar: 11, sizes: [[2, 5, 9], [3, 4, 9], [2, 5, 6]], isFoggy: true },
-  { jar: 13, sizes: [[3, 5, 11], [3, 5, 12], [4, 5, 9], [3, 5, 9]], isFoggy: true },
+  { jars: [8, 9, 10], canAlwaysBeFilled: true },
+  { jars: [11, 12], canAlwaysBeFilled: true },
+  { jars: [11, 12], isFoggy: true },
+  { jars: [13], isFoggy: true },
 ];
+const IMPOSSIBLE = { least: 3, most: 6 }; // jars that can't be filled, if there are any
 export const STAGE_COUNT = STAGES.length;
 
 /** Written on a jar that can't be filled. More than any jar takes, and less than a mistake. */
@@ -30,6 +32,15 @@ const optionsOf = (state, amount) => [
   { key: "none", from: null, value: NEVER },
 ];
 
+/** The fewest buckets for every jar up to this one. */
+function fewestBuckets(sizes, jar) {
+  const counts = [0];
+  for (let amount = 1; amount <= jar; amount++) {
+    counts[amount] = Math.min(Infinity, ...sizes.filter((size) => size <= amount).map((size) => counts[amount - size] + 1));
+  }
+  return counts;
+}
+
 /** How many buckets the largest one first takes, or Infinity if it does not come out. */
 export function largestFirst(sizes, jar) {
   let [left, count] = [jar, 0];
@@ -40,14 +51,24 @@ export function largestFirst(sizes, jar) {
   return left === 0 ? count : Infinity;
 }
 
-export function createJar(stage = 0) {
-  const { jar, sizes, isFoggy = false } = STAGES[stage];
-  const places = Array.from({ length: jar }, (_, i) => i + 1);
-  for (;;) {
-    const start = beginTable({ places, optionsOf }, { stage, isFoggy, jar, sizes: pickOne(sizes), given: { 0: 0 } });
-    if (largestFirst(start.sizes, jar) > solveTable(start).values[jar]) return start;
+/** Every three buckets that make a good question for a jar: the largest first is not good enough. */
+const BUCKETS = STAGES.map(({ jars, canAlwaysBeFilled }) => jars.flatMap((jar) => {
+  const good = [];
+  for (let a = 1; a < jar; a++) for (let b = a + 1; b < jar; b++) for (let c = b + 1; c < jar; c++) {
+    const sizes = [a, b, c];
+    const counts = fewestBuckets(sizes, jar);
+    const impossible = counts.filter((count) => count === Infinity).length;
+    const isRight = canAlwaysBeFilled ? impossible === 0 : impossible >= IMPOSSIBLE.least && impossible <= IMPOSSIBLE.most;
+    if (isRight && counts[jar] < largestFirst(sizes, jar)) good.push({ jar, sizes });
   }
-}
+  return good;
+}));
+
+export const createJar = neverTwice((stage) => {
+  const { jar, sizes } = pickOne(BUCKETS[stage]);
+  const places = Array.from({ length: jar }, (_, i) => i + 1);
+  return beginTable({ places, optionsOf }, { stage, isFoggy: !!STAGES[stage].isFoggy, jar, sizes, given: { 0: 0 } });
+});
 
 /** The buckets that fill the jar, as sizes. */
 export function bucketsUsed(state) {

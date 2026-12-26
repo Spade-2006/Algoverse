@@ -122,6 +122,7 @@ function GameScreen({
       gameEvents.off("autosave", handleAutosave);
       window.removeEventListener("algoverse:plains-arrived", handlePlainsArrived);
       audio.playMusic("title");
+      audio.playAmbience("title");
       game.destroy(true);
       gameInstanceRef.current = null;
     };
@@ -169,6 +170,7 @@ function GameScreen({
       runningScenes.forEach((s) => s.scene.pause());
       pausedScenesRef.current = runningScenes;
       setIsPauseMenuOpen(true);
+      audio.sfx("open");
     };
 
     window.addEventListener("keydown", handleKeyDown);
@@ -182,6 +184,7 @@ function GameScreen({
 
   const handleResumeGame = () => {
     setIsPauseMenuOpen(false);
+    audio.sfx("close");
     pausedScenesRef.current.forEach((s) => s.scene.resume());
     pausedScenesRef.current = [];
   };

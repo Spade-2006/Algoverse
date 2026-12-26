@@ -10,6 +10,7 @@ import { ensureTexture } from "../quests/regionQuest";
 import { ARRIVAL, CUPS, CUPS_DRUNK, CUPS_MOVED, VEILS } from "../quests/whispersDialogue";
 import { STAIR } from "../quests/wellDialogue";
 import { audio } from "../audio/audioManager";
+import { groundFrom } from "../audio/footsteps";
 import { addProp } from "../quests/props";
 import { RegionScene } from "./regionScene";
 
@@ -83,6 +84,7 @@ export default class TempleOfEchoesScene extends RegionScene {
     const tiles = map.addTilesetImage("Tiny Top Down Tiles", "ts-temple");
     const floor = map.createLayer("Floor", tiles, 0, 0);
     const walls = map.createLayer("Walls", tiles, 0, 0).setCollisionByExclusion([-1, 0]);
+    this.groundAt = groundFrom("stone", []);
     // The tiles are drawn for daylight, and the Temple has no windows
     floor.forEachTile((tile) => { tile.tint = FLOOR_TINT; });
     walls.forEachTile((tile) => { tile.tint = WALL_TINT; });
@@ -177,7 +179,7 @@ export default class TempleOfEchoesScene extends RegionScene {
     this.isTransitioning = true;
     this.promptTextUI.setVisible(false);
     this.stopPlayer();
-    audio.sfx("move");
+    audio.sfx("stairs");
     const camera = this.cameras.main;
     camera.fadeOut(500, 0, 0, 0);
     camera.once("camerafadeoutcomplete", () => {

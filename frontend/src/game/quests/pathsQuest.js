@@ -3,7 +3,8 @@ import { audio } from "../audio/audioManager";
 import {
   BOTH, BUCKET, LANTERN, NOBODY, STAGE_COUNT, answer, createPaths, explainMistake, point, walk, whoIsHere,
 } from "../puzzles/twoPaths";
-import { RegionQuest, drawBranch, ensureTexture } from "./regionQuest";
+import { withChoice } from "./choices";
+import { RegionQuest, drawBranch, drawOnlyNear, ensureTexture } from "./regionQuest";
 import * as lines from "./pathsDialogue";
 
 const REGION = { left: 1024, right: 1856, top: 64, bottom: 512 };
@@ -85,7 +86,7 @@ export class PathsQuest extends RegionQuest {
 
     this.shade = scene.add.rectangle(CENTER_X, (REGION.top + REGION.bottom) / 2, REGION.right - REGION.left, REGION.bottom - REGION.top, 0x0a0805)
       .setDepth(1).setAlpha(0);
-    this.trails = scene.add.graphics().setDepth(2);
+    this.trails = drawOnlyNear(scene.add.graphics().setDepth(2), { x: CENTER_X, y: (REGION.top + REGION.bottom) / 2 });
     this.drawn = [];
     this.createPanel();
     this.refresh();
@@ -219,7 +220,7 @@ export class PathsQuest extends RegionQuest {
     } else if (this.isBriefed) {
       this.begin();
     } else {
-      scene.startDialogue(lines.BRIEFING, () => {
+      scene.startDialogue(withChoice(lines.BRIEFING, "paths"), () => {
         this.isBriefed = true;
         scene.triggerAutosave();
         this.begin();
@@ -256,7 +257,7 @@ export class PathsQuest extends RegionQuest {
     } else if (phase === "done") {
       this.showDone();
     } else {
-      audio.sfx(before.phase !== phase ? "reveal" : "select");
+      audio.sfx(before.phase !== phase ? "reveal" : "step-wood");
       this.walkToPlace();
     }
   }
@@ -272,18 +273,6 @@ export class PathsQuest extends RegionQuest {
     this.walkToPlace(); // to the place where it went wrong
     const reason = explainMistake(state);
     this.handleLoss(reason, lines.lost(reason, state.slip.reason === "misheard"), () => this.startTrail(state.stage));
-  }
-
-  /** What was misheard only shows at the end, so everything from there on is asked again. */
-  beforeMistake() {
-    const { slip, at, order, answers } = this.state;
-    if (slip.reason !== "misheard") return super.beforeMistake();
-    const isBefore = (i) => order.includes(i) && order.indexOf(i) < order.indexOf(at);
-    return { ...this.state, phase: "asking", slip: null, answers: answers.map((said, i) => (isBefore(i) ? said : null)) };
-  }
-
-  showAgain() {
-    this.walkToPlace();
   }
 
   finishTrail() {
@@ -308,7 +297,7 @@ export class PathsQuest extends RegionQuest {
     scene.triggerAutosave();
     scene.time.delayedCall(800, () => {
       scene.closeCodeTerminal();
-      audio.sfx("gate");
+      audio.sfx("fanfare");
       scene.time.delayedCall(700, () => scene.startDialogue(lines.AWAKE));
     });
   }

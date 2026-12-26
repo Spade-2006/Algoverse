@@ -12,6 +12,7 @@ const PLAN = {
   number: 21,
   unlocks: "graphDijkstraUnlocked",
   challengeId: "graph-dijkstra",
+  choice: "tollGates",
   layer: "Toll Gates",
   grandmaster: "toll_grandmaster",
   view: { x: 544, y: 1232 },
@@ -149,8 +150,8 @@ export class TollGatesQuest extends TownsQuest {
     switch (key) {
       case "a": case "arrowleft": return { after: look(state, -1) };
       case "d": case "arrowright": return { after: look(state, 1) };
-      case "w": return { after: write(state), sound: "reveal" };
-      case "s": return { after: closeTown(state), sound: "move" };
+      case "w": return { after: write(state), sound: "coin" };
+      case "s": return { after: closeTown(state), sound: "stamp" };
       case "g": return { after: goTo(state) };
       default: return null;
     }

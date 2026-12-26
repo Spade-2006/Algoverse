@@ -63,6 +63,10 @@ export const RULES = [
   gm("And take the lantern. Leave it wherever the mist was weakest."),
   hero("Only one lantern?"),
   gm("There were nine. People kept forgetting to bring them back."),
+  hero("And if I get something wrong?"),
+  gm("Then the mist moves, and every number in it is new."),
+  hero("So I can't just remember the answers?"),
+  gm("Nobody ever could. You will have to remember how. It is the same all the way up the road."),
 ];
 
 export const SECOND_PASS = [
@@ -129,5 +133,4 @@ export const AT_REST = [
   gm("You said it was a nice name."),
 ];
 
-export const wardHolds = (reason) => [gm(reason), gm("The ward holds. It will not hold twice.")];
 export const wardBreaks = (reason) => [gm(reason), gm("The ward is broken. The mist has moved. Begin again.")];

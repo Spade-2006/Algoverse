@@ -2,6 +2,7 @@ import Phaser from "phaser";
 import { audio } from "../audio/audioManager";
 import { RANK_COUNT, createRank, chooseLine, marchOn, explainMistake } from "../puzzles/fallenArmy";
 import { addProp } from "./props";
+import { withChoice } from "./choices";
 import { RegionQuest, ensurePuff, ensureTexture } from "./regionQuest";
 import * as lines from "./armyDialogue";
 
@@ -222,7 +223,7 @@ export class ArmyQuest extends RegionQuest {
     } else if (this.isBriefed) {
       this.begin();
     } else {
-      scene.startDialogue(lines.BRIEFING, () => {
+      scene.startDialogue(withChoice(lines.BRIEFING, "army"), () => {
         this.isBriefed = true;
         scene.triggerAutosave();
         this.begin();
@@ -243,7 +244,7 @@ export class ArmyQuest extends RegionQuest {
     const next = chooseLine(this.state, isKept);
     if (next === this.state) return;
     this.state = next;
-    audio.sfx(isKept ? "select" : "move");
+    audio.sfx(isKept ? "march" : "flag");
     this.refresh();
   }
 
@@ -251,7 +252,7 @@ export class ArmyQuest extends RegionQuest {
     const next = marchOn(this.state, isPlanting);
     if (next === this.state) return;
     this.state = next;
-    audio.sfx(isPlanting ? "reveal" : "select");
+    audio.sfx(isPlanting ? "plant" : "march");
     if (next.phase === "held") {
       this.finishRank();
     } else if (next.phase === "lost") {
@@ -261,18 +262,6 @@ export class ArmyQuest extends RegionQuest {
     } else {
       this.walkToSoldier();
     }
-  }
-
-  /** The rank is only judged at the end, so this goes back to the soldier where it went wrong. */
-  beforeMistake() {
-    const { slip } = this.state;
-    if (!slip) return null;
-    const phase = ["dragged", "dropped"].includes(slip.kind) ? "choose" : "banner";
-    return this.past.findLast((state) => state.index === slip.index && state.phase === phase);
-  }
-
-  showAgain() {
-    this.walkToSoldier();
   }
 
   startRank(rank) {
@@ -304,7 +293,7 @@ export class ArmyQuest extends RegionQuest {
       scene.closeCodeTerminal();
       scene.startDialogue(lines.RELIEVED, () => {
         this.isSolved = true;
-        audio.sfx("gate");
+        audio.sfx("fanfare");
         this.refresh();
         scene.triggerAutosave();
         scene.time.delayedCall(1500, () => scene.startDialogue(lines.GONE));
@@ -323,7 +312,7 @@ export class ArmyQuest extends RegionQuest {
       scene.startDialogue(lines.FAREWELL, () => {
         this.hasSeenEnding = true;
         scene.triggerAutosave();
-        audio.sfx("success");
+        audio.sfx("fanfare");
         scene.showTitleCard("THE PLAINS REMEMBER", "the road north leads to the Temple of Echoes");
       });
     }));

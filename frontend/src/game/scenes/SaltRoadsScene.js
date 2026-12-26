@@ -1,8 +1,9 @@
 import Phaser from "phaser";
 import saltMapJson from "../../../../assets/maps/salt-roads/maps/salt-roads.json";
 import tilesetSalt from "../../../../assets/maps/salt-roads/tilesets/salt.png";
-import tilesetDesert from "../../../../assets/maps/plains-of-origins/tilesets/Desert/8. Desert.png";
+import tilesetDesert from "../../../../assets/maps/plains-of-origins/tilesets/Desert/8. Desert.webp";
 import { audio } from "../audio/audioManager";
+import { groundFrom } from "../audio/footsteps";
 import { rects } from "../quests/islesQuest";
 import { ensurePuff, ensureTexture } from "../quests/regionQuest";
 import { ARRIVAL, GATES, HOUSE } from "../quests/saltDialogue";
@@ -150,7 +151,8 @@ export default class SaltRoadsScene extends RegionScene {
 
     const map = this.make.tilemap({ key: "salt-roads" });
     const tiles = [["8. Desert", "ts-desert"], ["salt", "ts-salt"]].map(([name, key]) => map.addTilesetImage(name, key));
-    for (const name of ["Ground", "Roads", "Rim"]) map.createLayer(name, tiles, 0, 0);
+    const [, roads] = ["Ground", "Roads", "Rim"].map((name) => map.createLayer(name, tiles, 0, 0));
+    this.groundAt = groundFrom("sand", [[roads, "dirt"]]);
     const deep = map.createLayer("Deep", tiles, 0, 0).setCollisionByExclusion([-1, 0]).setVisible(false);
 
     const { objects } = map.getObjectLayer("Salt");
@@ -257,9 +259,9 @@ export default class SaltRoadsScene extends RegionScene {
   showCard(onClose) {
     const { width, height } = this.scale;
     const black = this.add.rectangle(width / 2, height / 2, width * 3, height * 3, 0x05060a).setScrollFactor(0).setDepth(2900).setAlpha(0);
-    const write = (y, text, size, color) => this.add.text(width / 2, height / 2 + y, text, { fontFamily: '"Press Start 2P", monospace', fontSize: size, color, align: "center" })
+    const write = (y, text, size, color) => this.add.text(width / 2, height / 2 + y, text, { fontFamily: '"Pixelify Sans", monospace', fontSize: size, color, align: "center" })
       .setOrigin(0.5).setScrollFactor(0).setDepth(2901).setAlpha(0);
-    const parts = [write(-70, CARD.title, "30px", "#ffd97a"), write(0, CARD.lines[0], "11px", "#f0e6cc"), write(34, CARD.lines[1], "9px", "#8f97a8")];
+    const parts = [write(-70, CARD.title, "48px", "#ffd97a"), write(0, CARD.lines[0], "20px", "#f0e6cc"), write(34, CARD.lines[1], "17px", "#8f97a8")];
     this.isInterlude = true;
     this.tweens.add({ targets: black, alpha: 1, duration: 1400 });
     parts.forEach((part, i) => this.tweens.add({ targets: part, alpha: 1, duration: 900, delay: 1700 + i * 1100 }));

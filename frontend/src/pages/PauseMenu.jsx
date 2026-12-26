@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { audio } from "../game/audio/audioManager";
 
 const MENU_ITEMS = [
   { id: "resume",       label: "RESUME" },
@@ -34,6 +35,7 @@ export default function PauseMenu({
   const buttonRefs = useRef([]);
 
   const triggerAction = useCallback((itemId) => {
+    audio.sfx("select");
     switch (itemId) {
       case "resume":
         onResume();

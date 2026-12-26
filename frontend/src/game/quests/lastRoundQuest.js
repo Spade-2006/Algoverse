@@ -19,12 +19,13 @@ const PLAN = {
   number: 24,
   unlocks: "graphHierholzerUnlocked",
   challengeId: "graph-hierholzer",
+  choice: "lastRound",
   layer: "Last Round",
   grandmaster: "last_grandmaster",
   view: { x: 2368, y: 1232 },
   heroSpot: { x: 2140, y: 1512 },
   region: { left: 1920, right: 2850, top: 860, bottom: 1640 },
-  music: "rounds",
+  music: "lastround",
   panelColor: 0xffc86a,
   title: "THE LAST ROUND",
   subtitle: "every road, once",
@@ -318,7 +319,7 @@ export class LastRoundQuest extends TownsQuest {
       case "g": return { after: start(state) };
       case "n": return { after: giveUp(state) };
       case "w": return { after: goOn(state) };
-      case "b": return { after: goBack(state), sound: "move" };
+      case "b": return { after: goBack(state), sound: "string" };
       default: return null;
     }
   }
@@ -340,7 +341,7 @@ export class LastRoundQuest extends TownsQuest {
     } else if (waysOn(state, state.at).includes(town)) {
       this.take({ after: goOn({ ...state, picked: town }) });
     } else if (waysOn(state, state.at).length === 0 && state.string.at(-2) === town) {
-      this.take({ after: goBack(state), sound: "move" });
+      this.take({ after: goBack(state), sound: "string" });
     } else if (town !== state.at) audio.sfx("wrong");
   }
 

@@ -2,6 +2,7 @@ import Phaser from "phaser";
 import { audio } from "../audio/audioManager";
 import { HALL_COUNT, createChain, follow, move, speak, explainMistake } from "../puzzles/whisperChain";
 import { addProp } from "./props";
+import { withChoice } from "./choices";
 import { RegionQuest } from "./regionQuest";
 import * as lines from "./whispersDialogue";
 
@@ -166,7 +167,7 @@ export class WhispersQuest extends RegionQuest {
     } else if (this.isBriefed) {
       this.begin();
     } else {
-      scene.startDialogue(lines.BRIEFING, () => {
+      scene.startDialogue(withChoice(lines.BRIEFING, "whispers"), () => {
         this.isBriefed = true;
         scene.triggerAutosave();
         this.begin();
@@ -190,7 +191,7 @@ export class WhispersQuest extends RegionQuest {
       this.loseHall();
       return;
     }
-    audio.sfx({ turn: "reveal", step: "move" }[name] ?? "select");
+    audio.sfx({ turn: "grind", step: "step-stone" }[name] ?? "select");
     if (next.here !== before.here) this.walkToStatue();
     else this.refresh();
   }
@@ -200,14 +201,6 @@ export class WhispersQuest extends RegionQuest {
     this.refresh();
     const reason = explainMistake(state);
     this.handleLoss(reason, lines.lost(reason), () => this.startHall(state.hall));
-  }
-
-  beforeMistake() {
-    return this.state.slip.kind === "dark" ? null : super.beforeMistake(); // a candle can't be unburnt
-  }
-
-  showAgain() {
-    this.walkToStatue();
   }
 
   isBusy() {
@@ -230,7 +223,7 @@ export class WhispersQuest extends RegionQuest {
     path.forEach((statue, i) => {
       scene.time.delayedCall(300 + i * WORD_MS, () => {
         const place = this.state.spots[statue];
-        audio.sfx("talk");
+        audio.sfx("whisper");
         this.nameLabels[place].setVisible(true).setText(this.state.words[statue]).setColor("#ffcf8a");
         scene.tweens.add({ targets: this.statues[place], y: "-=8", duration: 110, yoyo: true });
       });
@@ -264,7 +257,7 @@ export class WhispersQuest extends RegionQuest {
     scene.triggerAutosave();
     scene.time.delayedCall(800, () => {
       scene.closeCodeTerminal();
-      audio.sfx("gate");
+      audio.sfx("fanfare");
       scene.time.delayedCall(700, () => scene.startDialogue(lines.TURNED));
     });
   }

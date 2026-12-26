@@ -16,11 +16,13 @@ const PLAN = {
   number: 28,
   unlocks: "commonSubsequenceUnlocked",
   challengeId: "common-subsequence",
+  choice: "twoDiaries",
   layer: "Two Diaries",
   grandmaster: "diaries_grandmaster",
   ...placesOf(3),
   path: "diaries",
   music: "diaries",
+  sound: { above: "page", left: "page", both: "string" },
   panelColor: 0xe88a7a,
   title: "THE TWO DIARIES",
   subtitle: "argued about a duck",
@@ -182,7 +184,7 @@ export class TwoDiariesQuest extends WaterQuest {
 
   touch({ side, i }) {
     const after = touch(this.state, side, i);
-    return { after, sound: after.trouble ? "wrong" : "move" };
+    return { after, sound: after.trouble ? "wrong" : "string" };
   }
 
   handleClick(x, y) {

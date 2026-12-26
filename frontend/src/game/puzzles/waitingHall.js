@@ -8,13 +8,16 @@
  * Every tablet put down or poured is one lift. The method lifts each tablet
  * twice at most, and the last two lines allow no more than that.
  */
+import { neverTwice } from "./fresh.js";
+
+const randomInt = (min, max) => min + Math.floor(Math.random() * (max - min + 1));
 
 const STAGES = [
   // "a" is an arrival, "c" is a call for the next in line
-  { first: 4, createEvents: () => "aaaacccc" },
-  { first: 23, createEvents: () => "aaacaacccc" },
-  { first: 108, isLimited: true, createEvents: () => mixedLine(7) },
-  { first: 3999991, isLimited: true, isDark: true, createEvents: () => mixedLine(10) },
+  { pickFirst: () => 4, createEvents: () => everybodyFirst(randomInt(3, 7)) },
+  { pickFirst: () => randomInt(21, 70), createEvents: () => mixedLine(5, 1) },
+  { pickFirst: () => randomInt(104, 890), isLimited: true, createEvents: () => mixedLine(7, 2) },
+  { pickFirst: () => 3999991, isLimited: true, isDark: true, createEvents: () => mixedLine(10, 2) },
 ];
 export const STAGE_COUNT = STAGES.length;
 const LIFTS_PER_TABLET = 2;
@@ -41,8 +44,11 @@ function countTraps(events) {
   return traps;
 }
 
+/** Everybody arrives before the first call. */
+const everybodyFirst = (count) => "a".repeat(count) + "c".repeat(count);
+
 /** Arrivals and calls mixed, so that pouring at every call goes wrong. */
-function mixedLine(count) {
+function mixedLine(count, traps) {
   for (;;) {
     let events = "aaa";
     let waiting = 3;
@@ -53,13 +59,14 @@ function mixedLine(count) {
       waiting += arrives ? 1 : -1;
       if (arrives) arrived++;
     }
-    if (countTraps(events) >= 2) return events;
+    if (countTraps(events) >= traps) return events;
   }
 }
 
-export function createLine(stage = 0) {
-  const { first, isLimited = false, isDark = false, createEvents } = STAGES[stage];
+export const createLine = neverTwice((stage) => {
+  const { pickFirst, isLimited = false, isDark = false, createEvents } = STAGES[stage];
   const events = createEvents();
+  const first = pickFirst();
   const count = events.replaceAll("c", "").length;
   return {
     stage,
@@ -74,7 +81,7 @@ export function createLine(stage = 0) {
     phase: "waiting",      // "waiting" | "served" | "lost"
     slip: null,
   };
-}
+});
 
 export const isArrival = ({ events, index }) => events[index] === "a";
 

@@ -9,6 +9,7 @@
  * two days are the same, they can be tied, and one thread is added to what was there before both.
  * If not, one of them is not needed.
  */
+import { neverTwice } from "./fresh.js";
 import { random } from "./isles.js";
 import { beginTable, solveTable, wayBack } from "./table.js";
 
@@ -55,7 +56,7 @@ export function threadsInHaste(a, b) {
   return count;
 }
 
-export function createDiaries(stage = 0) {
+export const createDiaries = neverTwice((stage) => {
   const { a: lengthA, b: lengthB, most: wanted, isTable = false, isFoggy = false } = STAGES[stage];
   for (;;) {
     const [a, b] = [lengthA, lengthB].map((length) => Array.from({ length }, () => random(DAYS.length)));
@@ -70,7 +71,7 @@ export function createDiaries(stage = 0) {
     const start = beginTable({ places, optionsOf, isMost: true }, { stage, isFoggy, isTable, a, b, most, given });
     if (solveTable(start).values[nameOf(lengthA, lengthB)] === most) return start;
   }
-}
+});
 
 /** Looks at the next day of the same diary, or at the other diary. This is for the keyboard. */
 export function look(state, step) {

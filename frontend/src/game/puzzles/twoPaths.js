@@ -1,4 +1,5 @@
-import { growRandomRoots, growRoots } from "./rootMaze.js";
+import { neverTwice } from "./fresh.js";
+import { growFullRoots, growRandomRoots } from "./rootMaze.js";
 
 /**
  * Rules for the Two Paths (Verdant Arbor, Quest 14).
@@ -23,10 +24,10 @@ export const LANTERN = 2;
 export const BOTH = BUCKET | LANTERN;
 
 const STAGES = [
-  { count: 7, tops: [3, 1, 0, 2, 5, 4, 6], isOnTheWay: false },
-  { count: 9, isOnTheWay: false },
-  { count: 9, isOnTheWay: true, isDark: true }, // one traveller stands on the other one's path
-  { count: 12, isDark: true },
+  { grow: () => growFullRoots(7), isOnTheWay: false },
+  { grow: () => growRandomRoots(9), isOnTheWay: false },
+  { grow: () => growRandomRoots(9), isOnTheWay: true, isDark: true }, // one traveller stands on the other one's path
+  { grow: () => growRandomRoots(12), isDark: true },
 ];
 export const STAGE_COUNT = STAGES.length;
 
@@ -72,13 +73,12 @@ function placeTravellers(places, isOnTheWay) {
   return pairs.length > 0 ? pickOne(pairs) : null;
 }
 
-export function createPaths(stage = 0) {
-  const { count, tops, isOnTheWay, isDark = false } = STAGES[stage];
+export const createPaths = neverTwice((stage) => {
+  const { grow, isOnTheWay, isDark = false } = STAGES[stage];
   let places;
   let travellers = null;
   while (!travellers) {
-    const left = tops && [...tops];
-    places = left ? growRoots(count, () => left.shift()) : growRandomRoots(count);
+    places = grow();
     travellers = placeTravellers(places, isOnTheWay);
   }
   const order = askingOrder(places);
@@ -93,7 +93,7 @@ export function createPaths(stage = 0) {
     phase: "asking",                 // "asking" | "pointing" | "done" | "lost"
     slip: null,
   };
-}
+});
 
 /** Who stopped at this very place. */
 export function whoIsHere({ bucket, lantern }, place) {

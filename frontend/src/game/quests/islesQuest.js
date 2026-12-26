@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { audio } from "../audio/audioManager";
-import { RegionQuest, ensureTexture } from "./regionQuest";
+import { withChoice } from "./choices";
+import { RegionQuest, drawOnlyNear, ensureTexture, withPixelCorners } from "./regionQuest";
 
 const ISLE = { width: 84, height: 58, stepX: 132, stepY: 104 };
 const VIEW_WIDTH = 860;
@@ -87,7 +88,9 @@ export const paintFog = (color) => (context) => {
  *   region, music         where it can be heard
  *   title, subtitle, prompt
  *   lines                 its dialogue module
- *   rules                 { create(stage), stageCount, explain(state) }
+ *   rules                 { create(stage), stageCount, explain(state) }, and stageAfterLoss(stage)
+ *                         if a lost round does not start over at the same stage. The dialogue
+ *                         then has PRACTISE_FIRST, and BACK_AGAIN for the second time there
  * and says what is its own in `describePanel`, `play`, `drawOnIsle`, `drawQuay` and `way`.
  * Its state has `stage, isles, bridges, at, picked, phase, isFoggy`. A quest without bridges,
  * or without one island to stand on, brings its own `drawBridges`, `isInSight` and `placeBoat`.
@@ -115,8 +118,8 @@ export class IslesQuest extends RegionQuest {
     ensureTexture(scene, "paper-boat", 44, 32, paintBoat);
 
     this.fog = this.createFog();
-    this.planks = scene.add.graphics().setDepth(3);
-    this.marks = scene.add.graphics().setDepth(5);
+    this.planks = drawOnlyNear(withPixelCorners(scene.add.graphics().setDepth(3)), plan.view);
+    this.marks = drawOnlyNear(withPixelCorners(scene.add.graphics().setDepth(5)), plan.view);
     this.boat = scene.add.image(0, 0, "paper-boat").setDepth(7).setScale(0.8).setVisible(false);
     this.drawn = [];
     this.createPanel();
@@ -272,7 +275,7 @@ export class IslesQuest extends RegionQuest {
   begin() {
     const { view, heroSpot } = this.plan;
     this.openPuzzle(view.x, view.y, VIEW_WIDTH);
-    audio.sfx("reveal");
+    audio.sfx("open");
     this.startRound(this.state.stage);
     this.walkHeroTo(heroSpot.x, heroSpot.y, "up");
   }
@@ -300,7 +303,7 @@ export class IslesQuest extends RegionQuest {
     } else if (this.isBriefed) {
       this.begin();
     } else {
-      scene.startDialogue(lines.BRIEFING, () => {
+      scene.startDialogue(withChoice(lines.BRIEFING, this.plan.choice), () => {
         this.isBriefed = true;
         scene.triggerAutosave();
         this.begin();
@@ -330,11 +333,15 @@ export class IslesQuest extends RegionQuest {
     else this.show(after, sound);
   }
 
+  get travelSound() {
+    return "splash";
+  }
+
   /** The paper boat carries the question to the next island. */
   sail(after) {
     const { x, y } = this.placeOf(after.at);
     this.isSailing = true;
-    audio.sfx("move");
+    audio.sfx(this.travelSound);
     this.boat.setFlipX(x - 34 < this.boat.x);
     this.scene.tweens.add({
       targets: this.boat, x: x - 34, y: y + 14,
@@ -364,7 +371,10 @@ export class IslesQuest extends RegionQuest {
     const { state } = this;
     const { lines, rules } = this.plan;
     const reason = rules.explain(state);
-    this.handleLoss(reason, lines.lost(reason), () => this.startRound(state.stage));
+    const next = rules.stageAfterLoss?.(state.stage) ?? state.stage;
+    const whatNow = next === state.stage ? undefined : lines.PRACTISE_FIRST;
+    if (next !== state.stage) this.isBackAgain = true;
+    this.handleLoss(reason, lines.lost(reason), () => this.startRound(next), whatNow);
   }
 
   /** The place under the pointer, or -1. */
@@ -391,7 +401,8 @@ export class IslesQuest extends RegionQuest {
     if (next < rules.stageCount) {
       this.startRound(next);
       scene.triggerAutosave();
-      scene.startDialogue(lines.NEXT_ROUND[next]);
+      scene.startDialogue(this.isBackAgain ? lines.BACK_AGAIN : lines.NEXT_ROUND[next]);
+      this.isBackAgain = false;
       return;
     }
     this.isDelivered = true;
@@ -407,7 +418,7 @@ export class IslesQuest extends RegionQuest {
     scene.triggerAutosave();
     scene.time.delayedCall(800, () => {
       scene.closeCodeTerminal();
-      audio.sfx("gate");
+      audio.sfx("fanfare");
       scene.time.delayedCall(700, () => scene.startDialogue(this.plan.lines.AWAKE, () => this.afterAwake()));
     });
   }

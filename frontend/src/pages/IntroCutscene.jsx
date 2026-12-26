@@ -6,6 +6,7 @@ import castleGlory       from "../../../assets/cutscenes/intro/castle-glory.webp
 import kingdomFall       from "../../../assets/cutscenes/intro/kingdom-fall.webp";
 import kingdomRuins      from "../../../assets/cutscenes/intro/kingdom-ruins.webp";
 import dungeonAwakening  from "../../../assets/cutscenes/intro/dungeon-awakening.webp";
+import { audio } from "../game/audio/audioManager";
 
 // ─── Timing constants (milliseconds) ─────────────────────────────────────────
 const T = {
@@ -149,6 +150,7 @@ function IntroCutscene({ onComplete }) {
   // Stable ref to onComplete so we never re-register effects when it changes.
   const onCompleteRef = useRef(onComplete);
   useEffect(() => { onCompleteRef.current = onComplete; }, [onComplete]);
+  useEffect(() => audio.playMusic("intro"), []);
 
   // ── Timer helper ───────────────────────────────────────────────────────────
 

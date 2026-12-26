@@ -2,6 +2,7 @@ import Phaser from "phaser";
 import { audio } from "../audio/audioManager";
 import { STAGE_COUNT, TALLEST, addVoice, createRow, explainMistake, stopVoice } from "../puzzles/theWell";
 import { addProp } from "./props";
+import { withChoice } from "./choices";
 import { RegionQuest, ensurePuff, ensureTexture } from "./regionQuest";
 import * as lines from "./wellDialogue";
 
@@ -207,7 +208,7 @@ export class WellQuest extends RegionQuest {
     } else if (this.isBriefed) {
       this.begin();
     } else {
-      scene.startDialogue(lines.BRIEFING, () => {
+      scene.startDialogue(withChoice(lines.BRIEFING, "well"), () => {
         this.isBriefed = true;
         scene.triggerAutosave();
         this.begin();
@@ -248,7 +249,7 @@ export class WellQuest extends RegionQuest {
       this.loseRow();
       return;
     }
-    audio.sfx("select");
+    audio.sfx("hush");
     this.scene.tweens.add({ targets: this.pile.at(-1), x, y: ROW.y - 30, scale: 0.4, alpha: 0.3, duration: MOVE_MS, ease: "Sine.easeIn" });
     this.animate(MOVE_MS + 30, () => {
       this.flash(x, ROW.y - 30);
@@ -265,7 +266,7 @@ export class WellQuest extends RegionQuest {
       this.loseRow();
       return;
     }
-    audio.sfx("move");
+    audio.sfx("plop");
     const orb = scene.add.image(x, ROW.y - 40, "well-voice").setScale(0.4).setDepth(REGION.bottom + 30);
     scene.tweens.add({
       targets: orb, x: CENTER_X, y: this.slotY(count), duration: MOVE_MS, ease: "Sine.easeInOut",
@@ -286,7 +287,7 @@ export class WellQuest extends RegionQuest {
   /** The voices nobody stopped rise out of the well. */
   releaseVoices() {
     this.refresh();
-    audio.sfx("success");
+    audio.sfx("rise");
     this.pile.forEach((voice, i) => {
       this.scene.tweens.add({ targets: voice, y: voice.y - 420, alpha: 0, delay: 250 + (this.pile.length - i) * 90, duration: 900, ease: "Sine.easeIn" });
     });
@@ -298,10 +299,6 @@ export class WellQuest extends RegionQuest {
     this.refresh();
     const reason = explainMistake(state);
     this.handleLoss(reason, lines.lost(reason), () => this.startRow(state.stage));
-  }
-
-  showAgain() {
-    this.walkToStatue();
   }
 
   finishRow() {
@@ -333,7 +330,7 @@ export class WellQuest extends RegionQuest {
   playEnding() {
     this.scene.startDialogue(lines.ENDING, () => {
       this.hasSeenEnding = true;
-      audio.sfx("gate");
+      audio.sfx("fanfare");
       this.scene.triggerAutosave();
       this.scene.showTitleCard("THE TEMPLE OF ECHOES", "has nothing left to repeat");
     });

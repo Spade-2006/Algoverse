@@ -1,10 +1,11 @@
 import Phaser from "phaser";
 import { audio } from "../audio/audioManager";
 import {
-  CRATER_COUNT, PASS_COUNT, SHIELD_STRENGTH, LOOKS,
+  CRATER_COUNT, PASS_COUNT, LOOKS,
   createField, currentStrike, carve, carvings, walk, look, raiseShield, explainMistake,
 } from "../puzzles/artilleryField";
 import { addProp } from "./props";
+import { withChoice } from "./choices";
 import { RegionQuest, ensurePuff, ensureTexture } from "./regionQuest";
 import * as lines from "./artilleryDialogue";
 
@@ -27,7 +28,6 @@ export class ArtilleryQuest extends RegionQuest {
   constructor(scene, map, saved) {
     super(scene, 0xd08a3c);
     this.rules = lines.RULES;
-    this.chances = null; // the rules forgive some mistakes themselves
     this.challengeId = "prefix-sum";
     this.isBriefed = !!saved?.quest3Discovered;
     this.isHeld = !!saved?.quest3PhysicalSolved;
@@ -126,6 +126,7 @@ export class ArtilleryQuest extends RegionQuest {
 
   dropShell(x, y, delay, scale) {
     const shell = this.scene.add.rectangle(x + 90, y - 320, 8, 14, 0x1c1614).setAngle(16).setDepth(y + 340);
+    this.scene.time.delayedCall(delay, () => audio.sfx("whistle"));
     this.scene.tweens.add({
       targets: shell, x, y, delay, duration: 380, ease: "Quad.easeIn",
       onComplete: () => {
@@ -164,8 +165,8 @@ export class ArtilleryQuest extends RegionQuest {
 
   // ─── Drawing the state ───────────────────────────────────────────────────
   describePanel() {
-    const { pass, position, shield, phase, looks, stumps, strike, strikes } = this.state;
-    const title = `PASS ${pass + 1} OF ${PASS_COUNT}     SHIELD ${shield} OF ${SHIELD_STRENGTH}`;
+    const { pass, position, phase, looks, stumps, strike, strikes } = this.state;
+    const title = `PASS ${pass + 1} OF ${PASS_COUNT}`;
 
     if (phase === "carve") {
       const { together, alone } = carvings(this.state);
@@ -250,7 +251,7 @@ export class ArtilleryQuest extends RegionQuest {
     } else if (this.isBriefed) {
       this.begin();
     } else {
-      scene.startDialogue(lines.BRIEFING, () => {
+      scene.startDialogue(withChoice(lines.BRIEFING, "artillery"), () => {
         this.isBriefed = true;
         scene.triggerAutosave();
         this.begin();
@@ -276,7 +277,7 @@ export class ArtilleryQuest extends RegionQuest {
   carveHere(number) {
     if (this.state.phase !== "carve") return;
     this.state = carve(this.state, number);
-    audio.sfx("move");
+    audio.sfx("carve");
     if (this.state.phase === "carve") {
       this.walkToStump();
       return;
@@ -293,19 +294,15 @@ export class ArtilleryQuest extends RegionQuest {
 
     if (this.state.mistake) this.handleMistake();
     else if (this.state.phase === "held") this.finishPass();
-    else audio.sfx("reveal");
+    else audio.sfx("shield");
   }
 
   handleMistake() {
     const { scene } = this;
     const reason = explainMistake(this.state);
-    audio.sfx("wrong");
+    this.showMistake();
     scene.cameras.main.shake(300, 0.006);
 
-    if (this.state.phase !== "broken") {
-      scene.startDialogue(lines.shieldCracks(reason));
-      return;
-    }
     scene.startDialogue(lines.shieldBreaks(reason), () => this.startPass(this.state.pass));
   }
 
@@ -337,7 +334,7 @@ export class ArtilleryQuest extends RegionQuest {
 
     scene.time.delayedCall(800, () => {
       scene.closeCodeTerminal();
-      audio.sfx("gate");
+      audio.sfx("fanfare");
       this.refresh();
       scene.time.delayedCall(900, () => scene.startDialogue(lines.SILENCE));
     });
@@ -393,7 +390,7 @@ export class ArtilleryQuest extends RegionQuest {
     const next = look(this.state);
     if (next === this.state) return;
     this.state = next;
-    audio.sfx("reveal");
+    audio.sfx("tablet");
     this.refresh();
     if (next.looks.length === LOOKS) this.scene.time.delayedCall(SHIELD_MS, () => this.raiseShield());
   }

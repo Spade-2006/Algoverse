@@ -1,7 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { asksForArrows, asksForDigits, buttonsIn, keysIn } from "../src/game/controls.js";
-import { CHANCES, forgive } from "../src/game/quests/secondChances.js";
 
 test("controls: every key in a line of help is found, with the words that belong to it", () => {
   const line = "[W] Go up   [ENTER] Test it     [Q] Leave";
@@ -21,14 +20,4 @@ test("controls: numbers and arrow keys are asked for in words", () => {
   assert.ok(!asksForDigits("[A] [D] Look"));
   assert.ok(asksForArrows("[Arrows] Look   [Q] Leave"));
   assert.deepEqual(buttonsIn("[Arrows] Look   [Q] Leave").map(({ key }) => key), ["Q"]);
-});
-
-test("second chances: there are words for every chance that is left, and they change", () => {
-  for (let left = 0; left < CHANCES; left++) {
-    const said = [forgive(left), forgive(left), forgive(left)].map((lines) => {
-      assert.ok(lines.every(({ speaker, text }) => ["Grandmaster", "Hero"].includes(speaker) && text));
-      return JSON.stringify(lines);
-    });
-    assert.ok(new Set(said).size > 1);
-  }
 });

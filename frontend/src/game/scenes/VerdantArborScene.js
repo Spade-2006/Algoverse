@@ -1,6 +1,7 @@
 import Phaser from "phaser";
+import { groundFrom } from "../audio/footsteps";
 import arborMapJson from "../../../../assets/maps/verdant-arbor/maps/verdant-arbor.json";
-import tilesetGrass from "../../../../assets/maps/plains-of-origins/tilesets/Grass/1. Grass and dirt.png";
+import tilesetGrass from "../../../../assets/maps/plains-of-origins/tilesets/Grass/1. Grass and dirt.webp";
 import { ARRIVAL, BRAMBLES } from "../quests/arborDialogue";
 import { PROPS, addProp } from "../quests/props";
 import { ensureTexture } from "../quests/regionQuest";
@@ -9,6 +10,7 @@ import { LettersQuest } from "../quests/lettersQuest";
 import { NestingQuest } from "../quests/nestingQuest";
 import { PathsQuest } from "../quests/pathsQuest";
 import { RootMazeQuest } from "../quests/rootMazeQuest";
+import { growEdges } from "../atmosphere";
 import { RegionScene } from "./regionScene";
 
 const FOREST_TINT = 0x6f8f6a; // the ground under the trees, where nobody can walk
@@ -93,8 +95,11 @@ export default class VerdantArborScene extends RegionScene {
     const map = this.make.tilemap({ key: "verdant-arbor" });
     const tiles = map.addTilesetImage("1. Grass and dirt", "ts-grass");
     const ground = map.createLayer("Ground", tiles, 0, 0);
-    map.createLayer("Paths", tiles, 0, 0);
+    const paths = map.createLayer("Paths", tiles, 0, 0);
+    this.groundAt = groundFrom("grass", [[paths, "dirt"]]);
+    growEdges(this, map, (x, y) => (paths.getTileAt(x, y)?.index ?? 0) > 0, { name: "path-edges", grass: { sheet: "ts-grass", x: 37 * 32, y: 4 * 32 }, bank: "#4a3018" });
     const forest = map.createLayer("Forest", tiles, 0, 0).setCollisionByExclusion([-1, 0]).setVisible(false);
+    growEdges(this, map, (x, y) => (forest.getTileAt(x, y)?.index ?? 0) > 0, { name: "forest-edges", grass: { sheet: "ts-grass", x: 37 * 32, y: 4 * 32 }, bank: "#17300f" });
     forest.forEachTile(({ index, x, y }) => {
       if (index > 0) ground.getTileAt(x, y).tint = FOREST_TINT;
     });

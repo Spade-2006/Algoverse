@@ -8,6 +8,7 @@
  *
  * Only the current word is ever shown, so the pile has to be kept properly.
  */
+import { neverTwice } from "./fresh.js";
 
 export const KIND_COUNT = 4;
 const MAX_DEPTH = 5;
@@ -78,7 +79,7 @@ const STAGES = [
 ];
 export const STAGE_COUNT = STAGES.length;
 
-export function createArgument(stage = 0) {
+export const createArgument = neverTwice((stage) => {
   const { pairs, isDark, faults } = STAGES[stage];
   const fault = faults[randomInt(0, faults.length - 1)];
   return {
@@ -90,7 +91,7 @@ export function createArgument(stage = 0) {
     phase: "arguing",      // "arguing" | "settled" | "lost"
     slip: null,
   };
-}
+});
 
 /** The word being spoken, or null once they have fallen silent. */
 export const currentWord = ({ words, index }) => words[index] ?? null;

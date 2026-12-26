@@ -3,6 +3,7 @@ import { audio } from "../audio/audioManager";
 import {
   KIND_COUNT, STAGE_COUNT, agree, createArgument, currentWord, explainMistake, put, stop, take,
 } from "../puzzles/lastWords";
+import { withChoice } from "./choices";
 import { RegionQuest, ensureTexture } from "./regionQuest";
 import * as lines from "./lastWordsDialogue";
 
@@ -179,7 +180,7 @@ export class LastWordsQuest extends RegionQuest {
     } else if (this.isBriefed) {
       this.begin();
     } else {
-      scene.startDialogue(lines.BRIEFING, () => {
+      scene.startDialogue(withChoice(lines.BRIEFING, "lastWords"), () => {
         this.isBriefed = true;
         scene.triggerAutosave();
         this.begin();
@@ -211,7 +212,7 @@ export class LastWordsQuest extends RegionQuest {
       this.refresh();
       this.scene.time.delayedCall(REVEAL_MS, () => this.finishArgument());
     } else {
-      audio.sfx(act === put ? "move" : "select");
+      audio.sfx(act === put ? "mask" : "hush");
       this.moveSpeaker(act === put);
     }
   }
@@ -231,7 +232,7 @@ export class LastWordsQuest extends RegionQuest {
     scene.time.delayedCall(isPut ? MOVE_MS : MOVE_MS + 160, () => {
       this.isMoving = false;
       this.refresh();
-      if (currentWord(this.state)) audio.sfx("talk");
+      if (currentWord(this.state)) audio.sfx("whisper");
     });
   }
 
@@ -264,7 +265,7 @@ export class LastWordsQuest extends RegionQuest {
     scene.triggerAutosave();
     scene.time.delayedCall(800, () => {
       scene.closeCodeTerminal();
-      audio.sfx("gate");
+      audio.sfx("fanfare");
       scene.time.delayedCall(700, () => scene.startDialogue(lines.QUIET));
     });
   }

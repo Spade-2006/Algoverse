@@ -1,7 +1,8 @@
 import Phaser from "phaser";
 import { audio } from "../audio/audioManager";
 import { STAGE_COUNT, createMaze, explainMistake, goDown, goUp, light } from "../puzzles/rootMaze";
-import { RegionQuest, drawBranch, ensurePuff, ensureTexture } from "./regionQuest";
+import { withChoice } from "./choices";
+import { RegionQuest, drawBranch, drawOnlyNear, ensurePuff, ensureTexture } from "./regionQuest";
 import * as lines from "./arborDialogue";
 
 const REGION = { left: 128, right: 960, top: 1280, bottom: 1792 };
@@ -64,7 +65,7 @@ export class RootMazeQuest extends RegionQuest {
 
     this.shade = scene.add.rectangle(CENTER_X, (REGION.top + REGION.bottom) / 2, REGION.right - REGION.left, REGION.bottom - REGION.top, 0x070a05)
       .setDepth(1).setAlpha(0);
-    this.roots = scene.add.graphics().setDepth(2);
+    this.roots = drawOnlyNear(scene.add.graphics().setDepth(2), { x: CENTER_X, y: (REGION.top + REGION.bottom) / 2 });
     this.lights = [];
     this.createPanel();
     this.refresh();
@@ -149,7 +150,7 @@ export class RootMazeQuest extends RegionQuest {
     } else if (this.isBriefed) {
       this.begin();
     } else {
-      scene.startDialogue(lines.BRIEFING, () => {
+      scene.startDialogue(withChoice(lines.BRIEFING, "arbor"), () => {
         this.isBriefed = true;
         scene.triggerAutosave();
         this.begin();
@@ -175,13 +176,13 @@ export class RootMazeQuest extends RegionQuest {
     else if (this.state.phase === "lost") this.loseMaze();
     else if (move === "light") this.showLight();
     else {
-      audio.sfx("move");
+      audio.sfx("whoosh");
       this.walkToKnot();
     }
   }
 
   showLight() {
-    audio.sfx("select");
+    audio.sfx("ignite");
     this.refresh();
     if (this.state.phase !== "done") return;
     audio.sfx("success");
@@ -193,10 +194,6 @@ export class RootMazeQuest extends RegionQuest {
     this.refresh();
     const reason = explainMistake(state);
     this.handleLoss(reason, lines.lost(reason), () => this.startMaze(state.stage));
-  }
-
-  showAgain() {
-    this.walkToKnot();
   }
 
   finishMaze() {
@@ -221,7 +218,7 @@ export class RootMazeQuest extends RegionQuest {
     scene.triggerAutosave();
     scene.time.delayedCall(800, () => {
       scene.closeCodeTerminal();
-      audio.sfx("gate");
+      audio.sfx("fanfare");
       scene.time.delayedCall(700, () => scene.startDialogue(lines.AWAKE));
     });
   }

@@ -11,6 +11,7 @@
  * best one. In the last, every soldier is a weakness, and someone must still be
  * chosen.
  */
+import { neverTwice } from "./fresh.js";
 
 const RANKS = [
   { soldiers: 7, isHidden: false },
@@ -49,7 +50,7 @@ function isFair(strengths, isAllWeak) {
   return hasWeakSoldier && growsLater;
 }
 
-export function createRank(rank = 0) {
+export const createRank = neverTwice((rank) => {
   const { soldiers, isHidden, isAllWeak = false } = RANKS[rank];
   let strengths;
   do {
@@ -67,7 +68,7 @@ export function createRank(rank = 0) {
     phase: "banner",     // "choose" | "banner" | "held" | "lost"
     slip: null,          // the first wrong step: { kind, index, line, banner }
   };
-}
+});
 
 const withSlip = (state, kind) =>
   state.slip ?? { kind, index: state.index, line: state.line, banner: state.banner?.strength };

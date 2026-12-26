@@ -1,16 +1,20 @@
-import { useCallback, useEffect, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useState } from "react";
 import "./App.css";
 import titleScreen from "../../assets/background/title-screen.webp";
-import titleTaglineScroll from "../../assets/ui/title-tagline-scroll-wide.png";
+import titleTaglineScroll from "../../assets/ui/title-tagline-scroll-wide.webp";
 import AncientCodex from "./pages/AncientCodex";
 import ExitConfirmation from "./pages/ExitConfirmation";
-import GameScreen from "./pages/GameScreen";
 import IntroCutscene from "./pages/IntroCutscene";
 import MainMenu from "./pages/MainMenu";
 import NewGameConfirmation from "./pages/NewGameConfirmation";
 import SettingsPanel, { DEFAULT_MASTER_VOLUME, DEFAULT_MUSIC_VOLUME, DEFAULT_SFX_VOLUME } from "./pages/SettingsPanel";
+import StudioSplash from "./pages/StudioSplash";
 import { audio } from "./game/audio/audioManager";
 import { SaveManager } from "./services/saveManager";
+
+// The game engine is big, so it loads while the title screen is already showing
+const loadGameScreen = () => import("./pages/GameScreen");
+const GameScreen = lazy(loadGameScreen);
 
 function App() {
   const [showTitleScreen, setShowTitleScreen] = useState(false);
@@ -79,22 +83,34 @@ function App() {
 
   // Browsers block sound until the first click or key press
   useEffect(() => {
-    audio.playMusic("title");
-
     const unlock = () => audio.unlock();
     const playClick = (event) => {
       if (event.target.closest?.("button")) audio.sfx("select");
+    };
+    // Moving through a menu, with the mouse or with the keys
+    let hovered = null;
+    const playHover = (event) => {
+      const button = event.target.closest?.("button") ?? null;
+      if (button && button !== hovered && event.pointerType === "mouse") audio.sfx("tick");
+      hovered = button;
+    };
+    const playFocus = (event) => {
+      if (event.target.matches?.("button:focus-visible")) audio.sfx("tick");
     };
     const handleVisibility = () => audio.setHidden(document.hidden);
 
     window.addEventListener("pointerdown", unlock, true);
     window.addEventListener("keydown", unlock, true);
     window.addEventListener("click", playClick, true);
+    window.addEventListener("pointerover", playHover, true);
+    window.addEventListener("focusin", playFocus, true);
     document.addEventListener("visibilitychange", handleVisibility);
     return () => {
       window.removeEventListener("pointerdown", unlock, true);
       window.removeEventListener("keydown", unlock, true);
       window.removeEventListener("click", playClick, true);
+      window.removeEventListener("pointerover", playHover, true);
+      window.removeEventListener("focusin", playFocus, true);
       document.removeEventListener("visibilitychange", handleVisibility);
     };
   }, []);
@@ -104,11 +120,11 @@ function App() {
     setHasSave(SaveManager.hasSave());
   }, []);
 
-  useEffect(() => {
-    const splashTimer = window.setTimeout(() => {
-      setShowTitleScreen(true);
-    }, 2600);
-    return () => window.clearTimeout(splashTimer);
+  const handleSplashDone = useCallback(() => {
+    setShowTitleScreen(true);
+    loadGameScreen().catch(() => {}); // tried again when the game starts
+    audio.playMusic("title");
+    audio.playAmbience("title");
   }, []);
 
   useEffect(() => {
@@ -203,6 +219,7 @@ function App() {
   // ── Phaser Gameplay Screen ──
   if (showGameScreen) {
     return (
+      <Suspense fallback={<main className="farewell-screen"><p>Lighting the lanterns...</p></main>}>
       <GameScreen
         initialSaveData={activeSaveData}
         progressionState={progressionState}
@@ -216,6 +233,7 @@ function App() {
         onSfxChange={updateSfxVolume}
         onResetVolumes={resetVolumes}
       />
+      </Suspense>
     );
   }
 
@@ -332,14 +350,7 @@ function App() {
     );
   }
 
-  return (
-    <main className="splash-screen" aria-label="Spade Studios splash screen">
-      <div className="splash-screen__credit">
-        <p>Powered by</p>
-        <h1>Spade Studios</h1>
-      </div>
-    </main>
-  );
+  return <StudioSplash onDone={handleSplashDone} />;
 }
 
 export default App;

@@ -9,6 +9,7 @@
  * If nobody has a zero and somebody is still outside, the rest wait in a circle, or behind
  * one, and nobody can ever go in.
  */
+import { neverTwice } from "./fresh.js";
 import { growLake, nameIsles, nextNeighbour } from "./isles.js";
 
 const STAGES = [
@@ -58,7 +59,7 @@ function growShift({ count, extra, hasCircle }) {
   }
 }
 
-export function createShift(stage = 0) {
+export const createShift = neverTwice((stage) => {
   const plan = STAGES[stage];
   const { cells, ribbons } = plan.cells ? plan : growShift(plan);
   const isFoggy = !!plan.isFoggy;
@@ -81,7 +82,7 @@ export function createShift(stage = 0) {
     phase: isFoggy ? "calling" : "counting", // "counting" | "calling" | "telling" | "done" | "lost"
     slip: null,
   };
-}
+});
 
 const lose = (state, reason, isle, other = null) => ({ ...state, phase: "lost", slip: { reason, isle, other } });
 

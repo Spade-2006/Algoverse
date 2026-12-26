@@ -6,6 +6,7 @@
  * only the things so far. For each place there are two ways: leave the new thing, and the pack
  * stays as it is in the row above, or take it, and add its worth to the best pack for what room is left.
  */
+import { neverTwice } from "./fresh.js";
 import { random, shuffle } from "./isles.js";
 import { beginTable, solveTable, wayBack } from "./table.js";
 
@@ -61,7 +62,7 @@ export const SHORTCUTS = [
   (a, b) => b.worth / b.weight - a.worth / a.weight,
 ];
 
-export function createPack(stage = 0) {
+export const createPack = neverTwice((stage) => {
   const { things: count, limit, heaviest, traps, isFoggy = false, isByHand = false } = STAGES[stage];
   for (;;) {
     const names = shuffle(NAMES);
@@ -78,7 +79,7 @@ export function createPack(stage = 0) {
     const start = beginTable({ places, optionsOf, isMost: true }, { stage, isFoggy, isByHand, things, limit, best, given });
     if (solveTable(start).values[nameOf(count, limit)] === best) return start;
   }
-}
+});
 
 export const packed = ({ things, chosen }) => things.filter((_, i) => chosen[i]);
 export const weightOf = (state) => sum(packed(state), "weight");

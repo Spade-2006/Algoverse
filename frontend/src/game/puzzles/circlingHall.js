@@ -8,6 +8,7 @@
  * "decide": does the path end, or circle?  "find": where does the circle begin?
  * An answer counts only when the walk has proved it, so guessing never wins.
  */
+import { neverTwice } from "./fresh.js";
 
 const randomInt = (min, max) => min + Math.floor(Math.random() * (max - min + 1));
 
@@ -35,7 +36,7 @@ export function stepsNeeded({ tail, loop }) {
   return Math.ceil(tail / loop) * loop + 1 + tail;
 }
 
-export function createPathState(stage = 0) {
+export const createPathState = neverTwice((stage) => {
   const { goal, isLit, createPath } = STAGES[stage];
   const path = createPath();
   return {
@@ -51,7 +52,7 @@ export function createPathState(stage = 0) {
     phase: "walking",      // "walking" | "solved" | "lost"
     slip: null,
   };
-}
+});
 
 /** The room after this one, or the same room if there is only a wall ahead. */
 export function nextRoom({ tail, loop }, room) {
