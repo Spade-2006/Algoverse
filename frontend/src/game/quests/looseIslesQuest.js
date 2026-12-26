@@ -17,6 +17,7 @@ const PLAN = {
   number: 19,
   unlocks: "graphUnionFindUnlocked",
   challengeId: "graph-union-find",
+  choice: "looseIsles",
   layer: "Loose Isles",
   grandmaster: "loose_grandmaster",
   view: { x: 2352, y: 1490 },

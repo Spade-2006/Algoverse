@@ -1,7 +1,7 @@
 import Phaser from "phaser";
 import saltMapJson from "../../../../assets/maps/salt-roads/maps/salt-roads.json";
 import tilesetSalt from "../../../../assets/maps/salt-roads/tilesets/salt.png";
-import tilesetDesert from "../../../../assets/maps/plains-of-origins/tilesets/Desert/8. Desert.png";
+import tilesetDesert from "../../../../assets/maps/plains-of-origins/tilesets/Desert/8. Desert.webp";
 import { audio } from "../audio/audioManager";
 import { groundFrom } from "../audio/footsteps";
 import { rects } from "../quests/islesQuest";

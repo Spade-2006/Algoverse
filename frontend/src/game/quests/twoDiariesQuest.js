@@ -16,6 +16,7 @@ const PLAN = {
   number: 28,
   unlocks: "commonSubsequenceUnlocked",
   challengeId: "common-subsequence",
+  choice: "twoDiaries",
   layer: "Two Diaries",
   grandmaster: "diaries_grandmaster",
   ...placesOf(3),

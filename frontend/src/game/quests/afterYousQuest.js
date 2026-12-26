@@ -15,6 +15,7 @@ const PLAN = {
   number: 18,
   unlocks: "graphOrderUnlocked",
   challengeId: "graph-order",
+  choice: "afterYous",
   layer: "After-Yous",
   grandmaster: "clerks_grandmaster",
   view: { x: 2384, y: 786 },

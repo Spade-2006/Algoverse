@@ -16,6 +16,7 @@ const PLAN = {
   number: 27,
   unlocks: "knapsackUnlocked",
   challengeId: "knapsack",
+  choice: "rucksack",
   layer: "Rucksack",
   grandmaster: "sack_grandmaster",
   ...placesOf(2),

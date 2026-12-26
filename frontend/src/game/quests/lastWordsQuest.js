@@ -3,6 +3,7 @@ import { audio } from "../audio/audioManager";
 import {
   KIND_COUNT, STAGE_COUNT, agree, createArgument, currentWord, explainMistake, put, stop, take,
 } from "../puzzles/lastWords";
+import { withChoice } from "./choices";
 import { RegionQuest, ensureTexture } from "./regionQuest";
 import * as lines from "./lastWordsDialogue";
 
@@ -179,7 +180,7 @@ export class LastWordsQuest extends RegionQuest {
     } else if (this.isBriefed) {
       this.begin();
     } else {
-      scene.startDialogue(lines.BRIEFING, () => {
+      scene.startDialogue(withChoice(lines.BRIEFING, "lastWords"), () => {
         this.isBriefed = true;
         scene.triggerAutosave();
         this.begin();

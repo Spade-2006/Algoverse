@@ -12,6 +12,7 @@ const PLAN = {
   number: 21,
   unlocks: "graphDijkstraUnlocked",
   challengeId: "graph-dijkstra",
+  choice: "tollGates",
   layer: "Toll Gates",
   grandmaster: "toll_grandmaster",
   view: { x: 544, y: 1232 },

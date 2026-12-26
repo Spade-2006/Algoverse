@@ -10,6 +10,7 @@
  * stone by stone: that is the check. The second hides them, which leaves only the
  * search.
  */
+import { neverTwice } from "./fresh.js";
 
 export const WALL_COUNT = 2;
 
@@ -45,7 +46,7 @@ export function weakestStrength(wall) {
   return strength;
 }
 
-export function createWall(wall = 0) {
+export const createWall = neverTwice((wall) => {
   const { stoneCount, shots, top, tests, weakest, heaviest } = WALLS[wall];
 
   // Choosing the answer first makes every strength equally likely
@@ -68,7 +69,7 @@ export function createWall(wall = 0) {
     phase: "aim",      // "aim" | "load" | "opened" | "lost"
     mistake: null,
   };
-}
+});
 
 /** What the tests have shown: `weak` is too weak, `enough` is enough. */
 export function knownRange({ tested, top }) {

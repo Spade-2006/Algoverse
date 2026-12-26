@@ -21,6 +21,7 @@ const PLAN = {
   number: 20,
   unlocks: "graphSpanningTreeUnlocked",
   challengeId: "graph-spanning-tree",
+  choice: "leastRope",
   layer: "Least Rope",
   grandmaster: "rope_grandmaster",
   view: { x: 1440, y: 274 },

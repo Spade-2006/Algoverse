@@ -1,9 +1,9 @@
 import Phaser from "phaser";
 import islesMapJson from "../../../../assets/maps/paper-isles/maps/paper-isles.json";
 import tilesetShore from "../../../../assets/maps/paper-isles/tilesets/shore.png";
-import tilesetDesert from "../../../../assets/maps/plains-of-origins/tilesets/Desert/8. Desert.png";
-import tilesetGrass from "../../../../assets/maps/plains-of-origins/tilesets/Grass/1. Grass and dirt.png";
-import tilesetWater from "../../../../assets/maps/plains-of-origins/tilesets/Water/2. Water.png";
+import tilesetDesert from "../../../../assets/maps/plains-of-origins/tilesets/Desert/8. Desert.webp";
+import tilesetGrass from "../../../../assets/maps/plains-of-origins/tilesets/Grass/1. Grass and dirt.webp";
+import tilesetWater from "../../../../assets/maps/plains-of-origins/tilesets/Water/2. Water.webp";
 import { audio } from "../audio/audioManager";
 import { groundFrom } from "../audio/footsteps";
 import { AfterYousQuest } from "../quests/afterYousQuest";

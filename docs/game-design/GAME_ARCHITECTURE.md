@@ -92,6 +92,13 @@ adds light, weather, the shadows of clouds and the grass along the paths.
 `instruments.js` plays them, and `sounds.js` has every other sound. While a puzzle is open the drums join in.
 The development server plays everything on `/sounds.html`.
 
+**Choices.** `quests/choices.js` has what the player can let the Hero say, once at the end of every briefing,
+and what is remembered about it in a later quest. No answer changes a puzzle.
+
+**Loading.** The title screen comes first, and the engine and the scenes (`GameScreen`) load behind it.
+So nothing that a page outside the game imports may import Phaser. The game loads the `.webp` pictures; the
+`.png` files next to them are the originals, which the maps in Tiled use.
+
 Numbers in the code are one behind the story: story Quest 16 is `quest15` in the code, because
 the Dungeon's quest came before the counting began.
 

@@ -3,7 +3,8 @@ import { audio } from "../audio/audioManager";
 import {
   LEAST_URGENT, STAGE_COUNT, createLetters, explainMistake, stay, swap, takeNext, waysOut,
 } from "../puzzles/lastLetters";
-import { RegionQuest, drawBranch, ensureTexture } from "./regionQuest";
+import { withChoice } from "./choices";
+import { RegionQuest, drawBranch, drawOnlyNear, ensureTexture } from "./regionQuest";
 import * as lines from "./lettersDialogue";
 
 const REGION = { left: 1984, right: 2752, top: 640, bottom: 1152 };
@@ -144,7 +145,7 @@ export class LettersQuest extends RegionQuest {
 
     this.shade = scene.add.rectangle(CENTER.viewX, (REGION.top + REGION.bottom) / 2, REGION.right - REGION.left, REGION.bottom - REGION.top, 0x0a0805)
       .setDepth(2).setAlpha(0);
-    this.branches = scene.add.graphics().setDepth(3);
+    this.branches = drawOnlyNear(scene.add.graphics().setDepth(3), { x: CENTER.viewX, y: (REGION.top + REGION.bottom) / 2 });
     this.glow = scene.add.rectangle(0, 0, LETTER.width + 10, LETTER.height + 10).setStrokeStyle(3, LOOSE_COLOR).setDepth(6).setVisible(false);
     this.views = new Map(); // by number, since no two letters have the same
     this.lastLetter = this.addLetter(LEAST_URGENT, CENTER.x, TREE.bottom - 34);
@@ -282,7 +283,7 @@ export class LettersQuest extends RegionQuest {
     } else if (this.isBriefed) {
       this.begin();
     } else {
-      scene.startDialogue(lines.BRIEFING, () => {
+      scene.startDialogue(withChoice(lines.BRIEFING, "letters"), () => {
         this.isBriefed = true;
         scene.triggerAutosave();
         this.begin();

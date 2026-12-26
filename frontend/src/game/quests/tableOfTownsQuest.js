@@ -19,6 +19,7 @@ const PLAN = {
   number: 23,
   unlocks: "graphFloydWarshallUnlocked",
   challengeId: "graph-floyd-warshall",
+  choice: "tableOfTowns",
   layer: "Table of Towns",
   grandmaster: "table_grandmaster",
   view: { x: 2336, y: 496 },

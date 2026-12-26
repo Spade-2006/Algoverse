@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { audio } from "../audio/audioManager";
-import { RegionQuest, ensureTexture } from "./regionQuest";
+import { withChoice } from "./choices";
+import { RegionQuest, drawOnlyNear, ensureTexture, withPixelCorners } from "./regionQuest";
 
 const ISLE = { width: 84, height: 58, stepX: 132, stepY: 104 };
 const VIEW_WIDTH = 860;
@@ -117,8 +118,8 @@ export class IslesQuest extends RegionQuest {
     ensureTexture(scene, "paper-boat", 44, 32, paintBoat);
 
     this.fog = this.createFog();
-    this.planks = scene.add.graphics().setDepth(3);
-    this.marks = scene.add.graphics().setDepth(5);
+    this.planks = drawOnlyNear(withPixelCorners(scene.add.graphics().setDepth(3)), plan.view);
+    this.marks = drawOnlyNear(withPixelCorners(scene.add.graphics().setDepth(5)), plan.view);
     this.boat = scene.add.image(0, 0, "paper-boat").setDepth(7).setScale(0.8).setVisible(false);
     this.drawn = [];
     this.createPanel();
@@ -302,7 +303,7 @@ export class IslesQuest extends RegionQuest {
     } else if (this.isBriefed) {
       this.begin();
     } else {
-      scene.startDialogue(lines.BRIEFING, () => {
+      scene.startDialogue(withChoice(lines.BRIEFING, this.plan.choice), () => {
         this.isBriefed = true;
         scene.triggerAutosave();
         this.begin();

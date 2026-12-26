@@ -145,6 +145,22 @@ export function pricesOfTheGoat({ isles, roads }) {
 /** Whether one can walk in a circle here at all. */
 const hasLoop = ({ roads }) => roads.some(({ from, to }) => walkFrom(roads, new Set([to])).has(from));
 
+/** What each circle pays that pays anything at all. A circle is counted once, from its lowest town. */
+export function circlesThatPay({ roads }) {
+  const paid = [];
+  const walk = (first, at, seen, gained) => {
+    for (const { from, to, price } of roads) {
+      if (from !== at) continue;
+      if (to === first && gained - price > 0) paid.push(gained - price);
+      if (to > first && !seen.includes(to)) walk(first, to, [...seen, to], gained - price);
+    }
+  };
+  roads.forEach(({ from }, i) => {
+    if (roads.findIndex((road) => road.from === from) === i) walk(from, from, [from], 0);
+  });
+  return paid;
+}
+
 /** Plays a map without a mistake, and gives up once it is longer than it should be. */
 function playWithoutMistake(start, longest) {
   let state = start;
@@ -168,7 +184,8 @@ function isTricky(plan, start) {
   if (!end || end.round !== plan.rounds || !!end.circle !== !!plan.hasCircle) return false;
   if (plan.hasCircle) {
     const paid = end.way.reduce((sum, [a, b]) => sum - start.roads.find(({ from, to }) => from === a && to === b).price, 0);
-    return paid === CIRCLE_PAYS && !end.circle.includes(0) && end.provenIn >= 3;
+    // There may be other circles, but none that pays something else: the hero could find that one first
+    return paid === CIRCLE_PAYS && circlesThatPay(start).every((pays) => pays === CIRCLE_PAYS) && !end.circle.includes(0) && end.provenIn >= 3;
   }
   // The goat is wrong here, and in the storm there is a circle that does not pay
   return pricesOfTheGoat(start).some((price, i) => price !== end.prices[i]) && (!plan.isFoggy || hasLoop(start));

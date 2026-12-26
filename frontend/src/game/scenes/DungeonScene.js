@@ -1,7 +1,7 @@
 import Phaser from "phaser";
-import playerSpritesheet      from "../../../../assets/sprites/player/player-spritesheet.png";
-import grandmasterImage       from "../../../../assets/characters/grandmaster/grandmaster-idle.png";
-import binaryRuneImage        from "../../../../assets/trials/binary-search/binary-rune.png";
+import playerSpritesheet      from "../../../../assets/sprites/player/player-spritesheet.webp";
+import grandmasterImage       from "../../../../assets/characters/grandmaster/grandmaster-idle.webp";
+import binaryRuneImage        from "../../../../assets/trials/binary-search/binary-rune.webp";
 import dungeonMapJson         from "../../../../assets/maps/dungeon/maps/dungeon-01.json";
 import tilesetMain            from "../../../../assets/maps/dungeon/tilesets/Tiny Top Down 32x32.png";
 import tilesetDecor           from "../../../../assets/maps/dungeon/tilesets/dungoen_tileset_png.png";
@@ -10,6 +10,7 @@ import { audio }              from "../audio/audioManager";
 import { Atmosphere } from "../atmosphere";
 import { ensureTexture, NUMBER_FONT } from "../quests/regionQuest";
 import { Footsteps } from "../audio/footsteps";
+import { withChoice } from "../quests/choices";
 import { wayToPointer } from "../controls";
 import { nextStone } from "../hints/nextStep";
 import { aimOf, OldBook } from "../hints/oldBook";
@@ -767,7 +768,7 @@ export default class DungeonScene extends Phaser.Scene {
             { speaker: "Grandmaster", text: "Approach the stones when you are ready." },
           ]);
         } else if (this.hasCompletedGrandmasterIntro) {
-          this.startDialogue(GRANDMASTER_BRIEFING_DIALOGUE, { isBriefing: true });
+          this.startDialogue(withChoice(GRANDMASTER_BRIEFING_DIALOGUE, "dungeon"), { isBriefing: true });
         } else {
           this.startDialogue(GRANDMASTER_INTRO_DIALOGUE, { isGrandmasterIntro: true });
         }
@@ -1078,6 +1079,7 @@ export default class DungeonScene extends Phaser.Scene {
 
   advanceDialogue() {
     if (this.speech.finish()) return;
+    this.currentDialogue = this.speech.goOn(this.currentDialogue, this.currentDialogueIndex);
     this.currentDialogueIndex++;
     if (this.currentDialogueIndex < this.currentDialogue.length) {
       this.displayDialogueEntry();

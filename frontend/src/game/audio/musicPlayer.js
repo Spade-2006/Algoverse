@@ -5,6 +5,19 @@ import { chordOf, noteOf, readBar, TUNES } from "./tunes.js";
 const AHEAD_SECONDS = 0.6;
 const TICK_MS = 120;
 const BARS = 8;
+/** Players of flesh and blood are never quite together: at most this late, and this much softer. */
+const LATE_SECONDS = 0.012;
+const SOFTER = 0.14;
+
+/** The way a tune goes on, so that a long puzzle does not hear the same eight bars again and again. */
+const PASSES = [
+  { lead: "lead", lift: 0 },
+  { lead: "second", third: "lead", lift: 0 },
+  { lead: "lead", isResting: true, lift: 0 },
+  { lead: "second", lift: 5 }, // the same in a new key, a fourth higher
+  { lead: "lead", third: "second", lift: 5 },
+  { lead: "second", isResting: true, lift: 0 },
+];
 
 /** Where an instrument likes to play the tune, in octaves above how it is written. */
 const REACH = { flute: 1, whistle: 2, clarinet: 1, musicbox: 2, glockenspiel: 2, glass: 1, choir: 1, strings: 1, accordion: 1, lute: 1, guitar: 1, harpsichord: 1, kalimba: 1, marimba: 1, piano: 1, organ: 1, banjo: 1, pizzicato: 1 };
@@ -28,8 +41,8 @@ const DRUMS = {
 };
 
 /**
- * Plays one tune round and round. The first time the lead has it, the second time another
- * instrument with a third below, and every third time only the accompaniment breathes.
+ * Plays one tune round and round, each time in another way: see PASSES. While it is resting, only the
+ * accompaniment plays for four bars.
  */
 export class MusicPlayer {
   constructor(context, output, name, intensity = 0) {
@@ -46,6 +59,14 @@ export class MusicPlayer {
     this.chords = this.tune.chords.split(" ").map((chord) => chordOf(this.tune, chord));
     this.stepSeconds = 30 / this.tune.bpm;
     this.bar = 0;
+    this.keys = [];
+  }
+
+  /** How much higher than written the tune is right now, so that a chime can be in the same key. */
+  get lift() {
+    const now = this.context.currentTime;
+    while (this.keys.length > 1 && this.keys[1].at <= now) this.keys.shift();
+    return this.keys[0]?.lift ?? 0;
   }
 
   start(at = this.context.currentTime + 0.15) {
@@ -72,20 +93,22 @@ export class MusicPlayer {
 
   playBar(index, at) {
     const { tune, context, output, stepSeconds } = this;
-    const pass = Math.floor(index / BARS) % 3;
+    const pass = PASSES[Math.floor(index / BARS) % PASSES.length];
+    this.keys.push({ at, lift: pass.lift });
     const bar = index % BARS;
     const chord = this.chords[bar];
     const swing = tune.swing ?? 0;
     const timeOf = (step) => at + (step + (step % 2 ? swing * 2 : 0)) * stepSeconds;
-    const note = (name, pitch, step, length, gain) => playNote(context, output, name, pitch, timeOf(step), length * stepSeconds * 0.94, levelOf(name) * gain);
+    const note = (name, pitch, step, length, gain) => playNote(context, output, name, pitch + pass.lift, timeOf(step) + Math.random() * LATE_SECONDS, length * stepSeconds * 0.94, levelOf(name) * gain * (1 - Math.random() * SOFTER));
 
     // The tune
-    const lead = pass === 0 ? tune.lead : tune.second;
-    if (pass < 2 || bar >= BARS / 2) {
+    const lead = tune[pass.lead];
+    const third = tune[pass.third];
+    if (!pass.isResting || bar >= BARS / 2) {
       for (const { at: step, length, degree, sharp, octave } of this.bars[bar]) {
         const reach = REACH[lead] ?? 0;
         note(lead, noteOf(tune, degree, octave + reach) + sharp, step, length, step === 0 ? 1 : 0.86);
-        if (pass === 1 && !sharp) note(tune.lead, noteOf(tune, degree - 2, octave + (REACH[tune.lead] ?? 0)), step, length, 0.4);
+        if (third && !sharp) note(third, noteOf(tune, degree - 2, octave + (REACH[third] ?? 0)), step, length, 0.4);
       }
     }
 
@@ -127,10 +150,10 @@ export class MusicPlayer {
 }
 
 /** A round is won: the chord of this tune, by its own instrument. */
-export function playSuccess(context, output, name) {
+export function playSuccess(context, output, name, lift = 0) {
   const tune = TUNES[name] ?? TUNES.plains;
   const now = context.currentTime;
-  const root = noteOf(tune, 0, 1);
+  const root = noteOf(tune, 0, 1) + lift;
   [0, 4, 7, 12].forEach((step, i) => {
     playNote(context, output, "harp", root + step, now + i * 0.09, 1, 0.35);
     playNote(context, output, tune.lead, root + step, now + i * 0.09, i === 3 ? 0.6 : 0.09, levelOf(tune.lead) * 0.8);
@@ -139,7 +162,7 @@ export function playSuccess(context, output, name) {
 }
 
 /** A quest is solved: the beginning of its tune, for everybody, and then a big bright chord. */
-export function playFanfare(context, output, name) {
+export function playFanfare(context, output, name, lift = 0) {
   const tune = TUNES[name] ?? TUNES.plains;
   const now = context.currentTime + 0.02;
   const step = 0.105;
@@ -149,13 +172,13 @@ export function playFanfare(context, output, name) {
   opening.forEach((one, i) => {
     at = now + (one.at - first) * step;
     const length = Math.min(one.length, 3) * step;
-    const pitch = noteOf(tune, one.degree, one.octave) + one.sharp;
+    const pitch = noteOf(tune, one.degree, one.octave) + one.sharp + lift;
     playNote(context, output, "horn", pitch, at, length, 0.3);
     playNote(context, output, tune.lead, pitch + 12, at, length, levelOf(tune.lead) * 0.8);
     if (i === 0) playLayers(context, output, DRUMS.tom, { at });
   });
   const last = at + 0.32;
-  const root = noteOf(tune, 0);
+  const root = noteOf(tune, 0) + lift;
   [0, 1, 2].forEach((roll) => playLayers(context, output, DRUMS.tom, { at: last - 0.27 + roll * 0.09, gain: 0.6 }));
   playLayers(context, output, DRUMS.tom, { at: last, gain: 1.4 });
   playLayers(context, output, DRUMS.tamb, { at: last, gain: 2 });

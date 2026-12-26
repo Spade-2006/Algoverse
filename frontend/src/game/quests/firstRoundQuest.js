@@ -11,6 +11,7 @@ const PLAN = {
   number: 16,
   unlocks: "graphBreadthFirstUnlocked",
   challengeId: "graph-breadth-first",
+  choice: "isles",
   layer: "First Round",
   grandmaster: "round_grandmaster",
   view: { x: 544, y: 1490 },

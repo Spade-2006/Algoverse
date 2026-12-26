@@ -279,6 +279,37 @@
 .hud-dialogue__next.is-ready { opacity: 1; }
 .hud-dialogue__next.is-ready .hud-action:first-child { animation: hud-nod 900ms ease-in-out infinite; }
 
+/* ── What the Hero could say ── */
+.hud-dialogue.is-asking { padding-bottom: 1rem; }
+.hud-dialogue.is-asking .hud-dialogue__next { display: none; }
+.hud-choices { display: grid; gap: 0.35rem; }
+
+.hud-choices[hidden],
+.hud-dialogue p[hidden] { display: none; }
+
+.hud-choice {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  border: 2px solid transparent;
+  padding: 0.2rem 0.6rem;
+  background: rgba(122, 78, 30, 0.12);
+  color: inherit;
+  font: inherit;
+  font-size: 1.2rem;
+  line-height: 1.25;
+  text-align: left;
+  cursor: pointer;
+}
+
+.hud-choice .hud-key { display: grid; flex: none; place-items: center; }
+
+.hud-choice.is-picked,
+.hud-choice:hover {
+  border-color: #a5762c;
+  background: rgba(255, 246, 214, 0.75);
+}
+
 /* ── Title cards ── */
 .hud-card {
   position: absolute;
@@ -430,6 +461,8 @@
 
 /* A low window needs its height for the puzzle */
 @media (max-height: 30rem) {
+  .hud-choice { padding: 0.05rem 0.5rem; font-size: 1.05rem; }
+  .hud-choices { gap: 0.15rem; }
   .hud-panel { width: max-content; max-width: calc(100vw - 14rem); padding: 0.2rem 0.7rem 0.3rem; }
   .hud-panel__main { margin: 0.1rem 0; font-size: 1.05rem; }
   .hud-panel .hud-key { min-width: 1.3rem; height: 1.3rem; padding: 0 0.3rem; font-size: 0.75rem; line-height: 1.2rem; }

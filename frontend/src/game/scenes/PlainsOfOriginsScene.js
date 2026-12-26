@@ -1,11 +1,12 @@
 import Phaser from "phaser";
 import plainsMapJson     from "../../../../assets/maps/plains-of-origins/maps/plains-of-origin.json";
-import tilesetGrass      from "../../../../assets/maps/plains-of-origins/tilesets/Grass/1. Grass and dirt.png";
-import tilesetWater      from "../../../../assets/maps/plains-of-origins/tilesets/Water/2. Water.png";
-import tilesetPaths      from "../../../../assets/maps/plains-of-origins/tilesets/Paths/6. Dirt paths.png";
-import tilesetDesert     from "../../../../assets/maps/plains-of-origins/tilesets/Desert/8. Desert.png";
-import obeliskImg        from "../../../../assets/maps/plains-of-origins/quest-1/Soul-Bind Obelisk,.png";
-import runeStoneImg      from "../../../../assets/maps/plains-of-origins/quest-1/Rune Stone.png";
+import { withChoice } from "../quests/choices";
+import tilesetGrass      from "../../../../assets/maps/plains-of-origins/tilesets/Grass/1. Grass and dirt.webp";
+import tilesetWater      from "../../../../assets/maps/plains-of-origins/tilesets/Water/2. Water.webp";
+import tilesetPaths      from "../../../../assets/maps/plains-of-origins/tilesets/Paths/6. Dirt paths.webp";
+import tilesetDesert     from "../../../../assets/maps/plains-of-origins/tilesets/Desert/8. Desert.webp";
+import obeliskImg        from "../../../../assets/maps/plains-of-origins/quest-1/Soul-Bind Obelisk,.webp";
+import runeStoneImg      from "../../../../assets/maps/plains-of-origins/quest-1/Rune Stone.webp";
 import { gameEvents }    from "../events/gameEvents";
 import { audio }         from "../audio/audioManager";
 import { groundFrom } from "../audio/footsteps";
@@ -498,7 +499,7 @@ export default class PlainsOfOriginsScene extends RegionScene {
 
     this.cameras.main.flash(400, 0, 229, 255);
 
-    this.startDialogue(DISCOVERY_DIALOGUE, () => {
+    this.startDialogue(withChoice(DISCOVERY_DIALOGUE, "pillars"), () => {
       if (this.quest1State) {
         this.quest1State.discovered = true; // Story done — now show [E] Begin Trial prompt
       }

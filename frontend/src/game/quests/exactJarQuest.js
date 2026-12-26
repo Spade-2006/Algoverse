@@ -13,6 +13,7 @@ const PLAN = {
   number: 26,
   unlocks: "fewestCoinsUnlocked",
   challengeId: "fewest-coins",
+  choice: "exactJar",
   layer: "Exact Jar",
   grandmaster: "jar_grandmaster",
   ...placesOf(1),

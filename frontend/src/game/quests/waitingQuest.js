@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { audio } from "../audio/audioManager";
 import { STAGE_COUNT, createLine, explainMistake, isArrival, place, pour, serve } from "../puzzles/waitingHall";
+import { withChoice } from "./choices";
 import { RegionQuest, ensureTexture } from "./regionQuest";
 import * as lines from "./waitingDialogue";
 
@@ -155,7 +156,7 @@ export class WaitingQuest extends RegionQuest {
     } else if (this.isBriefed) {
       this.begin();
     } else {
-      scene.startDialogue(lines.BRIEFING, () => {
+      scene.startDialogue(withChoice(lines.BRIEFING, "waiting"), () => {
         this.isBriefed = true;
         scene.triggerAutosave();
         this.begin();

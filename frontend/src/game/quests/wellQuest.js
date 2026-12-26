@@ -2,6 +2,7 @@ import Phaser from "phaser";
 import { audio } from "../audio/audioManager";
 import { STAGE_COUNT, TALLEST, addVoice, createRow, explainMistake, stopVoice } from "../puzzles/theWell";
 import { addProp } from "./props";
+import { withChoice } from "./choices";
 import { RegionQuest, ensurePuff, ensureTexture } from "./regionQuest";
 import * as lines from "./wellDialogue";
 
@@ -207,7 +208,7 @@ export class WellQuest extends RegionQuest {
     } else if (this.isBriefed) {
       this.begin();
     } else {
-      scene.startDialogue(lines.BRIEFING, () => {
+      scene.startDialogue(withChoice(lines.BRIEFING, "well"), () => {
         this.isBriefed = true;
         scene.triggerAutosave();
         this.begin();

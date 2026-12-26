@@ -2,12 +2,38 @@ import Phaser from "phaser";
 import { audio } from "../audio/audioManager";
 import { freshStart } from "./freshStart";
 
-// The pixel font's 8 looks like &, and its 2 like 8, so numbers use another one
 /** How far a puzzle reaches above and below its middle, for each step of its width. */
 const ABOVE = 0.2;
 const BELOW = 0.32;
+// The pixel font's 8 looks like &, and its 2 like 8, so numbers use another one
 export const NUMBER_FONT = 'Consolas, "Courier New", monospace';
 const WALK_SPEED = 260;
+
+/** Shapes are built anew for every frame, seen or not. This leaves them out while the camera is somewhere else. */
+export function drawOnlyNear(graphics, { x, y }, reachX = 620, reachY = 460) {
+  const willRender = graphics.willRender;
+  graphics.willRender = function isSeen(camera) {
+    const view = camera.worldView;
+    const isNear = view.right > x - reachX && view.x < x + reachX && view.bottom > y - reachY && view.y < y + reachY;
+    return isNear && willRender.call(this, camera);
+  };
+  return graphics;
+}
+
+/** Boxes with corners in steps, like the rest of the pixels. The smooth ones cost a hundred points for each corner, in every frame. */
+const STEPS = 3;
+export function withPixelCorners(graphics) {
+  graphics.fillRoundedRect = (x, y, width, height, radius) => {
+    const step = radius / STEPS;
+    for (let i = 0; i < STEPS; i++) {
+      const inset = radius * (1 - Math.sqrt(1 - (1 - (i + 0.5) / STEPS) ** 2));
+      graphics.fillRect(x + inset, y + i * step, width - 2 * inset, step);
+      graphics.fillRect(x + inset, y + height - (i + 1) * step, width - 2 * inset, step);
+    }
+    return graphics.fillRect(x, y + radius, width, height - 2 * radius);
+  };
+  return graphics;
+}
 
 /** Paints a texture once and keeps it for the whole game. */
 export function ensureTexture(scene, name, width, height, paint) {
@@ -242,7 +268,8 @@ export class RegionQuest {
     this.refresh();
     // The window of the puzzle is drawn first, because the puzzle has to fit below it
     scene.events.once("postupdate", () => {
-      if (!this.isActive) return;
+      // The region may have been left in the same frame, and then this camera is gone
+      if (!this.isActive || scene.cameras.main !== camera) return;
       const { width, height } = scene.scale;
       const top = scene.hud.panelBottom();
       camera.setZoom(Math.min(camera.zoom, width / viewWidth, (height - top) / (viewWidth * (ABOVE + BELOW))));

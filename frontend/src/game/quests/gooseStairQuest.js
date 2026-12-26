@@ -13,6 +13,7 @@ const PLAN = {
   number: 25,
   unlocks: "stepTableUnlocked",
   challengeId: "step-table",
+  choice: "gooseStair",
   layer: "Goose Stair",
   grandmaster: "goose_grandmaster",
   ...placesOf(0),

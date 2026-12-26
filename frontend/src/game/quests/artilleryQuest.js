@@ -5,6 +5,7 @@ import {
   createField, currentStrike, carve, carvings, walk, look, raiseShield, explainMistake,
 } from "../puzzles/artilleryField";
 import { addProp } from "./props";
+import { withChoice } from "./choices";
 import { RegionQuest, ensurePuff, ensureTexture } from "./regionQuest";
 import * as lines from "./artilleryDialogue";
 
@@ -250,7 +251,7 @@ export class ArtilleryQuest extends RegionQuest {
     } else if (this.isBriefed) {
       this.begin();
     } else {
-      scene.startDialogue(lines.BRIEFING, () => {
+      scene.startDialogue(withChoice(lines.BRIEFING, "artillery"), () => {
         this.isBriefed = true;
         scene.triggerAutosave();
         this.begin();

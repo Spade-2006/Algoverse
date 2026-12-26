@@ -3,7 +3,8 @@ import { audio } from "../audio/audioManager";
 import {
   BOTH, BUCKET, LANTERN, NOBODY, STAGE_COUNT, answer, createPaths, explainMistake, point, walk, whoIsHere,
 } from "../puzzles/twoPaths";
-import { RegionQuest, drawBranch, ensureTexture } from "./regionQuest";
+import { withChoice } from "./choices";
+import { RegionQuest, drawBranch, drawOnlyNear, ensureTexture } from "./regionQuest";
 import * as lines from "./pathsDialogue";
 
 const REGION = { left: 1024, right: 1856, top: 64, bottom: 512 };
@@ -85,7 +86,7 @@ export class PathsQuest extends RegionQuest {
 
     this.shade = scene.add.rectangle(CENTER_X, (REGION.top + REGION.bottom) / 2, REGION.right - REGION.left, REGION.bottom - REGION.top, 0x0a0805)
       .setDepth(1).setAlpha(0);
-    this.trails = scene.add.graphics().setDepth(2);
+    this.trails = drawOnlyNear(scene.add.graphics().setDepth(2), { x: CENTER_X, y: (REGION.top + REGION.bottom) / 2 });
     this.drawn = [];
     this.createPanel();
     this.refresh();
@@ -219,7 +220,7 @@ export class PathsQuest extends RegionQuest {
     } else if (this.isBriefed) {
       this.begin();
     } else {
-      scene.startDialogue(lines.BRIEFING, () => {
+      scene.startDialogue(withChoice(lines.BRIEFING, "paths"), () => {
         this.isBriefed = true;
         scene.triggerAutosave();
         this.begin();

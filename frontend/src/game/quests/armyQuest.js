@@ -2,6 +2,7 @@ import Phaser from "phaser";
 import { audio } from "../audio/audioManager";
 import { RANK_COUNT, createRank, chooseLine, marchOn, explainMistake } from "../puzzles/fallenArmy";
 import { addProp } from "./props";
+import { withChoice } from "./choices";
 import { RegionQuest, ensurePuff, ensureTexture } from "./regionQuest";
 import * as lines from "./armyDialogue";
 
@@ -222,7 +223,7 @@ export class ArmyQuest extends RegionQuest {
     } else if (this.isBriefed) {
       this.begin();
     } else {
-      scene.startDialogue(lines.BRIEFING, () => {
+      scene.startDialogue(withChoice(lines.BRIEFING, "army"), () => {
         this.isBriefed = true;
         scene.triggerAutosave();
         this.begin();

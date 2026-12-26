@@ -3,6 +3,7 @@ import { audio } from "../audio/audioManager";
 import {
   STAGE_COUNT, createPathState, explainMistake, claim, isAtWall, isTogether, walk,
 } from "../puzzles/circlingHall";
+import { withChoice } from "./choices";
 import { RegionQuest } from "./regionQuest";
 import * as lines from "./circlingDialogue";
 
@@ -199,7 +200,7 @@ export class CirclingQuest extends RegionQuest {
     } else if (this.isBriefed) {
       this.begin();
     } else {
-      scene.startDialogue(lines.BRIEFING, () => {
+      scene.startDialogue(withChoice(lines.BRIEFING, "circling"), () => {
         this.isBriefed = true;
         scene.triggerAutosave();
         this.begin();

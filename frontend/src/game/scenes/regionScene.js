@@ -1,9 +1,9 @@
 import Phaser from "phaser";
-import playerSpritesheet from "../../../../assets/sprites/player/player-spritesheet.png";
-import tilesetTrees      from "../../../../assets/maps/plains-of-origins/tilesets/Trees/4. Trees.png";
-import tilesetRocks      from "../../../../assets/maps/plains-of-origins/tilesets/Rocks/3. Rocks and cliffs.png";
-import tilesetDecor      from "../../../../assets/maps/plains-of-origins/tilesets/Decor/10. Extras and decor.png";
-import grandmasterImage  from "../../../../assets/characters/grandmaster/grandmaster-idle.png";
+import playerSpritesheet from "../../../../assets/sprites/player/player-spritesheet.webp";
+import tilesetTrees      from "../../../../assets/maps/plains-of-origins/tilesets/Trees/4. Trees.webp";
+import tilesetRocks      from "../../../../assets/maps/plains-of-origins/tilesets/Rocks/3. Rocks and cliffs.webp";
+import tilesetDecor      from "../../../../assets/maps/plains-of-origins/tilesets/Decor/10. Extras and decor.webp";
+import grandmasterImage  from "../../../../assets/characters/grandmaster/grandmaster-idle.webp";
 import { gameEvents }    from "../events/gameEvents";
 import { audio }         from "../audio/audioManager";
 import { Footsteps }     from "../audio/footsteps";
@@ -457,6 +457,7 @@ export class RegionScene extends Phaser.Scene {
 
   advanceDialogue() {
     if (!this.isDialogueActive || this.speech.finish()) return;
+    this.currentDialogue = this.speech.goOn(this.currentDialogue, this.currentDialogueIdx);
 
     this.currentDialogueIdx++;
     if (this.currentDialogueIdx < this.currentDialogue.length) {

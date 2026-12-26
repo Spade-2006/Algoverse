@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { audio } from "../audio/audioManager";
 import { STAGE_COUNT, createLanterns, explainMistake, lightNext, pick, putInLine } from "../puzzles/lanternTree";
+import { withChoice } from "./choices";
 import { RegionQuest, ensurePuff, ensureTexture } from "./regionQuest";
 import * as lines from "./lanternDialogue";
 
@@ -204,7 +205,7 @@ export class LanternQuest extends RegionQuest {
     } else if (this.isBriefed) {
       this.begin();
     } else {
-      scene.startDialogue(lines.BRIEFING, () => {
+      scene.startDialogue(withChoice(lines.BRIEFING, "lantern"), () => {
         this.isBriefed = true;
         scene.triggerAutosave();
         this.begin();

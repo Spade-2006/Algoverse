@@ -5,6 +5,7 @@ import {
   createCrossing, letGo, plantLantern, slideWard, cross, isLastStretch, stretchTotal, explainMistake,
 } from "../puzzles/mistCorridor";
 import { addProp } from "./props";
+import { withChoice } from "./choices";
 import { RegionQuest } from "./regionQuest";
 import * as lines from "./mistDialogue";
 
@@ -189,7 +190,7 @@ export class MistCorridorQuest extends RegionQuest {
       this.begin();
       return;
     }
-    this.scene.startDialogue(lines.BRIEFING, () => {
+    this.scene.startDialogue(withChoice(lines.BRIEFING, "mist"), () => {
       this.isBriefed = true;
       this.scene.triggerAutosave();
       this.begin();

@@ -2,6 +2,7 @@ import Phaser from "phaser";
 import { audio } from "../audio/audioManager";
 import { HALL_COUNT, createChain, follow, move, speak, explainMistake } from "../puzzles/whisperChain";
 import { addProp } from "./props";
+import { withChoice } from "./choices";
 import { RegionQuest } from "./regionQuest";
 import * as lines from "./whispersDialogue";
 
@@ -166,7 +167,7 @@ export class WhispersQuest extends RegionQuest {
     } else if (this.isBriefed) {
       this.begin();
     } else {
-      scene.startDialogue(lines.BRIEFING, () => {
+      scene.startDialogue(withChoice(lines.BRIEFING, "whispers"), () => {
         this.isBriefed = true;
         scene.triggerAutosave();
         this.begin();

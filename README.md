@@ -59,6 +59,7 @@ goes on. Every trial can still be taken later from the Codex.
 - Stuck? **H** opens the Old Book. It has three hints for every quest under three seals: a nudge, the idea, and the very next step.
 - One mistake ends the round, and the next one is a new puzzle: only the way to solve it helps, not the old answer.
   Rounds that are done stay done.
+- Once in every quest you decide what the Hero says. The Grandmaster remembers some of it.
 - Every region and every quest has music of its own. The three volumes are in the settings.
 - On a phone or a tablet, turn it sideways. The keys appear as buttons.
 - The game saves by itself, in your browser. There are no accounts.

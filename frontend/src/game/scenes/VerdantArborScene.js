@@ -1,7 +1,7 @@
 import Phaser from "phaser";
 import { groundFrom } from "../audio/footsteps";
 import arborMapJson from "../../../../assets/maps/verdant-arbor/maps/verdant-arbor.json";
-import tilesetGrass from "../../../../assets/maps/plains-of-origins/tilesets/Grass/1. Grass and dirt.png";
+import tilesetGrass from "../../../../assets/maps/plains-of-origins/tilesets/Grass/1. Grass and dirt.webp";
 import { ARRIVAL, BRAMBLES } from "../quests/arborDialogue";
 import { PROPS, addProp } from "../quests/props";
 import { ensureTexture } from "../quests/regionQuest";

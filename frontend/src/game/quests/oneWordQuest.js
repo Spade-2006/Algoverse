@@ -15,6 +15,7 @@ const PLAN = {
   number: 29,
   unlocks: "editDistanceUnlocked",
   challengeId: "edit-distance",
+  choice: "oneWord",
   layer: "One Word",
   grandmaster: "word_grandmaster",
   ...placesOf(4),

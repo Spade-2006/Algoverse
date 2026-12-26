@@ -12,6 +12,7 @@ const PLAN = {
   number: 17,
   unlocks: "graphTwoColoursUnlocked",
   challengeId: "graph-two-colours",
+  choice: "postmasters",
   layer: "Two Postmasters",
   grandmaster: "postmasters_grandmaster",
   view: { x: 500, y: 786 },

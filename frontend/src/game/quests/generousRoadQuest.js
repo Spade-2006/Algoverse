@@ -13,6 +13,7 @@ const PLAN = {
   number: 22,
   unlocks: "graphBellmanFordUnlocked",
   challengeId: "graph-bellman-ford",
+  choice: "generousRoad",
   layer: "Generous Road",
   grandmaster: "generous_grandmaster",
   view: { x: 544, y: 496 },

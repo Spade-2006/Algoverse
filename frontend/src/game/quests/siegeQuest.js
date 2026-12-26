@@ -5,6 +5,7 @@ import {
   testStrength, loadStone, throwLoad, fire, explainMistake,
 } from "../puzzles/siegeWall";
 import { addProp } from "./props";
+import { withChoice } from "./choices";
 import { RegionQuest } from "./regionQuest";
 import * as lines from "./siegeDialogue";
 
@@ -257,7 +258,7 @@ export class SiegeQuest extends RegionQuest {
     } else if (this.isBriefed) {
       this.begin();
     } else {
-      scene.startDialogue(lines.BRIEFING, () => {
+      scene.startDialogue(withChoice(lines.BRIEFING, "siege"), () => {
         this.isBriefed = true;
         scene.triggerAutosave();
         this.begin();

@@ -1,5 +1,5 @@
-import grandmaster from "../../../assets/characters/grandmaster/grandmaster-idle.png";
-import hero from "../../../assets/sprites/player/player-spritesheet.png";
+import grandmaster from "../../../assets/characters/grandmaster/grandmaster-idle.webp";
+import hero from "../../../assets/sprites/player/player-spritesheet.webp";
 import { audio } from "./audio/audioManager";
 import { keysIn, pressKey } from "./controls";
 import "./hud.css";
@@ -134,7 +134,9 @@ export class Hud {
     this.line = element("p");
     this.next = element("div", "hud-dialogue__next");
     writeKeys(this.next, "[ENTER] Next [SPACE] Skip");
-    words.append(this.speaker, this.line);
+    this.choices = element("div", "hud-choices");
+    this.choices.hidden = true;
+    words.append(this.speaker, this.line, this.choices);
     this.dialogue.append(this.portrait, words, this.next);
 
     this.card = element("div", "hud-card");
@@ -146,6 +148,7 @@ export class Hud {
   }
 
   clear() {
+    this.hideChoices();
     this.prompt.setVisible(false);
     this.message.setVisible(false);
     this.notice.setVisible(false);
@@ -257,6 +260,33 @@ export class Hud {
   setWords(text, isDone = true) {
     this.line.textContent = text;
     this.next.classList.toggle("is-ready", isDone);
+  }
+
+  /** What the Hero could say. Each one is a button for its number. */
+  showChoices(answers, picked) {
+    this.showDialogue("HERO", "");
+    this.line.hidden = true;
+    this.dialogue.classList.add("is-asking");
+    this.choices.replaceChildren(...answers.map((answer, i) => {
+      const button = element("button", "hud-choice");
+      button.type = "button";
+      button.tabIndex = -1;
+      button.dataset.key = `${i + 1}`;
+      button.append(element("b", "hud-key", `${i + 1}`), element("span", "", answer));
+      return button;
+    }));
+    this.choices.hidden = false;
+    this.markChoice(picked);
+  }
+
+  markChoice(picked) {
+    [...this.choices.children].forEach((button, i) => button.classList.toggle("is-picked", i === picked));
+  }
+
+  hideChoices() {
+    this.choices.hidden = true;
+    this.line.hidden = false;
+    this.dialogue.classList.remove("is-asking");
   }
 
   hideDialogue() {

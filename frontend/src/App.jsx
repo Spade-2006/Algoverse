@@ -1,10 +1,9 @@
-import { useCallback, useEffect, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useState } from "react";
 import "./App.css";
 import titleScreen from "../../assets/background/title-screen.webp";
-import titleTaglineScroll from "../../assets/ui/title-tagline-scroll-wide.png";
+import titleTaglineScroll from "../../assets/ui/title-tagline-scroll-wide.webp";
 import AncientCodex from "./pages/AncientCodex";
 import ExitConfirmation from "./pages/ExitConfirmation";
-import GameScreen from "./pages/GameScreen";
 import IntroCutscene from "./pages/IntroCutscene";
 import MainMenu from "./pages/MainMenu";
 import NewGameConfirmation from "./pages/NewGameConfirmation";
@@ -12,6 +11,10 @@ import SettingsPanel, { DEFAULT_MASTER_VOLUME, DEFAULT_MUSIC_VOLUME, DEFAULT_SFX
 import StudioSplash from "./pages/StudioSplash";
 import { audio } from "./game/audio/audioManager";
 import { SaveManager } from "./services/saveManager";
+
+// The game engine is big, so it loads while the title screen is already showing
+const loadGameScreen = () => import("./pages/GameScreen");
+const GameScreen = lazy(loadGameScreen);
 
 function App() {
   const [showTitleScreen, setShowTitleScreen] = useState(false);
@@ -119,6 +122,7 @@ function App() {
 
   const handleSplashDone = useCallback(() => {
     setShowTitleScreen(true);
+    loadGameScreen().catch(() => {}); // tried again when the game starts
     audio.playMusic("title");
     audio.playAmbience("title");
   }, []);
@@ -215,6 +219,7 @@ function App() {
   // ── Phaser Gameplay Screen ──
   if (showGameScreen) {
     return (
+      <Suspense fallback={<main className="farewell-screen"><p>Lighting the lanterns...</p></main>}>
       <GameScreen
         initialSaveData={activeSaveData}
         progressionState={progressionState}
@@ -228,6 +233,7 @@ function App() {
         onSfxChange={updateSfxVolume}
         onResetVolumes={resetVolumes}
       />
+      </Suspense>
     );
   }
 

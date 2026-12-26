@@ -4,7 +4,7 @@ import {
   STAGE_COUNT as TOLL_MAPS, cheapestOf, closeTown, createRoads, explainMistake as explainToll, goTo as goToTown, look as lookDownRoads, offerFor, priceOf as tollOf, write as writePrice,
 } from "../src/game/puzzles/tollGates.js";
 import {
-  CIRCLE_PAYS, STAGE_COUNT as BOARDS, callCircle, circleIn, createRoads as createGenerousRoads, explainMistake as explainBoard, finish as finishBoard, goRound as goRoundAgain, isCheaper as isRoadCheaper, leave as leaveBoard, pricesOfTheGoat, write as writeBoard,
+  CIRCLE_PAYS, STAGE_COUNT as BOARDS, callCircle, circleIn, circlesThatPay, createRoads as createGenerousRoads, explainMistake as explainBoard, finish as finishBoard, goRound as goRoundAgain, isCheaper as isRoadCheaper, leave as leaveBoard, pricesOfTheGoat, write as writeBoard,
 } from "../src/game/puzzles/generousRoad.js";
 import {
   NO_NAME, STAGE_COUNT as WALLS, cheaperPairs, createTable, explainMistake as explainWall, finished, isCheaper as isPairCheaper, look as lookOnWall, openNext, partsOf, write as writeOnWall,
@@ -162,6 +162,12 @@ test("going round until nothing falls ends with the lowest prices, or finds the 
   }
 });
 
+test("whichever circle is found first, it pays what the story says", () => {
+  const road = (from, to, price) => ({ from, to, price });
+  assert.deepEqual(circlesThatPay({ roads: [road(0, 1, 1), road(1, 2, -5), road(2, 1, 3), road(2, 3, 1), road(3, 1, -2)] }), [2, 6]);
+  for (let run = 0; run < 300; run++) assert.deepEqual([...new Set(circlesThatPay(createGenerousRoads(BOARDS - 1)))], [CIRCLE_PAYS]);
+});
+
 test("the goat's list from the Toll Gates gives a wrong price on every board that can be finished", () => {
   for (let run = 0; run < 150; run++) {
     const start = createGenerousRoads(run % (BOARDS - 1));
@@ -290,7 +296,10 @@ test("a wrong price or a wrong town ends the attempt, and the reason is true", (
   for (let run = 0; run < 400; run++) {
     let state = createRoads(run % TOLL_MAPS);
     while (state.phase !== "done" && state.phase !== "lost") {
-      state = Math.random() < 0.8 ? settleCheapest(state) : EVERY_TOLL_MOVE[Math.floor(Math.random() * EVERY_TOLL_MOVE.length)](state);
+      // Hardly anybody goes to a dearer town by chance, so one run in ten does it on purpose
+      const dearer = run % 10 === 3 && state.phase === "choosing" ? state.list.find((town) => state.prices[town] > state.prices[cheapestOf(state)]) : undefined;
+      if (dearer !== undefined) state = goToTown(withPicked(state, dearer));
+      else state = Math.random() < 0.8 ? settleCheapest(state) : EVERY_TOLL_MOVE[Math.floor(Math.random() * EVERY_TOLL_MOVE.length)](state);
     }
     if (state.phase === "done") continue;
     const { reason, town } = state.slip;

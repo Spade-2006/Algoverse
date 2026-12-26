@@ -8,6 +8,7 @@ const SAVE_KEY = "algoverse_save_v1";
 const SETTINGS_KEY = "algoverse_settings_v1";
 const DRAFTS_KEY = "algoverse_code_drafts_v1";
 const SOLUTIONS_KEY = "algoverse_solutions_v1";
+const ANSWERS_KEY = "algoverse_answers_v1";
 
 // Quest 1 of the code is Quest 2 of the story, because the Dungeon came first
 const QUESTS = Array.from({ length: 29 }, (_, i) => i + 1);
@@ -161,6 +162,7 @@ export const SaveManager = {
       localStorage.removeItem(SAVE_KEY);
       localStorage.removeItem(DRAFTS_KEY);
       localStorage.removeItem(SOLUTIONS_KEY);
+      localStorage.removeItem(ANSWERS_KEY);
       return true;
     } catch (err) {
       console.error("[SaveManager] Error deleting save data:", err);
@@ -233,6 +235,27 @@ export const SaveManager = {
       localStorage.setItem(SOLUTIONS_KEY, JSON.stringify(all));
     } catch (err) {
       console.error("[SaveManager] Error saving solution:", err);
+    }
+  },
+
+  /**
+   * What the player let the Hero say.
+   *
+   * @returns {Object} Map of choice name to the number of the answer, from 0
+   */
+  loadAnswers() {
+    try {
+      return JSON.parse(localStorage.getItem(ANSWERS_KEY)) || {};
+    } catch {
+      return {};
+    }
+  },
+
+  saveAnswer(choice, picked) {
+    try {
+      localStorage.setItem(ANSWERS_KEY, JSON.stringify({ ...this.loadAnswers(), [choice]: picked }));
+    } catch (err) {
+      console.error("[SaveManager] Error saving an answer:", err);
     }
   },
 

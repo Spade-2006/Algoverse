@@ -19,6 +19,7 @@ const PLAN = {
   number: 24,
   unlocks: "graphHierholzerUnlocked",
   challengeId: "graph-hierholzer",
+  choice: "lastRound",
   layer: "Last Round",
   grandmaster: "last_grandmaster",
   view: { x: 2368, y: 1232 },
